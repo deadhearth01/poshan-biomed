@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -57,18 +58,19 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.teamposhan.biomed.domain.skin.patch
 import com.teamposhan.biomed.domain.skin.SkinMeasurement
 import com.teamposhan.biomed.domain.skin.SkinPatchSampler
 import com.teamposhan.biomed.domain.skin.SkinReadingLock
 import com.teamposhan.biomed.domain.skin.SkinSegmenter
 import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.domain.skin.StagePreviews
+import com.teamposhan.biomed.domain.skin.patch
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
@@ -151,17 +153,13 @@ fun SkinCaptureScreen(
           Modifier.weight(1f).pageScroll(),
       ) {
         Gap(8)
-        Text(tr("Skin tone"), style = MaterialTheme.typography.headlineSmall)
-        Gap(4)
-        Text(
-            tr("Hold the grey card flat against the inner arm, in the shade, and fill both boxes."),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Gap(14)
-
+        // As large as fits with the message and the buttons, so that both boxes, what is wrong
+        // and what to press are on the screen together.
+        val room = (LocalConfiguration.current.screenHeightDp - 400).coerceAtLeast(270)
         Box(
             Modifier
+                .align(Alignment.CenterHorizontally)
+                .widthIn(max = (room * 3 / 4).dp)
                 .fillMaxWidth()
                 // Locked to the analyser's 4:3 so preview and sampled pixels share one
                 // coordinate space. Any other ratio crops the preview and the drawn reticle
@@ -192,7 +190,11 @@ fun SkinCaptureScreen(
         }
 
         Gap(14)
-        LockCard(state = lockState, locked = locked)
+        Text(
+            tr("Hold the grey card flat against the inner arm, in the shade, and fill both boxes."),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Gap(12)
         // The pipeline, live. Each swatch is what the next stage actually receives, so a bad
         // white balance or a patch that is not skin is visible as a colour rather than only
@@ -265,8 +267,11 @@ fun SkinCaptureScreen(
 
         Gap(16)
       }
+        // Always in sight. Below the picture it was off the edge of a small phone, and a grey
+        // button was all that could be seen of a card in the wrong place.
+        Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)) { LockCard(state = lockState, locked = locked) }
         Row(
-            Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
