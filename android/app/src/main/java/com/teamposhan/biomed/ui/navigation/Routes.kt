@@ -26,7 +26,8 @@ object Routes {
     const val ASSESSMENT_INTRO = "assessment_intro"
     const val CATEGORY_OVERVIEW = "category_overview"
     const val CATEGORY_INTRO = "category_intro/{category}"
-    const val QUESTION = "question/{category}"
+    /** [question] with `only` set corrects one answer and returns. */
+    const val QUESTION = "question/{category}?only={only}"
     const val CATEGORY_REVIEW = "category_review/{category}"
     const val NUTRITION = "nutrition"
 
@@ -42,12 +43,6 @@ object Routes {
     const val RESULT = "result"
 
     const val ATTENTION_INTRO = "attention_intro"
-
-    /** Phase overview: which stages and tasks this child's age band gets, and why. */
-    const val ATTENTION_PHASE_OVERVIEW = "attention_phase_overview"
-
-    /** Per-stage instructions, shown before the live camera session begins. */
-    const val ATTENTION_STAGE_INTRO = "attention_stage_intro/{stage}"
 
     const val ATTENTION_SESSION = "attention_session"
     const val ATTENTION_RESULT = "attention_result"
@@ -72,8 +67,6 @@ object Routes {
 
     fun sessionReport(sessionId: String) = "session_report/$sessionId"
 
-    fun attentionStageIntro(stage: String) = "attention_stage_intro/$stage"
-
     fun growthChart(metric: String, sample: Boolean = false) = "growth_chart/$metric?sample=$sample"
 
     fun childDetail(childId: String) = "child_detail/$childId"
@@ -82,6 +75,6 @@ object Routes {
 
     fun moduleDetail(module: String) = "module_detail/$module"
     fun categoryIntro(category: String) = "category_intro/$category"
-    fun question(category: String) = "question/$category"
+    fun question(category: String, only: String? = null) = "question/$category" + (only?.let { "?only=$it" } ?: "")
     fun categoryReview(category: String) = "category_review/$category"
 }

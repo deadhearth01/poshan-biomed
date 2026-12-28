@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +36,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -44,8 +44,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.data.model.Sex
+import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.growth.Lms
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import kotlin.math.abs
@@ -382,7 +384,7 @@ private class ChartGeometry(
         val lines = mutableListOf<Pair<String, Color>>()
         if (plotted == null) {
             lines += monthLabel(month) to Color.Black
-            lines += "no measurement" to Color(0xFF6B6B6B)
+            lines += tr("no measurement") to Color(0xFF6B6B6B)
         } else {
             val z = GrowthStandards.zFrom(GrowthStandards.lmsAt(metric, sex, plotted.ageMonths), plotted.value)
             lines += monthLabel(plotted.ageMonths) to Color.Black
@@ -433,9 +435,8 @@ private class ChartGeometry(
     private fun monthLabel(month: Float): String {
         val whole = month.roundToInt()
         return when {
-            whole == 0 -> "Birth"
-            whole % 12 == 0 -> "${whole / 12} yr"
-            else -> "$whole mo"
+            whole == 0 -> tr("Birth")
+            else -> AgeCalculator.format(whole.toFloat())
         }
     }
 
@@ -503,16 +504,20 @@ private class ChartGeometry(
         val yearY = whiteBottom + dp(20f)
 
         if (showMonthNumbers && band != ChartBand.BIRTH_TO_5) {
+            val name = paint(8f, WhoPalette.frameText)
+            val word = tr("Months")
+            canvas.drawText(word, whiteLeft + dp(2f), monthY, name)
+            // Numbers start after the word, which used to be printed over the first three.
+            val from = whiteLeft + dp(6f) + name.measureText(word)
             var m = band.from
             while (m <= band.to) {
                 val inYear = (m % 12f).toInt()
                 if (inYear != 0) {
                     val px = x(m)
-                    if (px in plotLeft..plotRight) canvas.drawText(inYear.toString(), px, monthY, centred)
+                    if (px in from + dp(3f)..plotRight) canvas.drawText(inYear.toString(), px, monthY, centred)
                 }
                 m += 1f
             }
-            canvas.drawText("Months", whiteLeft + dp(2f), monthY, paint(8f, WhoPalette.frameText))
         }
 
         var yearMonth = band.from
@@ -521,9 +526,9 @@ private class ChartGeometry(
                 val px = x(yearMonth)
                 if (px in plotLeft - dp(10f)..plotRight + dp(10f)) {
                     val label = when (val years = (yearMonth / 12f).toInt()) {
-                        0 -> "Birth"
-                        1 -> "1 year"
-                        else -> "$years years"
+                        0 -> tr("Birth")
+                        1 -> tr("1 year")
+                        else -> tr("{0} years", years)
                     }
                     canvas.drawText(label, px, yearY, yearPaint)
                 }
@@ -664,7 +669,7 @@ fun GrowthChartCard(
             Column(Modifier.weight(1f)) {
                 Text(info.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "${band.label} · z-scores",
+                    tr(band.label),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -698,9 +703,9 @@ fun GrowthChartCard(
         Spacer(Modifier.height(8.dp))
         Text(
             if (latest == null) {
-                "No measurement recorded yet."
+                tr("No measurement recorded yet.")
             } else {
-                "Measured %.${info.decimals}f %s · tap to open the full chart".format(latest.value, info.unit)
+                tr("Measured {0}. Tap to open the full chart.", "%.${info.decimals}f %s".format(latest.value, info.unit))
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

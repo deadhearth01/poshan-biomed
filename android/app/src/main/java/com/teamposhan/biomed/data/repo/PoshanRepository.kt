@@ -13,7 +13,8 @@ import java.util.UUID
 
 /**
  * Offline-first store for children, assessment sessions and the local profile.
- * All writes go to disk immediately so a screening can be interrupted at any point.
+ * Every change is queued for disk at once so a screening can be interrupted at any point;
+ * [flush] waits for the queue and is called whenever the app leaves the foreground.
  */
 class PoshanRepository(context: Context) {
 
@@ -39,23 +40,30 @@ class PoshanRepository(context: Context) {
     private val _profile = MutableStateFlow(profileStore.read().firstOrNull())
     val profile: StateFlow<UserProfile?> = _profile.asStateFlow()
 
+    /** Blocks until every change so far is on disk. */
+    fun flush() {
+        childStore.flush()
+        sessionStore.flush()
+        profileStore.flush()
+    }
+
     // ---- children -------------------------------------------------------
 
     fun child(id: String): ChildProfile? = _children.value.firstOrNull { it.id == id }
 
     fun addChild(child: ChildProfile) {
         _children.value = _children.value + child
-        childStore.write(_children.value)
+        childStore.writeLater(_children.value)
     }
 
     fun updateChild(child: ChildProfile) {
         _children.value = _children.value.map { if (it.id == child.id) child else it }
-        childStore.write(_children.value)
+        childStore.writeLater(_children.value)
     }
 
     fun removeChild(id: String) {
         _children.value = _children.value.filterNot { it.id == id }
-        childStore.write(_children.value)
+        childStore.writeLater(_children.value)
     }
 
     // ---- sessions -------------------------------------------------------
@@ -81,23 +89,23 @@ class PoshanRepository(context: Context) {
         } else {
             _sessions.value + session
         }
-        sessionStore.write(_sessions.value)
+        sessionStore.writeLater(_sessions.value)
     }
 
     fun deleteSession(id: String) {
         _sessions.value = _sessions.value.filterNot { it.id == id }
-        sessionStore.write(_sessions.value)
+        sessionStore.writeLater(_sessions.value)
     }
 
     // ---- profile --------------------------------------------------------
 
     fun setProfile(profile: UserProfile) {
         _profile.value = profile
-        profileStore.write(listOf(profile))
+        profileStore.writeLater(listOf(profile))
     }
 
     fun clearProfile() {
         _profile.value = null
-        profileStore.write(emptyList())
+        profileStore.writeLater(emptyList())
     }
 }

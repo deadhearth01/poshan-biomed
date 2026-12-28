@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
@@ -32,12 +30,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
+import com.teamposhan.biomed.locale.AppLocale
+import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.components.Choices
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanTextField
 import com.teamposhan.biomed.ui.components.SectionLabel
+import com.teamposhan.biomed.ui.components.pageScroll
 
 /**
  * The signed-in person's own details, and who they want reports sent to.
@@ -49,12 +51,14 @@ import com.teamposhan.biomed.ui.components.SectionLabel
 @Composable
 fun ProfileScreen(
     profile: UserProfile?,
+    language: String,
+    onLanguage: (String) -> Unit,
     onSave: (UserProfile) -> Unit,
     onDone: () -> Unit,
 ) {
     if (profile == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Not signed in.", style = MaterialTheme.typography.bodyLarge)
+            Text(tr("Not signed in."), style = MaterialTheme.typography.bodyLarge)
         }
         return
     }
@@ -66,8 +70,7 @@ fun ProfileScreen(
     var doctorPhone by remember { mutableStateOf(profile.doctorPhone) }
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-
+        Column(Modifier.weight(1f).pageScroll()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
@@ -86,7 +89,7 @@ fun ProfileScreen(
                 Spacer(Modifier.width(16.dp))
                 Column {
                     Text(
-                        displayName.ifBlank { "Your details" },
+                        displayName.ifBlank { tr("Your details") },
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                     )
@@ -99,16 +102,16 @@ fun ProfileScreen(
             }
             Gap(22)
 
-            SectionLabel("Your details")
+            SectionLabel(tr("Your details"))
             Gap(8)
-            PoshanTextField(displayName, { displayName = it }, "Your name")
+            PoshanTextField(displayName, { displayName = it }, tr("Your name"))
             Gap(12)
             PoshanTextField(
-                phone, { phone = it }, "Your mobile number",
+                phone, { phone = it }, tr("Your mobile number"),
                 keyboardType = KeyboardType.Phone,
             )
             Gap(12)
-            PoshanTextField(location, { location = it }, "Village or area")
+            PoshanTextField(location, { location = it }, tr("Village or area"))
 
             // Read-only facts from sign-up. Shown because they were previously invisible,
             // not editable because changing them would silently re-key synced records.
@@ -116,43 +119,47 @@ fun ProfileScreen(
                 profile.facilityName.isNotBlank() || profile.employeeId.isNotBlank()
             ) {
                 Gap(18)
-                SectionLabel("From sign-in")
+                SectionLabel(tr("From sign-in"))
                 Gap(8)
                 PoshanCard(contentPadding = PaddingValues(16.dp)) {
-                    ReadOnlyRow("Anganwadi centre", profile.anganwadiName)
-                    ReadOnlyRow("Centre code", profile.anganwadiCode)
-                    ReadOnlyRow("Facility", profile.facilityName)
-                    ReadOnlyRow("Facility ID", profile.hfrId)
-                    ReadOnlyRow("Staff ID", profile.employeeId)
+                    ReadOnlyRow(tr("Anganwadi centre"), profile.anganwadiName)
+                    ReadOnlyRow(tr("Centre code"), profile.anganwadiCode)
+                    ReadOnlyRow(tr("Facility"), profile.facilityName)
+                    ReadOnlyRow(tr("Facility ID"), profile.hfrId)
+                    ReadOnlyRow(tr("Staff ID"), profile.employeeId)
                     ReadOnlyRow(
-                        "Location fix",
+                        tr("Location fix"),
                         profile.latitude?.let { lat ->
                             profile.longitude?.let { lon -> "%.3f, %.3f".format(lat, lon) }
-                        } ?: "not captured",
+                        } ?: tr("not captured"),
                     )
                 }
             }
 
             Gap(22)
-            SectionLabel("Send reports to")
+            SectionLabel(tr("Language"))
             Gap(8)
-            PoshanTextField(doctorName, { doctorName = it }, "Doctor or health worker name")
+            Choices(AppLocale.supported, selected = language, onChoose = onLanguage)
+
+            Gap(22)
+            SectionLabel(tr("Send reports to"))
+            Gap(8)
+            PoshanTextField(doctorName, { doctorName = it }, tr("Doctor or health worker name"))
             Gap(12)
             PoshanTextField(
-                doctorPhone, { doctorPhone = it }, "Their mobile number",
+                doctorPhone, { doctorPhone = it }, tr("Their mobile number"),
                 keyboardType = KeyboardType.Phone,
-                supportingText = "Used only when you choose to send a report.",
+                supportingText = tr("Used only when you choose to send a report."),
             )
             Gap(12)
             InfoBanner(
-                "Saved on this phone. The app never messages this number on its own — a " +
-                    "report is only ever sent when you press send.",
+                tr("Saved on this phone. The app never messages this number on its own — a report is only ever sent when you press send."),
             )
 
             Gap(24)
         }
         Box(Modifier.padding(20.dp)) {
-            PoshanPrimaryButton("Save") {
+            PoshanPrimaryButton(tr("Save")) {
                 onSave(
                     profile.copy(
                         displayName = displayName.trim(),
@@ -183,8 +190,8 @@ private fun ReadOnlyRow(label: String, value: String) {
 }
 
 private fun roleLabel(role: UserRole): String = when (role) {
-    UserRole.PARENT -> "Parent or caregiver"
-    UserRole.ANGANWADI_WORKER -> "Anganwadi worker"
-    UserRole.HEALTHCARE_FACILITY -> "Health facility"
-    UserRole.ADMIN -> "Administrator"
+    UserRole.PARENT -> tr("Parent or caregiver")
+    UserRole.ANGANWADI_WORKER -> tr("Anganwadi worker")
+    UserRole.HEALTHCARE_FACILITY -> tr("Health facility")
+    UserRole.ADMIN -> tr("Administrator")
 }

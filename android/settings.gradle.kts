@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Poshan"
 include(":app")
+include(":shared")

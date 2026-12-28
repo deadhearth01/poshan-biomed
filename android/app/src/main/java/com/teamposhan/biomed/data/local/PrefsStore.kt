@@ -21,6 +21,7 @@ class PrefsStore(private val context: Context) {
         val onboarded = booleanPreferencesKey("onboarded")
         val role = stringPreferencesKey("role")
         val activeChildId = stringPreferencesKey("active_child_id")
+        val backup = booleanPreferencesKey("backup")
     }
 
     val language: Flow<String> = context.dataStore.data.map { it[Keys.language] ?: "en" }
@@ -29,11 +30,21 @@ class PrefsStore(private val context: Context) {
     val role: Flow<String> = context.dataStore.data.map { it[Keys.role] ?: "" }
     val activeChildId: Flow<String> = context.dataStore.data.map { it[Keys.activeChildId] ?: "" }
 
-    suspend fun currentLanguage(): String = language.first()
+    /**
+     * Whether records may leave this phone. Off until someone turns it on, which is what the
+     * consent page promises. People who agreed before the question existed were already being
+     * backed up, and keep what they had until they change it.
+     */
+    val backup: Flow<Boolean> = context.dataStore.data.map { it[Keys.backup] ?: (it[Keys.consented] ?: false) }
+
+
+    /** Empty until one was chosen: then the phone's own language is used, if the app has it. */
+    suspend fun currentLanguage(): String = context.dataStore.data.first()[Keys.language].orEmpty()
     suspend fun isOnboarded(): Boolean = onboarded.first()
 
     suspend fun setLanguage(code: String) = context.dataStore.edit { it[Keys.language] = code }
     suspend fun setConsented(value: Boolean) = context.dataStore.edit { it[Keys.consented] = value }
+    suspend fun setBackup(value: Boolean) = context.dataStore.edit { it[Keys.backup] = value }
     suspend fun setOnboarded(value: Boolean) = context.dataStore.edit { it[Keys.onboarded] = value }
     suspend fun setRole(value: String) = context.dataStore.edit { it[Keys.role] = value }
     suspend fun setActiveChild(id: String) = context.dataStore.edit { it[Keys.activeChildId] = id }

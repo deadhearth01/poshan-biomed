@@ -128,6 +128,7 @@ belongs — see §6.1 for why putting it on the document was a bug.
 | `village` | string(128) | no |
 | `created_by_role` | string(32) | no |
 | `owner_id` | string(64) | no |
+| `record_json` | string(1000000) | no: the whole record, with the household answers |
 
 **`assessments`** — the large JSON blobs keep the session self-contained rather than
 normalised across collections.
@@ -151,11 +152,18 @@ normalised across collections.
 | `status` | string(16) | no |
 | `assessor_role` | string(32) | no |
 | `owner_id` | string(64) | no |
+| `record_json` | string(1000000) | no: the whole visit |
 
-> `answers_json` is capped at 16 KB. With catch-up screening a child assessed at 59 months
-> can answer all 123 questions in one session. **Unverified whether 123 serialised answers
-> fit in 16 KB** — measure before it bites in the field; the failure mode would be a
-> `document_invalid_structure` on the largest, most clinically interesting sessions.
+> **`record_json` is the record; the other columns are for looking things up.** Until it was
+> added, the answers of modules 2 and 3, the feeding and household answers, the drops and the
+> skin reading were never sent, while the app said "Everything is backed up".
+>
+> A value longer than its column makes Appwrite refuse the whole document. A first visit near
+> the fifth birthday, with all 123 questions, is about the size of `answers_json`. Such a value
+> is left out of its column and is whole in `record_json` (`BackupDocuments`).
+>
+> **Run `appwrite/schema.ps1` once more on a server set up before this.** Until then the app
+> sends the columns the server knows, and says so when something did not fit.
 
 **`growth_records`**
 
@@ -208,6 +216,17 @@ normalised across collections.
 ## 4. The sync path
 
 `data/remote/AppwriteSyncRepository.kt`.
+
+**Only by choice.** Backup is off on a new phone. The consent page and a switch on Home turn it
+on and off. People who agreed before the question existed keep the backup they had.
+
+**Only what changed.** The phone remembers a digest of what the server last accepted for each
+document, also between runs. Once a week everything is sent again, which repairs anything lost
+on the server.
+
+**Deleting.** Deleting a child on the phone deletes the copies too, at once or when there is a
+connection. Nothing else ever deletes: records missing on the phone are not taken as deleted,
+since that would wipe the backup on the day the phone's own file is lost.
 
 **Document ids.** The local UUID is reused as the Appwrite document id, so sync is
 idempotent — re-syncing overwrites rather than duplicating. Sub-records derived from a
@@ -352,6 +371,9 @@ Required key scopes: `databases.read`, `collections.read`, `collections.write`,
 `missing scopes (["collections.write"])`.
 
 ### 7.2 Verifying the client matches the schema
+
+`BackupDocumentsTest` compares the columns the app sends with `schema.ps1` and with
+`functions/schema-provisioner/index.js`, and checks the sizes. Against a live server:
 
 The check that would have caught §6.2. For each collection, diff the keys the client sends
 against the server's attributes, **both directions** — keys the client sends that the

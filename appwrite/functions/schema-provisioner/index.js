@@ -72,6 +72,8 @@ const COLLECTIONS = {
     ['village', 'string', { size: 128, required: false, default: '' }],
     ['created_by_role', 'string', { size: 32, required: false, default: 'PARENT' }],
     ['owner_id', 'string', { size: 64, required: false, default: '' }],
+    // The whole record as the phone keeps it; the other columns are for looking things up.
+    ['record_json', 'string', { size: 1000000, required: false }],
   ],
   assessments: [
     ['assessment_id', 'string', { size: 64, required: true }],
@@ -91,6 +93,7 @@ const COLLECTIONS = {
     ['status', 'string', { size: 16, required: false, default: 'DRAFT' }],
     ['assessor_role', 'string', { size: 32, required: false, default: 'PARENT' }],
     ['owner_id', 'string', { size: 64, required: false, default: '' }],
+    ['record_json', 'string', { size: 1000000, required: false }],
   ],
   growth_records: [
     ['child_id', 'string', { size: 64, required: true }],

@@ -1,11 +1,12 @@
 package com.teamposhan.biomed.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,9 +20,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.PriorityHigh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,30 +45,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.teamposhan.biomed.R
 import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.AttentionResult
 import com.teamposhan.biomed.data.model.CategoryResult
 import com.teamposhan.biomed.data.model.ChildProfile
-import com.teamposhan.biomed.data.model.CompositeRisk
 import com.teamposhan.biomed.data.model.DevelopmentalQuotient
 import com.teamposhan.biomed.data.model.DomainStatus
 import com.teamposhan.biomed.data.model.GrowthZ
 import com.teamposhan.biomed.data.model.RiskBand
 import com.teamposhan.biomed.domain.age.AgeCalculator
+import com.teamposhan.biomed.domain.attention.GazeSummary
+import com.teamposhan.biomed.domain.progress.ModuleProgress
+import com.teamposhan.biomed.domain.report.stored
 import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
 import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.domain.skin.SunExposureFactor
+import com.teamposhan.biomed.gaze.Reading
+import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.components.Actions
 import com.teamposhan.biomed.ui.components.DomainChip
 import com.teamposhan.biomed.ui.components.Gap
-import com.teamposhan.biomed.ui.components.GuideArt
 import com.teamposhan.biomed.ui.components.InfoBanner
+import com.teamposhan.biomed.ui.components.MicroArt
 import com.teamposhan.biomed.ui.components.PoshanCard
-import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanOutlinedButton
+import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
+import com.teamposhan.biomed.ui.components.ResultHero
 import com.teamposhan.biomed.ui.components.SectionLabel
+import com.teamposhan.biomed.ui.components.pageScroll
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
+import com.teamposhan.biomed.ui.screens.gaze.GazeFindings
 import com.teamposhan.biomed.ui.theme.riskColors
 import kotlin.math.roundToInt
 
@@ -117,17 +134,16 @@ fun AssessmentResultsScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-
-            HeroVerdict(child = child, band = composite?.band ?: RiskBand.ON_TRACK)
+        Column(Modifier.weight(1f).pageScroll()) {
+            HeroVerdict(child, session)
 
             Gap(22)
-            SectionLabel("The three checks")
+            SectionLabel(tr("The three checks"))
             Gap(8)
 
             ModuleResultCard(
                 artKey = "micro_module_milestones",
-                name = "Growth and everyday skills",
+                name = tr("Growth and everyday skills"),
                 verdict = milestoneSentence(dq, categories, growthZ),
                 status = worstOf(categories),
                 onOpen = { openSheet = ResultSheet.MILESTONES },
@@ -135,7 +151,7 @@ fun AssessmentResultsScreen(
             Gap(10)
             ModuleResultCard(
                 artKey = "micro_module_attention",
-                name = "Looking and attention",
+                name = tr("Looking and attention"),
                 verdict = attentionSentence(attention),
                 status = attentionStatus(attention),
                 onOpen = { openSheet = ResultSheet.ATTENTION },
@@ -143,7 +159,7 @@ fun AssessmentResultsScreen(
             Gap(10)
             ModuleResultCard(
                 artKey = "micro_module_vitamind",
-                name = "Sunlight and vitamin D",
+                name = tr("Sunlight and vitamin D"),
                 verdict = vitaminDSentence(skinIta, prophylaxis, session),
                 status = vitaminDStatus(session),
                 onOpen = { openSheet = ResultSheet.VITAMIN_D },
@@ -151,7 +167,7 @@ fun AssessmentResultsScreen(
 
             composite?.takeIf { it.referrals.isNotEmpty() }?.let { comp ->
                 Gap(22)
-                SectionLabel("Worth showing a doctor")
+                SectionLabel(tr("Worth showing a doctor"))
                 Gap(8)
                 PoshanCard(
                     container = riskColors.reviewSoft,
@@ -160,13 +176,12 @@ fun AssessmentResultsScreen(
                     comp.referrals.forEach { r ->
                         Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
                             Text("•  ", color = MaterialTheme.colorScheme.primary)
-                            Text(r, style = MaterialTheme.typography.bodyMedium)
+                            Text(tr(r), style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                     Gap(8)
                     Text(
-                        "Take this to the Anganwadi centre or health centre. The checks " +
-                            "needed there are free.",
+                        tr("Take this to the Anganwadi centre or health centre. The checks needed there are free."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -175,18 +190,14 @@ fun AssessmentResultsScreen(
 
             Gap(20)
             InfoBanner(
-                "This is a check, not a diagnosis. It cannot name a condition. What it can " +
-                    "do is tell you when it is worth having someone look more closely.",
+                tr("This is a check, not a diagnosis. It cannot name a condition. What it can do is tell you when it is worth having someone look more closely."),
             )
             Gap(16)
         }
 
-        Box(Modifier.padding(20.dp)) {
-            Column {
-                PoshanOutlinedButton("Share the report", onClick = onReport, icon = Icons.Filled.Share)
-                Gap(10)
-                PoshanPrimaryButton("Done", onClick = onDone, icon = Icons.Filled.Check)
-            }
+        Actions {
+            PoshanOutlinedButton(tr("Share the report"), onClick = onReport, icon = Icons.Filled.Share)
+            PoshanPrimaryButton(tr("Done"), onClick = onDone, icon = Icons.Filled.Check)
         }
     }
 
@@ -222,59 +233,43 @@ internal enum class ResultSheet { MILESTONES, ATTENTION, VITAMIN_D }
  * The one thing the reader should take away, said once and said plainly.
  *
  * No percentage. A band is a decision about what to do next, and that is what is written
- * here; the numbers behind it are in the drawers.
+ * here; the numbers behind it are in the drawers. Good news is only given for what was checked:
+ * an empty visit used to open with "everything looks on track".
  */
 @Composable
-private fun HeroVerdict(child: ChildProfile?, band: RiskBand) {
-    val (art, headline, body) = when (band) {
-        RiskBand.ON_TRACK -> Triple(
-            "micro_on_track",
-            "Everything looks on track",
-            "Nothing here needs acting on today. Come back for the next check when the app " +
-                "reminds you.",
+private fun HeroVerdict(child: ChildProfile?, session: AssessmentSession?) {
+    val c = riskColors
+    val age = session?.ageMonthsAtAssessment ?: 0f
+    val done = ModuleProgress.Module.entries.count { ModuleProgress.of(session, age, it).complete }
+    val started = ModuleProgress.Module.entries.any { ModuleProgress.of(session, age, it).started } || session?.growthZ != null
+    val note = child?.let { "${it.name} · ${AgeCalculator.format(session?.ageMonthsAtAssessment ?: AgeCalculator.assessmentMonths(it))}" }
+    when (session?.composite?.band) {
+        RiskBand.PRIORITY -> ResultHero(
+            Icons.Filled.PriorityHigh, c.priority, tr("Please see a health worker soon"),
+            tr("Some of today's answers should be checked by someone who can examine your child properly."), note = note,
         )
-        RiskBand.MONITOR -> Triple(
-            "micro_watch",
-            "A few things to keep an eye on",
-            "Nothing urgent. Keep doing what you are doing and check again at the next visit.",
+        RiskBand.REVIEW -> ResultHero(
+            Icons.Filled.Search, c.review, tr("Worth a closer look"),
+            tr("Some answers are worth showing to a health worker. This does not mean something is wrong."), note = note,
         )
-        RiskBand.REVIEW -> Triple(
-            "micro_look_closer",
-            "Worth a closer look",
-            "Some answers are worth showing to a health worker. This does not mean something " +
-                "is wrong.",
+        RiskBand.MONITOR -> ResultHero(
+            Icons.Filled.Visibility, c.monitor, tr("A few things to keep an eye on"),
+            tr("Nothing urgent. Keep doing what you are doing and check again at the next visit."), note = note,
         )
-        RiskBand.PRIORITY -> Triple(
-            "micro_see_doctor",
-            "Please see a health worker soon",
-            "A few of today's answers should be checked by someone who can examine your " +
-                "child properly.",
-        )
-    }
-    val tint = bandColour(band)
-
-    PoshanCard(container = tint.copy(alpha = 0.12f), contentPadding = PaddingValues(20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GuideArt(art, modifier = Modifier.size(72.dp), ratio = 1f)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    headline,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                child?.let {
-                    Gap(2)
-                    Text(
-                        "${it.name} · ${AgeCalculator.format(AgeCalculator.assessmentMonths(it))}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+        else -> when {
+            !started -> ResultHero(
+                Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.outline, tr("Nothing has been checked yet"),
+                tr("Start with the first part on the home page. You can stop at any time and carry on later."), note = note,
+            )
+            done < ModuleProgress.Module.entries.size -> ResultHero(
+                Icons.Filled.Check, c.low, tr("Nothing stands out so far"),
+                tr("{0} of {1} parts are finished. Finish the others for the whole picture.", done, ModuleProgress.Module.entries.size), note = note,
+            )
+            else -> ResultHero(
+                Icons.Filled.Check, c.low, tr("Everything looks on track"),
+                tr("Nothing here needs acting on today. Come back for the next check when the app reminds you."), note = note,
+            )
         }
-        Gap(12)
-        Text(body, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -287,35 +282,22 @@ private fun ModuleResultCard(
     status: DomainStatus,
     onOpen: () -> Unit,
 ) {
-    val haptics = rememberAppHaptics()
-    PoshanCard(onClick = { haptics.click(); onOpen() }, contentPadding = PaddingValues(16.dp)) {
+    PoshanCard(onClick = onOpen, contentPadding = PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GuideArt(artKey, modifier = Modifier.size(48.dp), ratio = 1f)
+            MicroArt(artKey, 56)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
-                Gap(2)
-                Text(
-                    verdict,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(verdict, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            DomainChip(status)
         }
-        Gap(10)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "See the numbers and how they were worked out",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Icon(
-                Icons.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
+        Gap(12)
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            DomainChip(status)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("See the numbers"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }
@@ -332,16 +314,16 @@ private fun MilestoneDetail(
     child: ChildProfile?,
 ) {
     Text(
-        "Growth and everyday skills",
+        tr("Growth and everyday skills"),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
     )
     Gap(14)
 
-    if (dq != null && dq.chronologicalAgeMonths > 0f) {
+    if (dq != null && dq.referenceAgeMonths > 0f) {
         BigNumber(
             value = "${dq.dq.roundToInt()}",
-            caption = "out of 100",
+            caption = tr("out of 100"),
             meaning = dqMeaning(dq.dq),
             tint = when {
                 dq.dq >= 85f -> riskColors.low
@@ -351,9 +333,7 @@ private fun MilestoneDetail(
         )
         Gap(8)
         Text(
-            "This compares the skills your child shows now with what is usual at " +
-                "${AgeCalculator.format(dq.chronologicalAgeMonths)}. A child doing the " +
-                "skills usual for their age lands around 100.",
+            tr("This compares the skills your child shows now with what is usual at {0}. A child doing the skills usual for their age lands around 100.", AgeCalculator.format(dq.referenceAgeMonths)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -361,7 +341,7 @@ private fun MilestoneDetail(
     }
 
     if (categories.any { it.status != DomainStatus.NOT_ASSESSED }) {
-        SectionLabel("Each kind of skill")
+        SectionLabel(tr("Each kind of skill"))
         Gap(8)
         categories.forEach { c ->
             PoshanCard(
@@ -372,7 +352,7 @@ private fun MilestoneDetail(
                     Column(Modifier.weight(1f)) {
                         Text(categoryName(c.category), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "${c.answered} of ${c.total} answered",
+                            tr("{0} of {1} answered", c.answered, c.total),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -382,20 +362,20 @@ private fun MilestoneDetail(
                 if (c.missedEarlier.isNotEmpty()) {
                     Gap(8)
                     Text(
-                        "Things most children can do by now:",
+                        tr("Things most children can do by now:"),
                         style = MaterialTheme.typography.labelMedium,
                         color = riskColors.review,
                     )
                     c.missedEarlier.take(4).forEach {
                         Text(
-                            "• $it",
+                            "• " + tr(it),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     if (c.missedEarlier.size > 4) {
                         Text(
-                            "and ${c.missedEarlier.size - 4} more",
+                            tr("and {0} more", c.missedEarlier.size - 4),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -407,151 +387,59 @@ private fun MilestoneDetail(
     }
 
     growthZ?.let { z ->
-        SectionLabel("Growth")
+        SectionLabel(tr("Growth"))
         Gap(8)
-        ZRow("Weight for age", z.weightForAge)
-        ZRow("Height for age", z.heightForAge)
-        ZRow("Weight for height", z.bmiForAge)
-        ZRow("Arm circumference", z.muacForAge)
+        ZRow(tr("Weight for age"), z.weightForAge)
+        ZRow(tr("Height for age"), z.heightForAge)
+        ZRow(tr("Weight for height"), z.bmiForAge)
+        ZRow(tr("Arm circumference"), z.muacForAge)
         Gap(6)
         Text(
-            "Zero means exactly average for children of this age. Between −2 and +2 is the " +
-                "normal range that most healthy children sit in.",
+            tr("Zero means exactly average for children of this age. Between −2 and +2 is the normal range that most healthy children sit in."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Gap(16)
     }
 
-    SectionLabel("How this was worked out")
+    SectionLabel(tr("How this was worked out"))
     Gap(8)
     CalcCard(
-        title = "Scoring each answer",
-        formula = "Yes = 1    Maybe = 0.5    No = 0    Not sure = 0 and flagged",
-        explanation = "\"Not sure\" scores the same as \"No\" and also raises a flag. A " +
-            "caregiver who cannot say whether their child does an everyday thing has, in " +
-            "effect, not seen it.",
+        title = tr("Scoring each answer"),
+        formula = tr("Yes = 1    Maybe = 0.5    No = 0    Not sure = 0 and flagged"),
+        explanation = tr("\"Not sure\" scores the same as \"No\" and also raises a flag. A caregiver who cannot say whether their child does an everyday thing has, in effect, not seen it."),
     )
     CalcCard(
-        title = "The number out of 100",
-        formula = "score = (skill age ÷ real age) × 100",
-        explanation = "Skill age is built up band by band: for each age band, the share of " +
-            "credit earned is multiplied by how many months that band covers, and those are " +
-            "added together.",
+        title = tr("The number out of 100"),
+        formula = tr("score = (skill age ÷ real age) × 100"),
+        explanation = tr("Skill age is built up band by band: for each age band, the share of credit earned is multiplied by how many months that band covers, and those are added together."),
     )
     CalcCard(
-        title = "When a skill counts as late",
-        formula = "any red flag → late\n" +
-            "anything missed from an earlier age → late\n" +
-            "half or more of this age group missed → late\n" +
-            "otherwise → some concern, or on track",
-        explanation = "A skill missed from an age the child has already passed outranks " +
-            "everything else. They are not approaching it — they are already past due for it.",
+        title = tr("When a skill counts as late"),
+        formula = tr("any red flag → late\nanything missed from an earlier age → late\nhalf or more of this age group missed → late\notherwise → some concern, or on track"),
+        explanation = tr("A skill missed from an age the child has already passed outranks everything else. They are not approaching it — they are already past due for it."),
     )
     CalcCard(
-        title = "Growth numbers",
-        formula = "z = ((measurement ÷ M)^L − 1) ÷ (L × S)",
-        explanation = "L, M and S are published values for every age and sex. The result " +
-            "says how far this child sits from the middle of healthy children of the same " +
-            "age, counted in standard steps.",
-        source = "WHO Child Growth Standards, 2006.",
+        title = tr("Growth numbers"),
+        formula = tr("z = ((measurement ÷ M)^L − 1) ÷ (L × S)"),
+        explanation = tr("L, M and S are published values for every age and sex. The result says how far this child sits from the middle of healthy children of the same age, counted in standard steps."),
+        source = tr("WHO Child Growth Standards, 2006."),
     )
 }
 
 @Composable
-private fun AttentionDetail(a: AttentionResult?) {
+private fun ColumnScope.AttentionDetail(a: AttentionResult?) {
     Text(
-        "Looking and attention",
+        stringResource(R.string.gaze_title),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
     )
     Gap(14)
-
-    if (a == null || a.inconclusive) {
-        PoshanCard(container = riskColors.monitorSoft, contentPadding = PaddingValues(16.dp)) {
-            Text(
-                "Not enough was seen this time",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Gap(6)
-            Text(
-                "The camera did not get enough clear views of your child's face. That " +
-                    "happens often — the child looked away, moved, or the light was behind " +
-                    "them. It says nothing about your child. Try again when they are rested.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        Gap(16)
-        if (a != null) {
-            SectionLabel("What the camera managed to see")
-            Gap(8)
-            MetricRow("Clear views of the face", "${(a.validFrameRatio * 100).roundToInt()}%")
-            MetricRow("Time looking at the screen", "${(a.onScreenRatio * 100).roundToInt()}%")
-            Gap(6)
-            Text(
-                "A session needs a good share of clear views before anything can be read " +
-                    "from it.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    if (a == null) {
+        Text(stringResource(R.string.gaze_not_done), style = MaterialTheme.typography.bodyLarge)
         return
     }
-
-    BigNumber(
-        value = "${(a.socialAttentionRatio * 100).roundToInt()}%",
-        caption = "of looking time on the face",
-        meaning = socialMeaning(a.socialAttentionRatio),
-        tint = bandColour(a.band),
-    )
-    Gap(8)
-    Text(
-        "Two things were on screen at once: a friendly face and a moving toy. This is the " +
-            "share of the time your child chose the face.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    Gap(18)
-    SectionLabel("The rest of the numbers")
-    Gap(8)
-    MetricRow("Time looking at the screen", "${(a.onScreenRatio * 100).roundToInt()}%")
-    a.responseToNameRatio?.let {
-        MetricRow("Turned when their name was called", "${(it * 100).roundToInt()}%")
-    }
-    MetricRow("Clear views of the face", "${(a.validFrameRatio * 100).roundToInt()}%")
-    MetricRow("How long it lasted", "${(a.durationMs / 1000f).roundToInt()} seconds")
-
-    Gap(18)
-    SectionLabel("How this was worked out")
-    Gap(8)
-    CalcCard(
-        title = "Which side was being looked at",
-        formula = "face landmarks → head direction + eye direction → left half or right half",
-        explanation = "The camera finds points on the face and works out which way the head " +
-            "and eyes are pointing. That is enough to say which half of the screen is being " +
-            "looked at. No picture of your child is kept.",
-    )
-    CalcCard(
-        title = "Share of attention on the face",
-        formula = "time on the face ÷ (time on the face + time on the toy)",
-        explanation = "Only time when the child was actually looking at the screen counts. " +
-            "Looking away is not counted against them.",
-    )
-    CalcCard(
-        title = "When a result is set aside",
-        formula = "too few clear views → no result at all",
-        explanation = "If the camera could not see the face often enough, the app reports " +
-            "nothing rather than reporting something weak. A thin result is worse than none.",
-    )
-    CalcCard(
-        title = "What this cannot do",
-        formula = "phone camera ≈ 15-30 pictures per second",
-        explanation = "That is far too slow to measure quick eye movements, so the app does " +
-            "not claim to. It only reports slow, steady things: which side, and for how " +
-            "long. It is never a diagnosis and it never names a condition.",
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { GazeFindings(a, before = null) }
 }
 
 @Composable
@@ -561,7 +449,7 @@ private fun VitaminDDetail(
     session: AssessmentSession?,
 ) {
     Text(
-        "Sunlight and vitamin D",
+        tr("Sunlight and vitamin D"),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
     )
@@ -572,8 +460,8 @@ private fun VitaminDDetail(
     if (ita != null && type != null) {
         BigNumber(
             value = "${SunExposureFactor.suggestedMinutes(ita)}",
-            caption = "minutes of midday sun",
-            meaning = "Skin type ${type.roman} — ${type.itaLabel}",
+            caption = tr("minutes of midday sun"),
+            meaning = tr("Skin type {0} — {1}", type.roman, tr(type.itaLabel)),
             tint = riskColors.low,
         )
         Gap(8)
@@ -585,20 +473,20 @@ private fun VitaminDDetail(
     }
 
     if (prophylaxis != ProphylaxisStatus.NOT_ASKED) {
-        SectionLabel("The daily drops")
+        SectionLabel(tr("The daily drops"))
         Gap(8)
-        MetricRow("Right now", prophylaxis.label)
+        MetricRow(tr("Right now"), tr(prophylaxis.label))
         Gap(16)
     }
 
     session?.vitaminD?.factors?.takeIf { it.isNotEmpty() }?.let { notes ->
-        SectionLabel("Noted today")
+        SectionLabel(tr("Noted today"))
         Gap(8)
         notes.forEach {
             PoshanCard(
                 modifier = Modifier.padding(bottom = 8.dp),
                 contentPadding = PaddingValues(14.dp),
-            ) { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            ) { Text(stored(it), style = MaterialTheme.typography.bodyLarge) }
         }
         Gap(10)
     }
@@ -608,14 +496,12 @@ private fun VitaminDDetail(
         // per-pixel stages, which belong to the moment of capture and are not stored.
         SkinCalculationSection(ita = ita, measurement = null)
     } else {
-        SectionLabel("How this works")
+        SectionLabel(tr("How this works"))
         Gap(8)
         CalcCard(
-            title = "No skin reading taken",
-            formula = "skin tone not measured this visit",
-            explanation = "Without it the app cannot suggest how long this child should be " +
-                "in the sun. Everything else in this module still applies: the daily drops " +
-                "are for every baby under one year, whatever their skin tone.",
+            title = tr("No skin reading taken"),
+            formula = tr("skin tone not measured this visit"),
+            explanation = tr("Without it the app cannot suggest how long this child should be in the sun. Everything else in this module still applies: the daily drops are for every baby under one year, whatever their skin tone."),
         )
     }
 }
@@ -727,41 +613,48 @@ private fun milestoneSentence(
     categories: List<CategoryResult>,
     growthZ: GrowthZ?,
 ): String {
-    if (categories.none { it.status != DomainStatus.NOT_ASSESSED }) return "Not done yet"
+    if (categories.none { it.status != DomainStatus.NOT_ASSESSED }) return tr("Not done yet")
     val late = categories.filter { it.status == DomainStatus.DELAYED }
     val growthLow = (growthZ?.worst ?: 0f) <= -2f
     return when {
         late.isNotEmpty() && growthLow ->
-            "Some skills and growth are worth checking"
-        late.size == 1 -> "${categoryPlain(late.first())} is worth checking"
-        late.size > 1 -> "A few kinds of skill are worth checking"
-        growthLow -> "Skills look fine; growth is worth checking"
+            tr("Some skills and growth are worth checking")
+        late.size == 1 -> tr("{0} is worth checking", categoryPlain(late.first()))
+        late.size > 1 -> tr("A few kinds of skill are worth checking")
+        growthLow -> tr("Skills look fine; growth is worth checking")
         categories.any { it.status == DomainStatus.CONCERN } ->
-            "Mostly on track, a few to watch"
-        else -> "Doing the things usual for this age"
+            tr("Mostly on track, a few to watch")
+        else -> tr("Doing the things usual for this age")
     }
 }
 
 private fun categoryPlain(c: CategoryResult): String = when (c.category.name) {
-    "GROSS_MOTOR" -> "Moving about"
-    "FINE_MOTOR" -> "Using the hands"
-    "COMMUNICATION" -> "Talking and understanding"
-    "SOCIAL_EMOTIONAL" -> "Playing with people"
-    "NUTRITION" -> "Eating"
-    else -> "One kind of skill"
+    "GROSS_MOTOR" -> tr("Moving about")
+    "FINE_MOTOR" -> tr("Using the hands")
+    "COMMUNICATION" -> tr("Talking and understanding")
+    "SOCIAL_EMOTIONAL" -> tr("Playing with people")
+    "NUTRITION" -> tr("Eating")
+    else -> tr("One kind of skill")
 }
 
-private fun attentionSentence(a: AttentionResult?): String = when {
-    a == null -> "Not done yet"
-    a.inconclusive -> "Not enough was seen — can be tried again"
-    a.band == RiskBand.ON_TRACK -> "Looked at faces and responded well"
-    a.band == RiskBand.MONITOR -> "Looked around as expected, worth repeating"
-    else -> "Worth showing to a health worker"
-}
+@Composable
+private fun attentionSentence(a: AttentionResult?): String = stringResource(
+    when {
+        a == null -> R.string.gaze_not_done
+        !a.calibrated -> R.string.gaze_old
+        a.advancedView -> R.string.gaze_out_advanced
+        else -> when (GazeSummary.outcome(a)) {
+            Reading.Outcome.NOTHING_NOTED -> R.string.gaze_out_nothing
+            Reading.Outcome.WATCH -> R.string.gaze_out_watch
+            Reading.Outcome.ASK -> R.string.gaze_out_ask
+            Reading.Outcome.NOT_ENOUGH -> R.string.gaze_out_little
+            Reading.Outcome.RECORD_ONLY -> R.string.gaze_out_record
+        }
+    },
+)
 
 private fun attentionStatus(a: AttentionResult?): DomainStatus = when {
-    a == null -> DomainStatus.NOT_ASSESSED
-    a.inconclusive -> DomainStatus.NOT_ASSESSED
+    a == null || !a.calibrated || a.inconclusive -> DomainStatus.NOT_ASSESSED
     a.band == RiskBand.ON_TRACK -> DomainStatus.ON_TRACK
     a.band == RiskBand.MONITOR -> DomainStatus.CONCERN
     else -> DomainStatus.DELAYED
@@ -776,14 +669,14 @@ private fun vitaminDSentence(
     val type = SkinType.fromIta(ita)
     val minutes = ita?.takeIf { !it.isNaN() }?.let { SunExposureFactor.suggestedMinutes(it) }
     return when {
-        session?.vitaminD == null && ita == null -> "Not done yet"
-        band == RiskBand.PRIORITY -> "Something should be looked at today"
-        band == RiskBand.REVIEW -> "Higher risk of low vitamin D"
-        prophylaxis == ProphylaxisStatus.NOT_GIVING -> "The daily drops have not been started"
-        band == RiskBand.MONITOR -> "Some risk of low vitamin D"
+        session?.vitaminD == null && ita == null -> tr("Not done yet")
+        band == RiskBand.PRIORITY -> tr("Something should be looked at today")
+        band == RiskBand.REVIEW -> tr("Higher risk of low vitamin D")
+        prophylaxis == ProphylaxisStatus.NOT_GIVING -> tr("The daily drops have not been started")
+        band == RiskBand.MONITOR -> tr("Some risk of low vitamin D")
         type != null && minutes != null ->
-            "Skin type ${type.roman} · about $minutes minutes of midday sun"
-        else -> "Daily drops and sunlight are on track"
+            tr("Skin type {0} · about {1} minutes of midday sun", type.roman, minutes)
+        else -> tr("Daily drops and sunlight are on track")
     }
 }
 
@@ -796,15 +689,9 @@ private fun vitaminDStatus(session: AssessmentSession?): DomainStatus =
     }
 
 private fun dqMeaning(dq: Float): String = when {
-    dq >= 85f -> "Doing the things usual for this age"
-    dq >= 70f -> "A little behind — worth watching"
-    else -> "Behind what is usual — worth a closer look"
-}
-
-private fun socialMeaning(ratio: Float): String = when {
-    ratio >= 0.5f -> "Preferred the face, which is what we hope to see"
-    ratio >= 0.35f -> "Shared attention between the face and the toy"
-    else -> "Preferred the moving toy over the face"
+    dq >= 85f -> tr("Doing the things usual for this age")
+    dq >= 70f -> tr("A little behind — worth watching")
+    else -> tr("Behind what is usual — worth a closer look")
 }
 
 @Composable

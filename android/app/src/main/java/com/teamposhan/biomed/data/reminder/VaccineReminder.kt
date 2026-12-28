@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -22,6 +23,9 @@ import com.teamposhan.biomed.R
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.immunization.DoseStatus
 import com.teamposhan.biomed.domain.immunization.ImmunizationSchedule
+import com.teamposhan.biomed.locale.Phrases
+import com.teamposhan.biomed.text.tr
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -46,22 +50,43 @@ class VaccineReminderWorker(
         val children = container.repository.children.value
         if (children.isEmpty()) return Result.success()
 
-        val notifier = VaccineNotifier(applicationContext)
+        // Before Android 13 only activities get the chosen language, so a worker has to apply
+        // it itself or a Telugu speaker is notified in English.
+        // Nothing chosen means the phone's own language, which the resources pick by themselves.
+        val chosen = container.prefs.currentLanguage()
+        val localized = if (chosen.isBlank()) applicationContext else applicationContext.createConfigurationContext(
+            Configuration(applicationContext.resources.configuration).apply { setLocale(Locale.forLanguageTag(chosen)) },
+        )
+        Phrases.load(localized)
+        val memory = applicationContext.getSharedPreferences("vaccine-reminders", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val notifier = VaccineNotifier(localized)
         if (!notifier.canNotify()) return Result.success()
 
         children.forEach { child ->
             val ageDays = (AgeCalculator.chronologicalMonths(child) * 30.4375f).toInt()
+            // The newest record is complete, because each visit starts from the last one's.
+            // Joining every visit together brought back doses that had been un-ticked.
             val given = container.repository.sessionsForChild(child.id)
-                .flatMap { it.givenVaccines }
-                .toSet()
+                .firstOrNull { it.givenVaccines.isNotEmpty() }?.givenVaccines.orEmpty().toSet()
 
             val states = ImmunizationSchedule.statusFor(ageDays, given)
-            val overdue = states.filter { it.status == DoseStatus.OVERDUE }
+            // Nothing entered yet says nothing about what was given, so nobody is told off for it.
+            val overdue = if (given.isEmpty()) emptyList() else states.filter { it.status == DoseStatus.OVERDUE }
             val dueSoon = states.filter { it.status == DoseStatus.DUE_SOON }
 
+            // Said once, then again after a week or when something changes. A daily repeat of
+            // the same message is what gets an app's notifications switched off.
+            val signature = (overdue.ifEmpty { dueSoon }).joinToString(",") { it.dose.id }
+            val key = "said-${child.id}"
+            val last = memory.getString(key, null)
+            val saidAt = memory.getLong("$key-at", 0L)
+            if (signature.isEmpty() || (signature == last && now - saidAt < REPEAT_MS)) return@forEach
+            memory.edit().putString(key, signature).putLong("$key-at", now).apply()
+
             when {
-                overdue.isNotEmpty() -> notifier.notifyOverdue(child.id, child.name, overdue.map { it.dose.name })
-                dueSoon.isNotEmpty() -> notifier.notifyDueSoon(child.id, child.name, dueSoon.map { it.dose.name })
+                overdue.isNotEmpty() -> notifier.notifyOverdue(child.id, child.name, overdue.map { tr(it.dose.name) })
+                dueSoon.isNotEmpty() -> notifier.notifyDueSoon(child.id, child.name, dueSoon.map { tr(it.dose.name) })
             }
         }
         return Result.success()
@@ -69,6 +94,7 @@ class VaccineReminderWorker(
 
     companion object {
         private const val WORK_NAME = "poshan-vaccine-reminders"
+        private const val REPEAT_MS = 7 * 86_400_000L
 
         /**
          * Schedules the daily check. Safe to call on every app start — `KEEP` means an
@@ -169,7 +195,7 @@ class VaccineNotifier(private val context: Context) {
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

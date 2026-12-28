@@ -114,6 +114,9 @@ Attr "children" "string"  @{ key="parent_mobile"; size=32; required=$false; defa
 Attr "children" "string"  @{ key="village"; size=128; required=$false; default="" }
 Attr "children" "string"  @{ key="created_by_role"; size=32; required=$false; default="PARENT" }
 Attr "children" "string"  @{ key="owner_id"; size=64; required=$false; default="" }
+# The whole record as the phone keeps it. The other columns are for looking things up; this
+# one also has the household answers, and is what a lost phone can be put back from.
+Attr "children" "string"  @{ key="record_json"; size=1000000; required=$false }
 
 Write-Output "--- assessments ---"
 Attr "assessments" "string"  @{ key="assessment_id"; size=64; required=$true }
@@ -133,6 +136,8 @@ Attr "assessments" "float"   @{ key="dq"; required=$false }
 Attr "assessments" "string"  @{ key="status"; size=16; required=$false; default="DRAFT" }
 Attr "assessments" "string"  @{ key="assessor_role"; size=32; required=$false; default="PARENT" }
 Attr "assessments" "string"  @{ key="owner_id"; size=64; required=$false; default="" }
+# The whole visit, including the answers that have no column of their own.
+Attr "assessments" "string"  @{ key="record_json"; size=1000000; required=$false }
 
 Write-Output "--- growth_records ---"
 Attr "growth_records" "string"  @{ key="child_id"; size=64; required=$true }

@@ -68,8 +68,7 @@ object GuideContent {
         GuideStep(
             artKey = "guide_m1_no_internet",
             title = "It all works without internet",
-            body = "Everything is saved on this phone straight away. When the phone finds " +
-                "a network later, it sends everything on its own. You never have to wait.",
+            body = "Everything is saved on this phone straight away. You never have to wait for a network.",
         ),
     )
 
@@ -209,10 +208,7 @@ object GuideContent {
         GuideStep(
             artKey = "guide_m3_what_this_is",
             title = "This is about sunlight and drops",
-            body = "The body makes vitamin D from sunlight on bare skin. Babies also need " +
-                "daily drops. This module checks three things: is the baby getting the " +
-                "drops, when is the sun right where you live, and how long should this " +
-                "child stay out in it.",
+            body = "The body makes vitamin D from sunlight on bare skin. Babies also need daily drops. This part checks whether the baby gets the drops, looks for signs of weak bones, and works out how long this child can be in the sun.",
         ),
         GuideStep(
             artKey = "guide_m3_not_a_blood_test",
@@ -287,11 +283,8 @@ object GuideContent {
         GuideStep(
             artKey = "guide_m3_what_you_get",
             title = "What you get at the end",
-            body = "One thing: how many minutes in the midday sun suit this child. Darker " +
-                "skin needs longer — that is the skin protecting itself from burning, not " +
-                "a problem. You can open the working at the bottom to see every step and " +
-                "every number the phone used.",
-            doThis = "Tap \"See the working\" any time you want the details",
+            body = "How many minutes in the midday sun suit this child. Darker skin needs longer: that is the skin protecting itself from burning, not a problem. Every step and every number the phone used can be opened at the bottom.",
+            doThis = "Open \"How the skin reading was worked out\" any time you want the details",
         ),
     )
 
@@ -301,12 +294,7 @@ object GuideContent {
             "daily drops, because that is what actually prevents the problem. Second, " +
             "working out how long this particular child should be outside, because the " +
             "colour of a child's skin changes how quickly sunlight turns into vitamin D.",
-        technical = "One daily dose, birth to twelve months, for every infant " +
-            "regardless of feeding. The camera measures skin tone as an angle (ITA), " +
-            "corrected for the colour of the light using a grey card, and that angle scales " +
-            "the suggested minutes outdoors. There is no risk score anywhere in this " +
-            "module, because no scoring questionnaire for under-fives has ever been " +
-            "validated.",
+        technical = "One daily dose from birth to twelve months, for every infant, however fed. The camera measures skin tone as an angle (ITA), corrected for the colour of the light with a grey card, and that angle sets the suggested minutes outdoors. The risk shown is a count of known risk factors. No such count has been tested against blood results in children under five.",
         evidence = "Indian Academy of Paediatrics 2021; Global Consensus on Prevention and " +
             "Management of Nutritional Rickets 2016; RBSK screening card item B5.",
         limitation = "Skin tone cannot tell you a child's vitamin D level — against real " +

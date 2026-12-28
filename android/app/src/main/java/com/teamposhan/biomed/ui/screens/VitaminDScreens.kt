@@ -1,28 +1,17 @@
 package com.teamposhan.biomed.ui.screens
 
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Colorize
 import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,38 +21,41 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.data.model.ResponseType
-import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.risk.AdherenceOutcome
 import com.teamposhan.biomed.domain.risk.ProphylaxisAdvice
 import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
 import com.teamposhan.biomed.domain.risk.RicketsSign
-import com.teamposhan.biomed.domain.risk.VitaminDRiskModel
 import com.teamposhan.biomed.domain.risk.SunWindow
 import com.teamposhan.biomed.domain.risk.VitaminDCounselling
-import com.teamposhan.biomed.domain.skin.SkinColorimetry
-import com.teamposhan.biomed.domain.skin.SkinType
+import com.teamposhan.biomed.domain.risk.VitaminDRiskModel
 import com.teamposhan.biomed.domain.skin.SkinMeasurement
+import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.domain.skin.SunExposureFactor
+import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.components.Choices
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.GuideArt
 import com.teamposhan.biomed.ui.components.GuidedStepsScreen
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.MicroIcon
+import com.teamposhan.biomed.ui.components.PickOne
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
+import com.teamposhan.biomed.ui.components.PoshanTonalButton
 import com.teamposhan.biomed.ui.components.SectionLabel
 import com.teamposhan.biomed.ui.components.StatusChip
+import com.teamposhan.biomed.ui.components.TextLink
 import com.teamposhan.biomed.ui.components.WhyButton
 import com.teamposhan.biomed.ui.components.WhyContent
+import com.teamposhan.biomed.ui.components.pageScroll
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import com.teamposhan.biomed.ui.theme.accentColors
 import com.teamposhan.biomed.ui.theme.riskColors
 import java.time.LocalDate
-import kotlin.math.roundToInt
 
 /**
  * Module 3: vitamin D prophylaxis and rickets referral.
@@ -103,10 +95,10 @@ fun VitaminDScreen(
     when (stage) {
         VitDStage.INTRO -> {
             GuidedStepsScreen(
-                title = "Vitamin D",
+                title = tr("Vitamin D"),
                 steps = GuideContent.module3Intro,
                 why = GuideContent.whyModule3,
-                finishLabel = "Start",
+                finishLabel = tr("Start"),
                 onFinish = { stage = VitDStage.FORM },
                 onExit = { stage = VitDStage.FORM },
             )
@@ -114,10 +106,10 @@ fun VitaminDScreen(
         }
         VitDStage.HELP -> {
             GuidedStepsScreen(
-                title = "How to do this",
+                title = tr("How to do this"),
                 steps = GuideContent.module3,
                 why = GuideContent.whyModule3,
-                finishLabel = "Got it",
+                finishLabel = tr("Got it"),
                 onFinish = { stage = VitDStage.FORM },
                 onExit = { stage = VitDStage.FORM },
             )
@@ -128,10 +120,10 @@ fun VitaminDScreen(
             // difference between a reading and a number, and a walkthrough read earlier in
             // the visit has already been forgotten by the time the card comes out.
             GuidedStepsScreen(
-                title = "Skin tone",
+                title = tr("Skin tone"),
                 steps = GuideContent.module3Capture,
                 why = whySkinTone,
-                finishLabel = "Open the camera",
+                finishLabel = tr("Open the camera"),
                 onFinish = { stage = VitDStage.CAPTURE },
                 onExit = { stage = VitDStage.FORM },
             )
@@ -166,19 +158,8 @@ fun VitaminDScreen(
 
     Column(Modifier.fillMaxSize()) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            Modifier.weight(1f).pageScroll(),
         ) {
-            Gap(8)
-            GuideArt("hero_module_3", ratio = 1.9f)
-            Gap(16)
-            Text("Vitamin D", style = MaterialTheme.typography.headlineSmall)
-            Gap(4)
-            Text(
-                AgeCalculator.format(ageMonths),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Gap(14)
             HelpStripe(onOpen = { stage = VitDStage.HELP })
             Gap(16)
 
@@ -192,62 +173,56 @@ fun VitaminDScreen(
                 PoshanCard(container = accents.amber, contentPadding = PaddingValues(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            advice.headline,
+                            tr(advice.headline),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f),
                         )
-                        StatusChip("Every baby", MaterialTheme.colorScheme.primary)
+                        StatusChip(tr("Every baby"), MaterialTheme.colorScheme.primary)
                     }
                     Gap(8)
-                    Text(advice.detail, style = MaterialTheme.typography.bodyMedium)
+                    Text(tr(advice.detail), style = MaterialTheme.typography.bodyMedium)
                 }
             }
 
             if (advice.universal) {
                 Gap(14)
-                SectionLabel("Is the baby getting it?")
+                SectionLabel(tr("Is the baby getting it?"))
                 Gap(8)
-                ProphylaxisStatus.entries
-                    .filterNot { it == ProphylaxisStatus.NOT_ASKED }
-                    .forEach { status ->
-                        AdherenceOption(
-                            label = status.label,
-                            selected = prophylaxisStatus == status,
-                            accent = when (status) {
+                PickOne(
+                    ProphylaxisStatus.entries.filterNot { it == ProphylaxisStatus.NOT_ASKED }.map { status ->
+                        Triple(
+                            status, tr(status.label),
+                            when (status) {
                                 ProphylaxisStatus.GIVING_DAILY -> c.low
                                 ProphylaxisStatus.GIVING_SOMETIMES -> c.monitor
                                 else -> c.review
                             },
-                            onClick = { onProphylaxisStatus(status) },
                         )
-                        Gap(8)
-                    }
+                    },
+                    selected = prophylaxisStatus, onPick = onProphylaxisStatus,
+                )
                 if (prophylaxisStatus != ProphylaxisStatus.NOT_ASKED) {
                     Gap(4)
-                    InfoBanner(adherence.message)
+                    InfoBanner(tr(adherence.message))
                 }
                 Gap(8)
-                WhyButton(whyProphylaxis, label = "Why every baby?")
+                WhyButton(whyProphylaxis, label = tr("Why every baby?"))
             }
 
             // ---- skin typing ----------------------------------------------------
             Gap(20)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("Skin type")
+                SectionLabel(tr("Skin type"))
                 Spacer(Modifier.weight(1f))
-                WhyButton(whySkinTone, label = "How does this work?")
+                WhyButton(whySkinTone, label = tr("How does this work?"))
             }
             Gap(8)
             val skinType = remember(skinIta) { SkinType.fromIta(skinIta) }
             if (skinType != null && skinIta != null) {
                 SkinTypeCard(ita = skinIta, type = skinType)
-                Gap(8)
-            }
-            SkinToneCard(
-                ita = skinIta,
-                onMeasure = { stage = VitDStage.CAPTURE_GUIDE },
-            )
+                TextLink(tr("Measure again")) { stage = VitDStage.CAPTURE_GUIDE }
+            } else SkinToneCard(onMeasure = { stage = VitDStage.CAPTURE_GUIDE })
 
             // The "Sunlight today" card has been removed at the team's request. The solar
             // window is still computed and still feeds the risk model — an unusable sun
@@ -257,14 +232,13 @@ fun VitaminDScreen(
             // ---- signs to check ------------------------------------------------
             Gap(20)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("A quick look")
+                SectionLabel(tr("A quick look"))
                 Spacer(Modifier.weight(1f))
-                WhyButton(whySigns, label = "What am I looking for?")
+                WhyButton(whySigns, label = tr("What am I looking for?"))
             }
             Gap(6)
             Text(
-                "A quick look at the wrists, chest and legs. Most children have none of " +
-                    "these.",
+                tr("A quick look at the wrists, chest and legs. Most children have none of these."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -286,7 +260,7 @@ fun VitaminDScreen(
 
             // ---- counselling ---------------------------------------------------
             Gap(20)
-            SectionLabel("A few more questions")
+            SectionLabel(tr("A few more questions"))
             Gap(8)
             counselling.forEach { item ->
                 CounsellingRow(
@@ -299,14 +273,14 @@ fun VitaminDScreen(
 
             if (triggered.isNotEmpty()) {
                 Gap(12)
-                SectionLabel("What helps")
+                SectionLabel(tr("What helps"))
                 Gap(8)
                 triggered.forEach { item ->
                     PoshanCard(
                         modifier = Modifier.padding(bottom = 8.dp),
                         contentPadding = PaddingValues(14.dp),
                     ) {
-                        Text(item.advice, style = MaterialTheme.typography.bodyMedium)
+                        Text(tr(item.advice), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
@@ -314,9 +288,9 @@ fun VitaminDScreen(
             // ---- risk stratification --------------------------------------------
             Gap(22)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("Risk of low vitamin D")
+                SectionLabel(tr("Risk of low vitamin D"))
                 Spacer(Modifier.weight(1f))
-                WhyButton(whyRiskModel, label = "How is this worked out?")
+                WhyButton(whyRiskModel, label = tr("How is this worked out?"))
             }
             Gap(8)
             RiskTierCard(
@@ -326,9 +300,7 @@ fun VitaminDScreen(
                         answers = answers,
                         ageMonths = ageMonths,
                         prophylaxis = prophylaxisStatus,
-                        sunWindowAvailable = latitude?.let {
-                            SunWindow.todayWindow(it, LocalDate.now().dayOfYear).available
-                        },
+                        sunWindowAvailable = SunWindow.reachable(latitude, LocalDate.now().dayOfYear),
                     )
                 },
             )
@@ -341,7 +313,7 @@ fun VitaminDScreen(
 
             Gap(14)
             InfoBanner(
-                "The daily drops are for every baby under one year, whatever this page says.",
+                tr("The daily drops are for every baby under one year, whatever this page says."),
             )
             Gap(24)
         }
@@ -351,14 +323,14 @@ fun VitaminDScreen(
                 // the most frustrating state in a form — the user can see they are blocked
                 // and not why.
                 val missing = buildList {
-                    if (skinIta == null || skinIta.isNaN()) add("the skin tone reading")
+                    if (skinIta == null || skinIta.isNaN()) add(tr("the skin tone reading"))
                     val unanswered = signs.count { answers[it.id] == null } +
                         counselling.count { answers[it.id] == null }
                     if (unanswered > 0) {
-                        add("$unanswered question${if (unanswered == 1) "" else "s"}")
+                        add(if (unanswered == 1) tr("1 question") else tr("{0} questions", unanswered))
                     }
                     if (advice.universal && prophylaxisStatus == ProphylaxisStatus.NOT_ASKED) {
-                        add("whether the baby is getting the drops")
+                        add(tr("whether the baby is getting the drops"))
                     }
                 }
 
@@ -368,7 +340,7 @@ fun VitaminDScreen(
                         contentPadding = PaddingValues(14.dp),
                     ) {
                         Text(
-                            "Still to do",
+                            tr("Still to do"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                         )
@@ -382,17 +354,22 @@ fun VitaminDScreen(
                 }
 
                 PoshanPrimaryButton(
-                    "Save",
+                    tr("Save"),
                     enabled = missing.isEmpty(),
                     onClick = onSave,
                 )
 
-                if (missing.isNotEmpty()) {
+                // A grey card is not always to hand. The rest of this part stands without the
+                // reading, and the result says that it is missing.
+                if (missing.size == 1 && skinIta == null) {
+                    Gap(10)
+                    PoshanTonalButton(tr("Save without the skin reading"), onClick = onSave)
+                } else if (missing.isNotEmpty()) {
                     Gap(8)
                     // A disabled button swallows taps, so the prompt is a separate row the
                     // user can actually press to find out what is left.
                     Text(
-                        "Why can't I save?",
+                        tr("Why can't I save?"),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
@@ -426,7 +403,7 @@ private fun SunWindowCard(latitude: Double?, ita: Double?) {
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                "Sunlight today",
+                tr("Sunlight today"),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -434,7 +411,7 @@ private fun SunWindowCard(latitude: Double?, ita: Double?) {
         Gap(8)
         if (window == null) {
             Text(
-                "Turn on location to see the best time for sunlight where you are.",
+                tr("Turn on location to see the best time for sunlight where you are."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -447,13 +424,12 @@ private fun SunWindowCard(latitude: Double?, ita: Double?) {
             )
             Gap(4)
             Text(
-                "In this window your shadow is shorter than you are — that is when sunlight " +
-                    "makes vitamin D.",
+                tr("In this window your shadow is shorter than you are — that is when sunlight makes vitamin D."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Gap(8)
-            Text(SunWindow.GUIDANCE, style = MaterialTheme.typography.bodyMedium)
+            Text(tr(SunWindow.GUIDANCE), style = MaterialTheme.typography.bodyMedium)
         }
         if (ita != null && !ita.isNaN()) {
             Gap(10)
@@ -466,47 +442,7 @@ private fun SunWindowCard(latitude: Double?, ita: Double?) {
             )
         }
         Gap(10)
-        InfoBanner(SunWindow.CAVEAT)
-    }
-}
-
-@Composable
-private fun AdherenceOption(
-    label: String,
-    selected: Boolean,
-    accent: Color,
-    onClick: () -> Unit,
-) {
-    val haptics = rememberAppHaptics()
-    PoshanCard(
-        onClick = { haptics.click(); onClick() },
-        container = if (selected) {
-            accent.copy(alpha = 0.16f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        contentPadding = PaddingValues(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(22.dp).background(
-                    if (selected) accent else MaterialTheme.colorScheme.surfaceContainerHighest,
-                    CircleShape,
-                ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (selected) {
-                    Icon(
-                        Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.width(14.dp))
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-        }
+        InfoBanner(tr(SunWindow.CAVEAT))
     }
 }
 
@@ -516,8 +452,6 @@ private fun SignRow(
     current: ResponseType?,
     onAnswer: (ResponseType) -> Unit,
 ) {
-    val haptics = rememberAppHaptics()
-    val c = riskColors
     PoshanCard(contentPadding = PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             // The picture does real work on this screen: the caregiver is being asked to
@@ -531,36 +465,20 @@ private fun SignRow(
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(sign.question, style = MaterialTheme.typography.bodyLarge)
+                Text(tr(sign.question), style = MaterialTheme.typography.titleMedium)
                 Gap(6)
                 Text(
-                    sign.whatToLookFor,
-                    style = MaterialTheme.typography.bodySmall,
+                    tr(sign.whatToLookFor),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         Gap(10)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            YesNoChip(
-                label = "Yes",
-                selected = current == ResponseType.YES_OBSERVED,
-                accent = c.review,
-                modifier = Modifier.weight(1f),
-            ) { haptics.confirm(); onAnswer(ResponseType.YES_OBSERVED) }
-            YesNoChip(
-                label = "No",
-                selected = current == ResponseType.NOT_YET,
-                accent = c.low,
-                modifier = Modifier.weight(1f),
-            ) { haptics.click(); onAnswer(ResponseType.NOT_YET) }
-            YesNoChip(
-                label = "Not sure",
-                selected = current == ResponseType.NOT_SURE,
-                accent = c.monitor,
-                modifier = Modifier.weight(1f),
-            ) { haptics.click(); onAnswer(ResponseType.NOT_SURE) }
-        }
+        Choices(
+            listOf(ResponseType.YES_OBSERVED to tr("Yes"), ResponseType.NOT_YET to tr("No"), ResponseType.NOT_SURE to tr("Not sure")),
+            selected = current, onChoose = onAnswer,
+        )
     }
 }
 
@@ -570,8 +488,6 @@ private fun CounsellingRow(
     current: ResponseType?,
     onAnswer: (ResponseType) -> Unit,
 ) {
-    val haptics = rememberAppHaptics()
-    val c = riskColors
     PoshanCard(contentPadding = PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GuideArt(
@@ -582,55 +498,16 @@ private fun CounsellingRow(
             )
             Spacer(Modifier.width(12.dp))
             Text(
-                item.question,
-                style = MaterialTheme.typography.bodyMedium,
+                tr(item.question),
+                style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
             )
         }
         Gap(10)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            YesNoChip(
-                label = "Yes",
-                selected = current == ResponseType.YES_OBSERVED,
-                accent = c.monitor,
-                modifier = Modifier.weight(1f),
-            ) { haptics.click(); onAnswer(ResponseType.YES_OBSERVED) }
-            YesNoChip(
-                label = "No",
-                selected = current == ResponseType.NOT_YET,
-                accent = c.low,
-                modifier = Modifier.weight(1f),
-            ) { haptics.click(); onAnswer(ResponseType.NOT_YET) }
-        }
+        Choices(listOf(ResponseType.YES_OBSERVED to tr("Yes"), ResponseType.NOT_YET to tr("No")), selected = current, onChoose = onAnswer)
     }
 }
 
-@Composable
-private fun YesNoChip(
-    label: String,
-    selected: Boolean,
-    accent: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(
-                if (selected) accent.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainerHighest,
-            )
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-        )
-    }
-}
 
 private val whyProphylaxis = WhyContent(
     title = "Why does every baby need this?",

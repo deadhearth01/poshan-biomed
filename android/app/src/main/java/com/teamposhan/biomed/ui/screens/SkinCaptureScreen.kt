@@ -12,18 +12,7 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
-import com.teamposhan.biomed.domain.skin.StagePreviews
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.material.icons.filled.Layers
 import androidx.compose.foundation.Image
-import com.teamposhan.biomed.domain.skin.SkinType
-import com.teamposhan.biomed.domain.skin.SkinReadingLock
-import androidx.compose.ui.draw.clip
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,19 +23,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Functions
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,10 +50,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -67,12 +66,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.teamposhan.biomed.domain.skin.SkinMeasurement
 import com.teamposhan.biomed.domain.skin.SkinPatchSampler
+import com.teamposhan.biomed.domain.skin.SkinReadingLock
 import com.teamposhan.biomed.domain.skin.SkinSegmenter
+import com.teamposhan.biomed.domain.skin.SkinType
+import com.teamposhan.biomed.domain.skin.StagePreviews
+import com.teamposhan.biomed.domain.skin.patch
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanOutlinedButton
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
+import com.teamposhan.biomed.ui.components.pageScroll
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -116,7 +121,7 @@ fun SkinCaptureScreen(
     // worst possible sample: the press itself shakes the phone.
     val lock = remember { SkinReadingLock() }
     var lockState by remember { mutableStateOf<SkinReadingLock.State>(
-        SkinReadingLock.State.Waiting("Starting camera")
+        SkinReadingLock.State.Waiting(tr("Starting camera"))
     ) }
     // Readings taken before exposure and white balance are frozen drift frame to frame, so
     // none of them may be saved.
@@ -145,20 +150,16 @@ fun SkinCaptureScreen(
 
     Column(Modifier.fillMaxSize()) {
       Column(
-          Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+          Modifier.weight(1f).pageScroll(),
       ) {
         Gap(8)
-        Text("Skin tone", style = MaterialTheme.typography.headlineSmall)
-        Gap(4)
-        Text(
-            "Hold the grey card flat against the inner arm, in the shade, and fill both boxes.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Gap(14)
-
+        // As large as fits with the message and the buttons, so that both boxes, what is wrong
+        // and what to press are on the screen together.
+        val room = (LocalConfiguration.current.screenHeightDp - 400).coerceAtLeast(270)
         Box(
             Modifier
+                .align(Alignment.CenterHorizontally)
+                .widthIn(max = (room * 3 / 4).dp)
                 .fillMaxWidth()
                 // Locked to the analyser's 4:3 so preview and sampled pixels share one
                 // coordinate space. Any other ratio crops the preview and the drawn reticle
@@ -189,7 +190,11 @@ fun SkinCaptureScreen(
         }
 
         Gap(14)
-        LockCard(state = lockState, locked = locked)
+        Text(
+            tr("Hold the grey card flat against the inner arm, in the shade, and fill both boxes."),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Gap(12)
         // The pipeline, live. Each swatch is what the next stage actually receives, so a bad
         // white balance or a patch that is not skin is visible as a colour rather than only
@@ -216,13 +221,13 @@ fun SkinCaptureScreen(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "See the pictures behind this reading",
+                            tr("See the pictures behind this reading"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                         Text(
-                            "Each step, as an image",
+                            tr("Each step, as an image"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
@@ -248,7 +253,7 @@ fun SkinCaptureScreen(
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "See the working",
+                    tr("See the working"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -257,27 +262,29 @@ fun SkinCaptureScreen(
         }
         Gap(10)
         InfoBanner(
-            "This reads skin tone only. It tells us how long in the sun this child needs — " +
-                "it cannot tell us how much vitamin D the child has.",
+            tr("This reads skin tone only. It tells us how long in the sun this child needs — it cannot tell us how much vitamin D the child has."),
         )
 
         Gap(16)
       }
+        // Always in sight. Below the picture it was off the edge of a small phone, and a grey
+        // button was all that could be seen of a card in the wrong place.
+        Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)) { LockCard(state = lockState, locked = locked) }
         Row(
-            Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Weighted for the same reason as the walkthrough: an unweighted button in a
             // Row fills the width and hides the one beside it.
             PoshanOutlinedButton(
-                if (acquired != null) "Again" else "Cancel",
+                if (acquired != null) tr("Again") else tr("Cancel"),
                 modifier = Modifier.weight(1f),
                 onClick = {
                     haptics.click()
                     if (acquired != null) {
                         lock.reset()
-                        lockState = SkinReadingLock.State.Waiting("Ready")
+                        lockState = SkinReadingLock.State.Waiting(tr("Ready"))
                     } else {
                         onCancel()
                     }
@@ -286,14 +293,14 @@ fun SkinCaptureScreen(
             Box(Modifier.weight(1.6f)) {
                 if (acquired != null) {
                     PoshanPrimaryButton(
-                        "Save this reading",
+                        tr("Save this reading"),
                         onClick = { haptics.confirm(); onDone(acquired.measurement) },
                     )
                 } else {
                     // Not merely disabled — there is nothing to save until the reading has
                     // settled, and the label says which of the two states the user is in.
                     PoshanPrimaryButton(
-                        "Hold steady…",
+                        tr("Hold steady…"),
                         enabled = false,
                         onClick = {},
                     )
@@ -333,13 +340,13 @@ private fun StagePreviewSheet(measurement: SkinMeasurement, onDismiss: () -> Uni
                 .padding(horizontal = 20.dp),
         ) {
             Text(
-                "Behind this reading",
+                tr("Behind this reading"),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
             Gap(4)
             Text(
-                "These are the actual pixels the number was worked out from, at each step.",
+                tr("These are the actual pixels the number was worked out from, at each step."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -347,21 +354,21 @@ private fun StagePreviewSheet(measurement: SkinMeasurement, onDismiss: () -> Uni
 
             if (stages.isEmpty()) {
                 Text(
-                    "The patch was too small to show.",
+                    tr("The patch was too small to show."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
 
             stages.forEach { stage ->
                 Text(
-                    stage.title,
+                    tr(stage.title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Gap(8)
                 Image(
                     bitmap = stage.image.asImageBitmap(),
-                    contentDescription = stage.title,
+                    contentDescription = tr(stage.title),
                     contentScale = ContentScale.FillWidth,
                     // Nearest-neighbour: the patch is a subsampled grid a couple of hundred
                     // pixels across, and smoothing it would blend exactly the per-pixel
@@ -374,7 +381,7 @@ private fun StagePreviewSheet(measurement: SkinMeasurement, onDismiss: () -> Uni
                 )
                 Gap(8)
                 Text(
-                    stage.caption,
+                    tr(stage.caption),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -407,14 +414,13 @@ private fun LiveWorkingSheet(measurement: SkinMeasurement?, onDismiss: () -> Uni
             val ita = measurement?.reading?.itaDegrees
             if (measurement == null || ita == null || ita.isNaN()) {
                 Text(
-                    "Aim the camera first",
+                    tr("Aim the camera first"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
                 Gap(8)
                 Text(
-                    "Once both boxes have something in them, every step of the calculation " +
-                        "appears here with the actual numbers.",
+                    tr("Once both boxes have something in them, every step of the calculation appears here with the actual numbers."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -574,9 +580,9 @@ private fun ReticleOverlay(measurement: SkinMeasurement?, isLocked: Boolean) {
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Bottom) {
         Text(
             when {
-                isLocked -> "Locked"
-                cardOk -> "Grey card found"
-                else -> "Put the grey card in the right-hand box"
+                isLocked -> tr("Locked")
+                cardOk -> tr("Grey card found")
+                else -> tr("Put the grey card in the right-hand box")
             },
             style = MaterialTheme.typography.labelMedium,
             color = Color.White,
@@ -596,13 +602,13 @@ private fun LockCard(state: SkinReadingLock.State, locked: Boolean) {
     PoshanCard(contentPadding = PaddingValues(16.dp)) {
         if (!locked) {
             Text(
-                "Setting up the camera…",
+                tr("Setting up the camera…"),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
             Gap(4)
             Text(
-                "Hold steady for a moment while the brightness settles.",
+                tr("Hold steady for a moment while the brightness settles."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -612,14 +618,14 @@ private fun LockCard(state: SkinReadingLock.State, locked: Boolean) {
         when (state) {
             is SkinReadingLock.State.Waiting -> {
                 Text(
-                    state.reason,
+                    tr(state.reason),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.error,
                 )
                 Gap(4)
                 Text(
-                    "The reading will lock on its own once the picture is good.",
+                    tr("The reading will lock on its own once the picture is good."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -627,7 +633,7 @@ private fun LockCard(state: SkinReadingLock.State, locked: Boolean) {
 
             is SkinReadingLock.State.Acquiring -> {
                 Text(
-                    "Hold steady…",
+                    tr("Hold steady…"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -638,7 +644,7 @@ private fun LockCard(state: SkinReadingLock.State, locked: Boolean) {
                 )
                 Gap(6)
                 Text(
-                    "${state.framesHeld} of ${SkinReadingLock.REQUIRED_FRAMES} steady frames",
+                    tr("{0} of {1} steady frames", state.framesHeld, SkinReadingLock.REQUIRED_FRAMES),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -656,14 +662,14 @@ private fun LockCard(state: SkinReadingLock.State, locked: Boolean) {
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            type?.let { "Locked · Skin type ${it.roman}" } ?: "Locked",
+                            type?.let { tr("Locked · Skin type {0}", it.roman) } ?: tr("Locked"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
                         // The spread is this reading's own repeatability. Publishing it is
                         // what separates a settled measurement from a lucky frame.
                         Text(
-                            "steady to ±%.1f°".format(state.spreadDeg),
+                            tr("steady to {0} degrees", "%.1f".format(state.spreadDeg)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -674,8 +680,7 @@ private fun LockCard(state: SkinReadingLock.State, locked: Boolean) {
                     if (margin < SkinType.BORDERLINE_MARGIN) {
                         Gap(8)
                         Text(
-                            "Close to the line between two skin types. Take it again in " +
-                                "better light if it matters.",
+                            tr("Close to the line between two skin types. Take it again in better light if it matters."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -698,7 +703,7 @@ private fun LockCard(state: SkinReadingLock.State, locked: Boolean) {
 private fun FilterStages(m: SkinMeasurement) {
     PoshanCard(contentPadding = PaddingValues(14.dp)) {
         Text(
-            "What the app is seeing",
+            tr("What the app is seeing"),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -707,29 +712,27 @@ private fun FilterStages(m: SkinMeasurement) {
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Swatch("As seen", m.rawPatch.r, m.rawPatch.g, m.rawPatch.b, Modifier.weight(1f))
+            Swatch(tr("As seen"), m.rawPatch.r, m.rawPatch.g, m.rawPatch.b, Modifier.weight(1f))
             m.cardPatch?.let {
-                Swatch("Grey card", it.r, it.g, it.b, Modifier.weight(1f))
+                Swatch(tr("Grey card"), it.r, it.g, it.b, Modifier.weight(1f))
             }
             Swatch(
-                "Corrected",
+                tr("Corrected"),
                 m.balancedR, m.balancedG, m.balancedB,
                 Modifier.weight(1f),
             )
         }
         Gap(10)
         Text(
-            "Kept ${m.skinPatch.keptPixels} of ${m.skinPatch.totalPixels} pixels · " +
-                "dropped ${m.skinPatch.rejectedSpecular} shiny, " +
-                "${m.skinPatch.rejectedNonSkin} not skin",
+            tr("Kept {0} of {1} pixels · dropped {2} shiny, {3} not skin", m.skinPatch.keptPixels, m.skinPatch.totalPixels, m.skinPatch.rejectedSpecular, m.skinPatch.rejectedNonSkin),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             if (m.skinPatch.usedModel) {
-                "Skin found by the on-device model"
+                tr("Skin found by the on-device model")
             } else {
-                "Skin found by colour rule (model unavailable)"
+                tr("Skin found by colour rule (model unavailable)")
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.primary,

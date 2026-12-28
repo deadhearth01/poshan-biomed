@@ -16,17 +16,14 @@ import io.appwrite.services.Storage
  */
 object AppwriteService {
 
-    @Volatile
-    private var initialized = false
+    private lateinit var context: Context
 
-    lateinit var client: Client
-        private set
-    lateinit var account: Account
-        private set
-    lateinit var databases: Databases
-        private set
-    lateinit var storage: Storage
-        private set
+    // Built on first use. Setting up a network client while the app opens held up the first
+    // page, also on phones that never back anything up.
+    val client: Client by lazy { Client(context).setEndpoint(endpoint).setProject(BuildConfig.APPWRITE_PROJECT_ID) }
+    val account: Account by lazy { Account(client) }
+    val databases: Databases by lazy { Databases(client) }
+    val storage: Storage by lazy { Storage(client) }
 
     val isConfigured: Boolean
         get() = BuildConfig.APPWRITE_ENABLED && BuildConfig.APPWRITE_PROJECT_ID.isNotBlank()
@@ -56,16 +53,6 @@ object AppwriteService {
         }
 
     fun init(context: Context) {
-        if (initialized) return
-        synchronized(this) {
-            if (initialized) return
-            client = Client(context)
-                .setEndpoint(endpoint)
-                .setProject(BuildConfig.APPWRITE_PROJECT_ID)
-            account = Account(client)
-            databases = Databases(client)
-            storage = Storage(client)
-            initialized = true
-        }
+        this.context = context.applicationContext
     }
 }

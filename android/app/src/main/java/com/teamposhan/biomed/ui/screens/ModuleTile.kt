@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.teamposhan.biomed.ui.components.rememberArtPainter
 
 /** Visual state of a module tile on the home plan. */
 enum class TileState { DONE, CURRENT, AVAILABLE, LOCKED }
@@ -114,7 +115,7 @@ fun ModuleTile(
         Column {
             if (art != null) {
                 androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(art),
+                    painter = com.teamposhan.biomed.ui.components.rememberArtPainter(art, 46.dp),
                     contentDescription = null,
                     modifier = Modifier.size(46.dp),
                 )

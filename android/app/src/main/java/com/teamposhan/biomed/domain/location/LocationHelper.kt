@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.domain.location
 
+import com.teamposhan.biomed.data.sync.NetworkMonitor
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -35,6 +36,8 @@ import java.util.Locale
  */
 object LocationHelper {
 
+    private const val RECENT_MS = 10 * 60_000L
+
     private var mapsApiKey: String? = null
 
     /** Optional: call once at startup with a Google Maps Geocoding API key. */
@@ -56,6 +59,10 @@ object LocationHelper {
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    fun hasPrecisePermission(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
 
     /** Why a location attempt produced nothing — so the UI can say something useful. */
@@ -83,22 +90,27 @@ object LocationHelper {
     /**
      * Requests a location, reporting why it failed when it does.
      *
-     * @param timeoutMs how long to wait for a live fix before falling back. A cold GPS
-     *   start outdoors is typically 5-15s; indoors it may never arrive, which is what the
-     *   last-known fallback is for.
+     * With a connection a fix takes 5-15 s. Without one the phone cannot download satellite
+     * positions and a cold start takes 30-60 s, so the wait is longer offline: the old fixed
+     * 15 s gave up every time in exactly the places this app is for.
      */
-    suspend fun locate(context: Context, timeoutMs: Long = 15_000): Outcome = withContext(Dispatchers.Main) {
+    suspend fun locate(context: Context): Outcome = withContext(Dispatchers.Main) {
+        val online = NetworkMonitor(context).isOnline()
         if (!hasPermission(context)) return@withContext Outcome.Failed(Failure.NO_PERMISSION)
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return@withContext Outcome.Failed(Failure.LOCATION_OFF)
         if (!isLocationEnabled(context)) return@withContext Outcome.Failed(Failure.LOCATION_OFF)
 
-        // A live fix first; last-known only as the fallback.
-        val location = requestFix(context, manager, timeoutMs)
+        // Only the village matters here, so a fix from the last few minutes is as good as new.
+        val location = lastKnown(manager)?.takeIf { System.currentTimeMillis() - it.time < RECENT_MS }
+            ?: requestFix(context, manager, if (online) 20_000L else 60_000L)
             ?: lastKnown(manager)
             ?: return@withContext Outcome.Failed(Failure.NO_FIX)
 
-        val label = withContext(Dispatchers.IO) {
+        // Place names need the internet; asking for one offline only adds a wait.
+        val label = if (!online) {
+            GeocodeResult(coordinateLabel(location.latitude, location.longitude), false, Source.COORDINATES_ONLY)
+        } else withContext(Dispatchers.IO) {
             reverseGeocode(context, location.latitude, location.longitude)
         }
         Outcome.Found(
@@ -123,11 +135,16 @@ object LocationHelper {
         timeoutMs: Long,
     ): Location? {
         if (!hasPermission(context)) return null
-        val provider = when {
-            manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-            manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-            else -> return null
-        }
+        // Every usable source at once, first answer wins. GPS was the only one tried when
+        // switched on, so indoors, or with approximate permission before Android 12 where GPS
+        // is refused outright, the button could never work.
+        val providers = buildList {
+            if (hasPrecisePermission(context) || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(LocationManager.GPS_PROVIDER)
+            }
+            add(LocationManager.NETWORK_PROVIDER)
+        }.filter { p -> runCatching { manager.isProviderEnabled(p) }.getOrDefault(false) }
+        if (providers.isEmpty()) return null
 
         return withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine { continuation ->
@@ -140,18 +157,17 @@ object LocationHelper {
                     // Required on API < 30; the default implementations are final no-ops above it.
                     override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
                     override fun onProviderEnabled(provider: String) = Unit
-                    override fun onProviderDisabled(provider: String) {
-                        runCatching { manager.removeUpdates(this) }
-                        if (continuation.isActive) continuation.resume(null)
-                    }
+                    override fun onProviderDisabled(provider: String) = Unit
                 }
 
                 continuation.invokeOnCancellation { runCatching { manager.removeUpdates(listener) } }
 
-                val started = runCatching {
-                    manager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
-                }.isSuccess
-                if (!started && continuation.isActive) continuation.resume(null)
+                val started = providers.count { provider ->
+                    runCatching {
+                        manager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
+                    }.isSuccess
+                }
+                if (started == 0 && continuation.isActive) continuation.resume(null)
             }
         }
     }

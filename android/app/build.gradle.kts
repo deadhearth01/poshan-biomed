@@ -43,11 +43,15 @@ android {
         applicationId = "com.teamposhan.biomed"
         minSdk = 24
         targetSdk = 36
-        versionCode = 50
-        versionName = "0.32.1"
+        versionCode = 52
+        versionName = "0.34.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+
+        // The two kinds of processor phones have. Emulators need x86_64, 13 MB that no phone
+        // uses: debug builds include it, and -Pposhan.abis=x86_64 makes any build for one.
+        ndk { abiFilters += prop("poshan.abis", "arm64-v8a,armeabi-v7a").split(",") }
 
         buildConfigField("String", "APPWRITE_ENDPOINT", "\"${prop("poshan.appwrite.endpoint", "https://cloud.appwrite.io/v1")}\"")
         buildConfigField("String", "APPWRITE_PROJECT_ID", "\"${prop("poshan.appwrite.projectId", "poshan-dev")}\"")
@@ -64,10 +68,23 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
+            ndk { abiFilters += "x86_64" }
         }
         release {
-            isMinifyEnabled = false
+            // Drops the code nothing calls, most of it icons and library code. The rules for what is
+            // looked up by name are in proguard-rules.pro. Resources are not shrunk: the pictures
+            // are found by name too, and a missing one would only show on a phone.
+            isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+
+        // What to put on a phone. Same code as debug and the same signing key, so it
+        // installs over a debug build, but not debuggable: Android runs debuggable apps
+        // without most of its optimisations, and Compose is hit hardest.
+        create("preview") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
     }
 
@@ -88,6 +105,15 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        // android.util.Log and friends return defaults instead of throwing in JVM tests.
+        unitTests.isReturnDefaultValues = true
+        // Robolectric screens tests need the real drawables and strings.
+        unitTests.isIncludeAndroidResources = true
+        // The page tests are slow; test classes do not share anything, so run them side by side.
+        unitTests.all { it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 3) }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -96,6 +122,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":shared"))
+
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 
     implementation(libs.androidx.core.ktx)
@@ -112,19 +140,21 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material3.window)
     implementation(libs.androidx.compose.material.icons.extended)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.appwrite.sdk)
-    implementation(libs.coil.compose)
 
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
-    implementation(libs.mlkit.face)
     implementation(libs.mediapipe.tasks)
     implementation(libs.androidx.work.runtime)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

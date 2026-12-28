@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -25,10 +25,12 @@ import com.teamposhan.biomed.data.model.Sex
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.growth.SampleGrowthData
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
+import com.teamposhan.biomed.ui.components.pageScroll
 
 /**
  * All four WHO charts for a child, reachable from home without finishing an assessment
@@ -54,44 +56,19 @@ fun GrowthChartsHubScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
+            .pageScroll(),
     ) {
         if (child == null) {
-            InfoBanner("Add a child first — the charts plot against that child's age and sex.")
+            InfoBanner(tr("Add a child first — the charts plot against that child's age and sex."))
             return@Column
         }
 
-        Text(
-            "${child.name} · ${AgeCalculator.format(ageMonths)}",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Gap(12)
-
-        PoshanCard(contentPadding = PaddingValues(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Sample data", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        "Plot a demo trajectory to check the charts",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(checked = sampleData, onCheckedChange = { sampleData = it })
-            }
-        }
-        Gap(10)
-
-        val anyReal = sessions.any { it.growth != null } || latest?.growth != null
         if (sampleData) {
-            InfoBanner("Fabricated measurements for testing. Nothing here is saved.")
-            Gap(10)
-        } else if (!anyReal) {
-            InfoBanner("No measurements recorded yet. The curves below are the WHO reference.")
-            Gap(10)
-            PoshanPrimaryButton("Record measurements", onClick = onRecordMeasurement)
+            InfoBanner(tr("These are made-up measurements, to show how the charts work. Nothing here is saved."))
+            Gap(12)
+        } else {
+            // Always here: growth is a series, and the button used to vanish after the first time.
+            PoshanPrimaryButton(tr("Record weight and height"), icon = Icons.Filled.Add, onClick = onRecordMeasurement)
             Gap(14)
         }
 
@@ -110,6 +87,15 @@ fun GrowthChartsHubScreen(
                 onOpenInfo = { onOpenChart(metric, sampleData) },
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             )
+        }
+        PoshanCard(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Show an example"), style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Made-up measurements, to see how the charts work"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = sampleData, onCheckedChange = { sampleData = it })
+            }
         }
         Gap(24)
     }

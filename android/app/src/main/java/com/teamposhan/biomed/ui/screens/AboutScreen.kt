@@ -5,27 +5,25 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.BuildConfig
-import com.teamposhan.biomed.domain.attention.AttentionPhase
 import com.teamposhan.biomed.domain.growth.GrowthInterpretation
 import com.teamposhan.biomed.domain.milestones.AgeBand
+import com.teamposhan.biomed.text.Words
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.SectionLabel
+import com.teamposhan.biomed.ui.components.pageScroll
 
 /**
  * Every calculation the app performs, written out.
@@ -42,16 +40,16 @@ import com.teamposhan.biomed.ui.components.SectionLabel
 @Composable
 fun AboutScreen() {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().pageScroll(),
     ) {
-        Gap(8)
-        Text("How Poshan calculates", style = MaterialTheme.typography.headlineSmall)
-        Gap(4)
         Text(
-            "Every number this app shows, and where it comes from.",
-            style = MaterialTheme.typography.bodyMedium,
+            tr("Every number this app shows, and where it comes from."),
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Formulas and references for whoever checks the app's work, kept in the language they
+        // were published in.
+        if (Words.language != "en") Text(tr("This part is in English."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Gap(18)
 
         // ---- 1. Milestones -------------------------------------------------
@@ -140,8 +138,10 @@ fun AboutScreen() {
             title = "BMI-for-age cut-offs",
             formula = "< −3 SD severe wasting\n" +
                 "−3 to −2 SD wasting\n" +
-                "> +1 SD overweight (≈85th percentile)\n" +
-                "> +1.645 SD obesity (≈95th percentile)",
+                "+1 to +2 SD at risk, not overweight\n" +
+                "> +2 SD overweight\n" +
+                "> +3 SD obesity",
+            explanation = "The World Health Organization's limits for children under five.",
         )
         CalcCard(
             title = "MUAC (mid-upper arm circumference)",
@@ -161,48 +161,78 @@ fun AboutScreen() {
 
         // ---- 3. Attention --------------------------------------------------
         Gap(14)
-        SectionLabel("Attention and gaze")
+        SectionLabel("The watching game")
         Gap(8)
         CalcCard(
-            title = "Age phases",
-            formula = AttentionPhase.entries.joinToString("\n") {
-                "${it.ageLabel.padEnd(18)} ${it.label}${if (it.scored) "" else "  (not scored)"}"
-            },
-            explanation = "The tasks change with age because the meaning of a looking " +
-                "measurement changes with age. Two phases are observation-only: no phone " +
-                "screener is validated below 12 months or above 48.",
+            title = "Which ages",
+            formula = "under 9 months : questions only, no camera\n" +
+                "9-11 months    : recorded, not judged\n" +
+                "12-48 months   : compared with published studies\n" +
+                "over 48 months : recorded, not judged",
+            explanation = "Before 9 months a baby cannot yet do what the tasks ask, such as " +
+                "looking where someone else looks. Over 4 years the studies advise against it.",
+            source = "Pierce et al. 2011, 2016.",
         )
         CalcCard(
-            title = "Social preference",
-            formula = "ratio = social dwell ÷ (social dwell + non-social dwell)",
-            explanation = "Dwell time is counted in usable frames with gaze on that half of " +
-                "the screen. Both a simple-social and a complex-social pairing are run and " +
-                "reported separately.",
+            title = "Where the eyes point",
+            formula = "place of each iris between the corners of its eye\n" +
+                "+ eyelid height + which way the head points\n" +
+                "→ direction, adjusted to this child\n" +
+                "→ place on the screen",
+            explanation = "The first pictures teach the app how this child's eyes look when " +
+                "they look at a known place. On photographs of 15 adults the average sideways " +
+                "error was 2.3° after 9 such looks and 2.1° after 25. The two sides of the " +
+                "screen are about 20° apart. It has not yet been measured on children.",
         )
         CalcCard(
-            title = "Session validity",
-            formula = "trial valid  : ≥ 50% usable frames\n" +
-                "session valid: ≥ 6 valid trials\n" +
-                "frame usable : face found, eyes open, |yaw| ≤ 15°, |pitch| ≤ 12°",
-            explanation = "Below these thresholds the session is reported as \"not " +
-                "completed\" rather than as a low result. A screening tool must never " +
-                "confuse \"the child did not look\" with \"the tracker failed\".",
+            title = "Children or patterns",
+            formula = "time on children ÷ (time on children + time on patterns)",
+            explanation = "Stands out when patterns take more than 69% of the time. In 334 " +
+                "toddlers 98 in 100 without autism stayed under that. It also misses about 4 " +
+                "in 5 autistic toddlers, so staying under it proves nothing.",
+            source = "Pierce et al. 2011, 2016. Used in Delhi homes by Dubey et al. 2024.",
         )
         CalcCard(
-            title = "Distance to the child",
-            formula = "Z = focal length (px) × IPD (mm) ÷ observed IPD (px)",
-            explanation = "Interpupillary distance is read from paediatric norms by age — " +
-                "40.5 mm at 0–11 months rising to 51 mm at 4 years. Using the adult 63 mm " +
-                "would overestimate distance for a 6-month-old by about 55%.",
-            source = "MacLachlan & Howland (2002), 1311 subjects, 1 month to 19 years.",
+            title = "Turning when called",
+            formula = "stands out only if none of 3 or more calls is answered",
+            explanation = "43 of every 100 typical toddlers answer fewer than two of three " +
+                "calls, so missing some is ordinary.",
+            source = "Perochon et al. 2021, 910 toddlers.",
+        )
+        CalcCard(
+            title = "What the face does",
+            formula = "facing the screen : head within 25° and eyes open\n" +
+                "blink             : eyes shut for under half a second\n" +
+                "interest          : brows raised or mouth open, against this child's usual face",
+            explanation = "Measured while people are shown and while things are shown, so that " +
+                "each child is their own yardstick. No phone has normal ranges for these.",
+            source = "Krishnappa Babu et al. 2022, 2023; Carpenter et al. 2021.",
+        )
+        CalcCard(
+            title = "Following the butterfly",
+            formula = "√ average of (distance from finger to butterfly)²",
+            explanation = "In Delhi this told children with developmental conditions from others " +
+                "better than any other single task. That was on tablets, so on a phone it is " +
+                "recorded and not judged.",
+            source = "Dubey et al. 2024, 131 children aged 2 to 7.",
+        )
+        CalcCard(
+            title = "What it comes to",
+            formula = "nothing stood out        → nothing to follow up\n" +
+                "one thing stood out      → repeat at the next visit\n" +
+                "two, or the same twice   → ask for a developmental check\n" +
+                "too little seen          → no result at all",
+            explanation = "A trial counts when both eyes were clear in at least half of its " +
+                "pictures and the child was watching at the moment that mattered.",
         )
         CalcCard(
             title = "What is deliberately not measured",
-            formula = "eye-region vs mouth looking\ngap-overlap disengagement\nsaccade velocity and amplitude",
-            explanation = "The eye region subtends 2–4° and this camera's error is 2–6°. The " +
-                "gap-overlap paradigm needs a target at 15° eccentricity and a phone reaches " +
-                "13° at best. Saccades need ≥120 Hz sampling. These are reported as " +
-                "unavailable rather than estimated.",
+            formula = "eyes against mouth\npupil size\nspeed of quick eye movements",
+            explanation = "The eyes and mouth of a face on a phone are closer together than this " +
+                "camera can tell apart. In ordinary light the pupil of a dark brown eye is as " +
+                "dark as the iris around it. Quick eye movements need a camera several times " +
+                "as fast.",
+            source = "Barry and Wang 2023, for the pupil.",
         )
 
         // ---- 4. Composite --------------------------------------------------

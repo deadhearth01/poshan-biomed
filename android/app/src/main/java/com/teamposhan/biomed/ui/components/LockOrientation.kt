@@ -44,7 +44,7 @@ private fun LockOrientation(orientation: Int) {
 }
 
 /** Walks the context chain to the hosting Activity, which Compose does not hand us directly. */
-private tailrec fun Context.findActivity(): Activity? = when (this) {
+tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null

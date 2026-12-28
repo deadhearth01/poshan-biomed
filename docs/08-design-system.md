@@ -164,7 +164,14 @@ scale — and see §1.1 about clipping it properly.
 
 | Component | Use |
 |---|---|
-| `PoshanScaffold(title, onBack, actions, bottomBar, …)` | Standard screen frame; handles `safeDrawing` insets |
+| `PoshanScaffold(title, onBack, subtitle, compact, actions, bottomBar)` | The frame of every page: a Material 3 flexible top bar that folds as the page scrolls, and the edges. Pages get it from `Page(…)` in `PoshanApp.kt` |
+| `QuestionPages(questions, answerTo, onAnswer, onFinish, only)` | Every questionnaire: one question a page, answers always on the screen, the picture takes the room that is left. Side by side in landscape. `only` corrects a single answer |
+| `ResultHero` | The first card of a result: a shape and one sentence |
+| `Choices`, `PickOne` | Connected button group for a few short options; a list for longer ones |
+| `Actions { … }` | The buttons at the foot of a page, side by side when there is width for it |
+| `ArtFrame`, `Art` | A picture whole, on its own ground colour. Never cropped |
+| `ReadAloudAction(text)` | Reads the page aloud, in the language its words are written in, without a network once the voice is on the phone |
+| `WhyButton(content)` | Plain words first, then how it works, the evidence and the limits |
 | `PoshanSurface` | Full-bleed screen without a top bar |
 | `PoshanPrimaryButton(text, icon, enabled, onClick)` | The one main action on a screen |
 | `PoshanTonalButton` | Secondary action |
@@ -193,9 +200,9 @@ action on Home** (`ChildSwitcherAction`) showing the active child's initial, bec
 switching child is a context change, not a destination — and as a third tab it was taking a
 third of the bar for something used rarely.
 
-Home layout, top to bottom: hero child card (avatar, age band, risk chip, key measurements)
-→ growth z-score chips → next-visit card → the sequential 3-module plan with wavy progress
-and one unmistakable "Continue" button → 2×2 quick-action grid → sync row.
+Home, top to bottom: the child (tap to change), the three parts of the visit with the next one
+standing out, then growth charts, vaccines and report, and the backup switch when there is a
+server to back up to.
 
 ---
 
@@ -222,7 +229,8 @@ has been deleted.
 - [ ] Every clickable has a `.clip` above it, or uses a Poshan component (§1.1)
 - [ ] Touch targets ≥ 48dp
 - [ ] No text below 13sp
-- [ ] Every user-facing string is a `stringResource`, present in `values/`, `values-hi/` and `values-te/`
+- [ ] Every user-facing string goes through `tr("…")` and is in `assets/words/hi.tsv` and `te.tsv` (`WordsTest` checks)
+- [ ] Added to `AppTourTest`, and looked at in Telugu on a small phone, in the dark and in landscape: `POSHAN_SHOTS=<folder> ./gradlew :app:testDebugUnitTest --tests '*AppTourTest'` writes the pictures
 - [ ] Status shown as colour **and** label
 - [ ] Icons that convey meaning have a `contentDescription`; decorative ones pass `null`
 - [ ] Haptics on interactive elements, not doubled with `PoshanCard`'s own
