@@ -76,6 +76,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.R
 import com.teamposhan.biomed.data.model.AssessmentSession
@@ -88,9 +89,9 @@ import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.growth.MeasurementInput
 import com.teamposhan.biomed.domain.progress.ModuleProgress
+import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.text.shortDate
 import com.teamposhan.biomed.text.today
-import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.ChildAvatarImage
 import com.teamposhan.biomed.ui.components.Choices
@@ -287,14 +288,16 @@ private fun ChildHeader(
                 child.name,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             Text(
                 AgeCalculator.format(ageMonths),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Under the name, which needs the whole width: beside it "Asha" broke in two.
+            if (band != null) { Gap(6); RiskChip(band) }
         }
-        if (band != null) RiskChip(band)
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
     }
 }

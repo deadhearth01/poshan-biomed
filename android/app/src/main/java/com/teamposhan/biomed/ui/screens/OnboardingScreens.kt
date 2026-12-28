@@ -10,7 +10,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -26,14 +25,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.LocationOn
@@ -56,11 +53,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -78,93 +73,14 @@ import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanSurface
 import com.teamposhan.biomed.ui.components.PoshanTextField
 import com.teamposhan.biomed.ui.components.PoshanTonalButton
-import com.teamposhan.biomed.ui.components.PrefetchArt
-import com.teamposhan.biomed.ui.components.SectionLabel
 import com.teamposhan.biomed.ui.components.StatusChip
 import com.teamposhan.biomed.ui.components.findActivity
 import com.teamposhan.biomed.ui.components.pageScroll
-import com.teamposhan.biomed.ui.components.rememberArtPainter
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import com.teamposhan.biomed.ui.theme.accentColors
 import com.teamposhan.biomed.ui.theme.riskColors
 import java.util.UUID
 import kotlinx.coroutines.launch
-
-// ---------------------------------------------------------------------------
-// Language
-// ---------------------------------------------------------------------------
-
-@Composable
-fun LanguageScreen(current: String, onSelect: (String) -> Unit) {
-    val haptics = rememberAppHaptics()
-    PoshanSurface {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(24.dp))
-            PrefetchArt(R.drawable.illus_onboard_language, R.drawable.illus_onboard_offline)
-            // The middle of the picture. Above the people it has the app's name and below them an
-            // empty button, both drawn in, and people tapped the button.
-            Image(
-                painter = rememberArtPainter(R.drawable.illus_splash),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                // Small enough that all three languages are on a small phone without scrolling.
-                modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth(0.6f).aspectRatio(1.26f),
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Gap(6)
-            Text(
-                stringResource(R.string.app_tagline),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(16.dp))
-            SectionLabel(stringResource(R.string.select_language), Modifier.fillMaxWidth())
-            Gap(8)
-            LanguageOption("English", "English", "A", current.startsWith("en")) { haptics.click(); onSelect("en") }
-            Gap(10)
-            LanguageOption("हिन्दी", "Hindi", "अ", current.startsWith("hi")) { haptics.click(); onSelect("hi") }
-            Gap(10)
-            LanguageOption("తెలుగు", "Telugu", "అ", current.startsWith("te")) { haptics.click(); onSelect("te") }
-            Spacer(Modifier.height(28.dp))
-        }
-    }
-}
-
-@Composable
-private fun LanguageOption(native: String, english: String, glyph: String, selected: Boolean, onClick: () -> Unit) {
-    val c = riskColors
-    PoshanCard(
-        onClick = onClick,
-        container = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(48.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(glyph, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(native, style = MaterialTheme.typography.titleLarge)
-                Text(english, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (selected) Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = c.low)
-        }
-    }
-}
 
 // ---------------------------------------------------------------------------
 // Guide

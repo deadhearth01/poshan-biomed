@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English itself is in res/values. This one line tells Android that the app has English: without
+  it a phone set to English first and Hindi second is given Hindi.
+-->
+<resources>
+    <string name="language_code">en</string>
+</resources>

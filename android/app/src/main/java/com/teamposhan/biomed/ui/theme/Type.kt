@@ -9,7 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -29,19 +31,22 @@ import com.teamposhan.biomed.R
  * The family is chosen from the active locale at composition time rather than relying on
  * per-glyph fallback, which would otherwise drop Telugu into the system font.
  */
-private val BalooLatin = FontFamily(
-    Font(R.font.baloo2, FontWeight.Normal),
-    Font(R.font.baloo2, FontWeight.Medium),
-    Font(R.font.baloo2, FontWeight.SemiBold),
-    Font(R.font.baloo2, FontWeight.Bold),
+/**
+ * One file holds every weight, and each has to be asked for by name. Naming the weight alone
+ * gives the thinnest drawing for all of them, which is how every heading in the app came to
+ * look like body text. Before Android 8 there is only the thin one.
+ */
+@OptIn(ExperimentalTextApi::class)
+private fun family(file: Int) = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
+        Font(file, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
+    },
 )
 
-private val BalooTelugu = FontFamily(
-    Font(R.font.baloo_tammudu2, FontWeight.Normal),
-    Font(R.font.baloo_tammudu2, FontWeight.Medium),
-    Font(R.font.baloo_tammudu2, FontWeight.SemiBold),
-    Font(R.font.baloo_tammudu2, FontWeight.Bold),
-)
+private val BalooLatin = family(R.font.baloo2)
+
+/** Its line height is cut down in the file: as published it keeps 2.3 times the letter size free. */
+private val BalooTelugu = family(R.font.baloo_tammudu2)
 
 val Baloo = BalooLatin
 
