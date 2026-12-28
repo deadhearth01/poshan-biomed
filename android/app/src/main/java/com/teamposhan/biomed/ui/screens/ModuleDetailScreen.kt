@@ -84,7 +84,7 @@ fun ModuleDetailScreen(
             } else {
                 PoshanCard(contentPadding = PaddingValues(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Tally("$totalAnswered", "answered")
+                        Tally("$totalAnswered", tr("answered"))
                         Tally("$totalFlagged", tr("to watch"), riskColors.review)
                         // Counted separately: "not sure" means unobserved, which is a
                         // different finding from "no" and is actionable in a different way.

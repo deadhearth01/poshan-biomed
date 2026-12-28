@@ -49,8 +49,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
-        // No 32-bit x86: no phone sold uses it, and emulators run x86_64.
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        // The two kinds of processor phones have. Emulators need x86_64, 13 MB that no phone
+        // uses: debug builds include it, and -Pposhan.abis=x86_64 makes any build for one.
+        ndk { abiFilters += prop("poshan.abis", "arm64-v8a,armeabi-v7a").split(",") }
 
         buildConfigField("String", "APPWRITE_ENDPOINT", "\"${prop("poshan.appwrite.endpoint", "https://cloud.appwrite.io/v1")}\"")
         buildConfigField("String", "APPWRITE_PROJECT_ID", "\"${prop("poshan.appwrite.projectId", "poshan-dev")}\"")
@@ -67,9 +68,13 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
+            ndk { abiFilters += "x86_64" }
         }
         release {
-            isMinifyEnabled = false
+            // Drops the code nothing calls, most of it icons and library code. The rules for what is
+            // looked up by name are in proguard-rules.pro. Resources are not shrunk: the pictures
+            // are found by name too, and a missing one would only show on a phone.
+            isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
 
@@ -135,13 +140,11 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material3.window)
     implementation(libs.androidx.compose.material.icons.extended)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.appwrite.sdk)
-    implementation(libs.coil.compose)
 
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FloatingActionButtonMenu
@@ -331,7 +333,11 @@ fun ImmunizationScreen(ageMonths: Float, given: Set<String>, onToggle: (String) 
                 Gap(4)
                 Text(tr("Tick what has been given. After that the app can say what is due and remind you."), style = MaterialTheme.typography.bodyLarge)
                 Gap(12)
-                OutlinedButton(onClick = { haptics.click(); onNone() }) { Text(tr("None have been given yet")) }
+                OutlinedButton(
+                    onClick = { haptics.click(); onNone() },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimaryContainer),
+                ) { Text(tr("None have been given yet")) }
             } else {
                 val had = national.count { it.status == DoseStatus.GIVEN }
                 PoshanProgress(if (national.isEmpty()) 0f else had.toFloat() / national.size, label = tr("{0} of {1} recorded", had, national.size), showPercent = false)

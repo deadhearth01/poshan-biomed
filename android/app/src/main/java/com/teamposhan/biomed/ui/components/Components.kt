@@ -554,7 +554,7 @@ fun StatusChip(label: String, color: Color, modifier: Modifier = Modifier) {
     val animated by animateColorAsState(color, label = "chip")
     Row(
         modifier = modifier
-            .background(animated.copy(alpha = 0.14f), CircleShape)
+            .background(animated.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -565,7 +565,8 @@ fun StatusChip(label: String, color: Color, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.labelMedium,
             color = animated,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

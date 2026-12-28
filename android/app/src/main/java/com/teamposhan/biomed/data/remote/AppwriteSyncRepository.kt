@@ -182,12 +182,21 @@ class AppwriteSyncRepository(
         documentId: String,
         data: Map<String, Any?>,
         perms: List<String>,
+        /** Something here is only in the full record, so a server that cannot hold that has not got it all. */
+        needsRecord: Boolean = false,
     ): Outcome {
         val clean = data.filterValues { it != null }
         val what = "$collection/$documentId"
         val digest = digestOf(clean)
         if (accepted[what] == digest) return Outcome.Ok
-        return send(collection, documentId, clean, perms, what)
+        var outcome = send(collection, documentId, clean, perms, what)
+        // A server set up before the full record existed refuses the whole document for it.
+        // The columns it does know are worth having.
+        if (outcome is Outcome.Fail && BackupDocuments.RECORD in outcome.why && BackupDocuments.RECORD in clean) {
+            val columns = send(collection, documentId, clean - BackupDocuments.RECORD, perms, what)
+            if (columns is Outcome.Fail || !needsRecord) outcome = columns
+        }
+        return outcome
             .also {
                 if (it is Outcome.Ok) {
                     accepted[what] = digest
@@ -281,19 +290,7 @@ class AppwriteSyncRepository(
     private suspend fun uploadChild(child: ChildProfile, ownerId: String, perms: List<String>): Outcome = upsert(
         collection = AppwriteService.Collections.CHILDREN,
         documentId = child.id,
-        data = mapOf(
-            "child_id" to child.id,
-            "name" to child.name,
-            "date_of_birth_epoch_day" to child.dateOfBirthEpochDay,
-            "gender" to child.sex.name,
-            "born_premature" to child.bornPremature,
-            "gestational_age_weeks" to child.gestationalAgeWeeks,
-            "parent_name" to child.parentName,
-            "parent_mobile" to child.parentMobile,
-            "village" to child.village,
-            "created_by_role" to child.createdByRole.name,
-            "owner_id" to ownerId,
-        ),
+        data = BackupDocuments.child(child, ownerId),
         perms = perms,
     )
 
@@ -308,31 +305,8 @@ class AppwriteSyncRepository(
         outcomes += upsert(
             collection = AppwriteService.Collections.ASSESSMENTS,
             documentId = session.id,
-            data = mapOf(
-                "assessment_id" to session.id,
-                "child_id" to session.childId,
-                "assessment_date" to session.startedAt,
-                "age_months" to session.ageMonthsAtAssessment,
-                "corrected_age_months" to session.correctedAgeMonths,
-                "answers_json" to json.encodeToString(
-                    ListSerializer(com.teamposhan.biomed.data.model.AssessmentAnswer.serializer()),
-                    session.answers,
-                ),
-                "growth_json" to session.growth?.let { json.encodeToString(com.teamposhan.biomed.data.model.GrowthMeasurement.serializer(), it) },
-                "nutrition_json" to session.nutrition?.let { json.encodeToString(com.teamposhan.biomed.data.model.NutritionData.serializer(), it) },
-                "attention_json" to session.attention?.let { json.encodeToString(com.teamposhan.biomed.data.model.AttentionResult.serializer(), it) },
-                "vitamin_d_json" to session.vitaminD?.let { json.encodeToString(com.teamposhan.biomed.data.model.VitaminDResult.serializer(), it) },
-                "given_vaccines_json" to json.encodeToString(stringListSerializer, session.givenVaccines),
-                "category_results_json" to json.encodeToString(
-                    ListSerializer(com.teamposhan.biomed.data.model.CategoryResult.serializer()),
-                    session.categoryResults,
-                ),
-                "composite_json" to session.composite?.let { json.encodeToString(com.teamposhan.biomed.data.model.CompositeRisk.serializer(), it) },
-                "dq" to session.dq?.dq,
-                "status" to session.status.name,
-                "assessor_role" to session.assessorRole.name,
-                "owner_id" to ownerId,
-            ),
+            data = BackupDocuments.assessment(session, ownerId),
+            needsRecord = BackupDocuments.needsRecord(session),
             perms = perms,
         )
 

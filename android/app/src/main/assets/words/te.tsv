@@ -377,7 +377,7 @@ It all works without internet	అన్నీ ఇంటర్నెట్ లే
 Everything is saved on this phone straight away. You never have to wait for a network.	అన్నీ వెంటనే ఈ ఫోన్‌లోనే భద్రమవుతాయి. నెట్‌వర్క్ కోసం ఎప్పుడూ ఆగనక్కర్లేదు.
 Why these questions?	ఈ ప్రశ్నలు ఎందుకు?
 Children pick up new skills in roughly the same order — lifting the head, sitting, babbling, walking, talking. Asking what a child does now, and comparing it with what most children do at that age, is the earliest and cheapest way to spot a child who could use extra help.	పిల్లలు కొత్త విషయాలను దాదాపు ఒకే వరుసలో నేర్చుకుంటారు: తల ఎత్తడం, కూర్చోవడం, ముద్దు పలుకులు, నడవడం, మాట్లాడటం. బిడ్డ ఇప్పుడు ఏం చేస్తోందో అడిగి, ఆ వయసులో చాలామంది పిల్లలు చేసేదానితో పోల్చడం, సాయం అవసరమైన బిడ్డను త్వరగా, తక్కువ ఖర్చుతో గుర్తించే దారి.
-Answers are scored Yes = 1, Maybe = 0.5, No = 0, Not sure = 0 plus a flag. Each age band up to the child's age is asked, not only their own band, because a skill missed from an earlier band is already late rather than merely approaching. Growth uses the WHO Child Growth Standards.	జవాబుల మార్కులు: అవును = 1, కావచ్చు = 0.5, లేదు = 0, తెలియదు = 0, పైగా ఒక గుర్తు. బిడ్డ వయసు వరకు ఉన్న అన్ని వయసుల ప్రశ్నలూ అడుగుతాం, ఎందుకంటే ముందు వయసులో రావాల్సిన నైపుణ్యం రాకపోతే అప్పటికే ఆలస్యమైనట్టు. ఎదుగుదలకు ప్రపంచ ఆరోగ్య సంస్థ ప్రమాణాలు వాడతాం.
+Answers are scored Yes = 1, Maybe = 0.5, No = 0, Not sure = 0 plus a flag. Each age band up to the child's age is asked, not only their own band, because a skill missed from an earlier band is already late rather than merely approaching. Growth uses the WHO Child Growth Standards.	జవాబుల మార్కులు: అవును = 1, బహుశా = 0.5, లేదు = 0, తెలియదు = 0, పైగా ఒక గుర్తు. బిడ్డ వయసు వరకు ఉన్న అన్ని వయసుల ప్రశ్నలూ అడుగుతాం, ఎందుకంటే ముందు వయసులో రావాల్సిన నైపుణ్యం రాకపోతే అప్పటికే ఆలస్యమైనట్టు. ఎదుగుదలకు ప్రపంచ ఆరోగ్య సంస్థ ప్రమాణాలు వాడతాం.
 AIIMS Delhi developmental milestones chart; WHO Child Growth Standards 2006.	ఎయిమ్స్ ఢిల్లీ అభివృద్ధి పట్టిక; ప్రపంచ ఆరోగ్య సంస్థ పిల్లల ఎదుగుదల ప్రమాణాలు 2006.
 This is a check, not a diagnosis. A result that says look closer means exactly that — see a doctor, who has tests this app does not.	ఇది పరీక్షించడమే, రోగ నిర్ధారణ కాదు. "దగ్గరగా చూడాలి" అంటే అదే అర్థం: డాక్టర్‌ను కలవండి, ఈ యాప్‌లో లేని పరీక్షలు వారి దగ్గర ఉంటాయి.
 This is about sunlight and drops	ఇది ఎండ, చుక్కల గురించి
@@ -670,7 +670,7 @@ This arm measurement is not possible. Please measure again.	చేతికి �
 This cannot be right for a child. Check the number and that it is in {0}.	ఒక బిడ్డకు ఇది సరైనది కాదు. అంకెను, అది {0}లో ఉందో లేదో చూడండి.
 Very unusual for this age. Please measure once more to be sure.	ఈ వయసుకు ఇది చాలా అసాధారణం. నిర్ధారణకు మరోసారి కొలవండి.
 Yes	అవును
-Maybe	కావచ్చు
+Maybe	బహుశా
 No	లేదు
 Not sure	తెలియదు
 Not answered	జవాబు ఇవ్వలేదు
@@ -841,7 +841,7 @@ Growth	ఎదుగుదల
 Zero means exactly average for children of this age. Between −2 and +2 is the normal range that most healthy children sit in.	సున్నా అంటే ఈ వయసుకు సరిగ్గా సగటు. −2, +2 మధ్య మామూలు హద్దు, ఆరోగ్యవంతులైన పిల్లలు ఎక్కువగా ఇక్కడే ఉంటారు.
 How this was worked out	దీన్ని ఎలా లెక్కించాం
 Scoring each answer	ప్రతి జవాబుకు మార్కులు
-Yes = 1    Maybe = 0.5    No = 0    Not sure = 0 and flagged	అవును = 1    కావచ్చు = 0.5    లేదు = 0    తెలియదు = 0, గుర్తు
+Yes = 1    Maybe = 0.5    No = 0    Not sure = 0 and flagged	అవును = 1    బహుశా = 0.5    లేదు = 0    తెలియదు = 0, గుర్తు
 "Not sure" scores the same as "No" and also raises a flag. A caregiver who cannot say whether their child does an everyday thing has, in effect, not seen it.	"తెలియదు"కు "లేదు"తో సమానమైన మార్కులు, పైగా ఒక గుర్తు. రోజువారీ విషయం బిడ్డ చేస్తోందో లేదో చెప్పలేనివారు నిజానికి దాన్ని చూడలేదనే అర్థం.
 The number out of 100	100కు వచ్చిన అంకె
 score = (skill age ÷ real age) × 100	స్కోరు = (నైపుణ్యాల వయసు ÷ అసలు వయసు) × 100
@@ -1279,3 +1279,4 @@ Most of that box was not skin. Fill it with bare skin from the inner arm, and mo
 Fill the left box with bare skin	ఎడమ పెట్టెను కప్పని చర్మంతో నింపండి
 Move into better light	మంచి వెలుతురులోకి రండి
 Saved on this phone. Backed up when you are online.	ఈ ఫోన్‌లో భద్రపరిచాం. ఇంటర్నెట్ వచ్చాక బ్యాకప్ అవుతుంది.
+answered	జవాబులు
