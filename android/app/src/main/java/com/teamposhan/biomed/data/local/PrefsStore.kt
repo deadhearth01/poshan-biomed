@@ -37,7 +37,9 @@ class PrefsStore(private val context: Context) {
      */
     val backup: Flow<Boolean> = context.dataStore.data.map { it[Keys.backup] ?: (it[Keys.consented] ?: false) }
 
-    suspend fun currentLanguage(): String = language.first()
+
+    /** Empty until one was chosen: then the phone's own language is used, if the app has it. */
+    suspend fun currentLanguage(): String = context.dataStore.data.first()[Keys.language].orEmpty()
     suspend fun isOnboarded(): Boolean = onboarded.first()
 
     suspend fun setLanguage(code: String) = context.dataStore.edit { it[Keys.language] = code }

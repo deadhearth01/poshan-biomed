@@ -274,7 +274,9 @@ Reads try the backup before giving up. A parse failure previously fell through t
 
 ### Sync
 
-Appwrite, when a network appears. WorkManager for periodic sync plus a 3-second foreground loop while the app is open. Writes are local-then-remote, never the reverse.
+**Optional, and off until someone turns it on.** Appwrite, when a network appears, and only what changed since the last time. WorkManager for periodic sync plus a 3-second foreground loop while the app is open. Writes are local-then-remote, never the reverse. Deleting a child deletes the copies too. Android's own cloud backup leaves the records out.
+
+After updating from a version before `record_json`, run `appwrite/schema.ps1` once more ([`docs/07`](docs/07-data-and-sync.md)).
 
 The client grants only roles its own session holds — an earlier version included `Permission.read(Role.label("admin"))`, which a client may not grant, and every write returned 401. Admin access is a collection-level policy.
 
@@ -291,8 +293,10 @@ Question banks, WHO LMS tables, the immunisation schedule, solar altitude, both 
 | **On-screen** | Plain sentence per module, numbers behind drawers |
 | **Plain text** | Pasting into a message |
 | **PDF** | Printing and carrying to a clinic |
-| **Markdown** | Machine-readable — tables parse, renders anywhere |
+| **Table file (Markdown)** | Every question and answer, for a computer |
 | **SMS** | Pre-filled to a doctor's number the parent saved |
+
+All five are drawn from one report, so they cannot say different things. The PDF can also be made in English, for a doctor.
 
 The results screen carries **no raw numbers on its front**. A parent cannot act on "engagement 43%" and will read any percentage as a mark out of a hundred for their child. Each module gets one plain sentence and a status colour; every number that produced it is one tap away, including the arithmetic.
 
@@ -321,6 +325,7 @@ SMS uses `ACTION_SENDTO`, which opens the messaging app pre-filled and stops. Th
 ### Growth
 
 - **WHO Child Growth Standards (2006)** — LMS tables for weight, length/height, BMI and MUAC, 0–60 months
+- **de Onis et al. [2010](https://doi.org/10.3945/ajcn.2010.29786)** — under five, overweight is above +2 SD and obesity above +3 SD of weight for height
 - **AIIMS Delhi** — developmental milestones chart; the question bank's source
 - **AIIMS Child Neurology** — red-flag chart
 - **National Immunization Schedule (NIS)** and Indian Academy of Paediatrics schedule
@@ -382,7 +387,10 @@ poshan.appwrite.enabled=true
 Then:
 
 ```bash
-./gradlew assembleDebug
+./gradlew assemblePreview                                 # what to put on a phone, about 77 MB
+./gradlew assembleDebug                                   # for development; much slower to use
+./gradlew :app:testDebugUnitTest :shared:jvmTest          # about 150 tests, under two minutes
+./gradlew -Pposhan.ios=true :shared:compileKotlinIosArm64 # the shared part, for iPhone
 ```
 
 ### Configuration precedence
@@ -400,39 +408,16 @@ Requires JDK 17, `compileSdk` 36, `minSdk` 24.
 ## Repository layout
 
 ```
-android/app/src/main/java/com/teamposhan/biomed/
-├── data/
-│   ├── local/          JsonFileStore — durable offline persistence
-│   ├── model/          Serializable domain models
-│   ├── remote/         Appwrite sync
-│   ├── repo/           Single source of truth
-│   ├── reminder/       Vaccine due/overdue notifications
-│   └── sync/           WorkManager sync
-├── domain/
-│   ├── age/            Chronological and corrected age
-│   ├── attention/      Camera pipeline and stored record of the watching game
-│   ├── growth/         WHO LMS tables, z-scores, MUAC trigger
-│   ├── immunization/   NIS + IAP schedule
-│   ├── markers/        Early-marker question bank
-│   ├── milestones/     Question bank, age bands, band coverage
-│   ├── nutrition/      Feeding practice and household background
-│   ├── progress/       Per-module completion
-│   ├── report/         Text, Markdown, PDF, answer transcript
-│   ├── risk/           Composite risk, vitamin D module and risk model
-│   ├── scoring/        DQ and domain status
-│   └── skin/           Colorimetry, filters, segmentation, typing, lock
-└── ui/
-    ├── components/     Design system, guided steps, haptics
-    ├── navigation/     Routes
-    ├── screens/        All screens
-    └── theme/          Material 3 Expressive
-
-android/shared/  Kotlin Multiplatform: the gaze engine, with no Android in it
-docs/           Architecture, module design, grey-card method, vitamin D model
-design/         Artwork prompt files for every illustrated question set
-appwrite/       Backend schema provisioning
-growth-charts/  WHO reference data
-tools/          Build and release scripts
+android/shared/   Kotlin Multiplatform, 8,000 lines with no Android in them: records, question
+                  banks, scoring, WHO growth tables, nutrition, vaccines, vitamin D, skin reading,
+                  report, words, and the gaze engine. Also compiles for iPhone
+android/app/      The Android app: pages, camera, storage, optional backup, reminders, PDF
+  src/main/assets/words/   Hindi and Telugu, two tables that open in a spreadsheet
+docs/             Architecture, module design, grey-card method, vitamin D model
+design/           Artwork prompt files for every illustrated question set
+appwrite/         Backend schema provisioning
+growth-charts/    WHO reference data
+tools/            Build, release and gaze validation scripts
 ```
 
 Deeper detail lives in [`docs/`](docs/) — in particular [`04-module2-stimulus-design.md`](docs/04-module2-stimulus-design.md) for why stimulus matching decides whether the measurement means anything, [`05-grey-card.md`](docs/05-grey-card.md) for the colour correction in plain language, and [`06-vitamin-d-module.md`](docs/06-vitamin-d-module.md) for the risk model and its stated assumptions.

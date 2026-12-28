@@ -24,7 +24,22 @@ The SDK path comes from `sdk.dir` in `android/local.properties` or the `ANDROID_
 environment variable. A fresh clone also needs `git lfs pull`: without it the images and
 ML models are pointer files and the build fails or ships without them.
 
-Output APK: `android/app/build/outputs/apk/debug/app-debug.apk` (~83 MB debug).
+Output: `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+**What to put on a phone** is the preview build:
+
+```bash
+./gradlew assemblePreview      # app/build/outputs/apk/preview/app-preview.apk, about 77 MB
+```
+
+It is the release build signed with the debug key: not debuggable, with unused code dropped
+(R8; 61 MB of code become 8 MB). Compose runs several times slower in a debug build.
+
+* Rules for what is looked up by name are in `app/proguard-rules.pro`. After adding a library
+  that uses reflection, or updating MediaPipe or Appwrite, start the watching game and a backup
+  in a *preview* build: what is missing there does not show in a debug build or in the tests.
+* It holds the two kinds of processor phones have, 64-bit and 32-bit ARM. For an emulator:
+  `./gradlew assemblePreview -Pposhan.abis=x86_64`.
 
 ---
 
@@ -37,14 +52,13 @@ Output APK: `android/app/build/outputs/apk/debug/app-debug.apk` (~83 MB debug).
 | `namespace` / `applicationId` | `com.teamposhan.biomed` |
 | `compileSdk` / `targetSdk` | 36 |
 | `minSdk` | 24 |
-| `versionCode` / `versionName` | 8 / `0.7.1` (bumped by `tools/save-apk.ps1`) |
-| Tests | `./gradlew testDebugUnitTest` (domain layer); no `src/androidTest` |
-| debug `isMinifyEnabled` | `false` |
+| `versionCode` / `versionName` | see the file (bumped by `tools/save-apk.ps1`) |
+| Tests | `./gradlew :app:testDebugUnitTest :shared:jvmTest`: about 150, under two minutes. They include every page of the real app, drawn by Robolectric. No `src/androidTest` |
+| `isMinifyEnabled` | `true` for release and preview, `false` for debug. `shrinkResources` stays off: pictures are found by name |
 
 There is **no release signing configuration**. Every APK in `apks/` is a debug build,
 signed with the local debug keystore. Install with `adb install -r <file>`. A release
-track needs a keystore, a `signingConfigs` block, and R8/ProGuard rules before anything
-ships to a store or to field devices.
+track needs a keystore and a `signingConfigs` block before anything ships to a store.
 
 ### 3.1 Appwrite build constants
 
@@ -93,10 +107,8 @@ From `android/gradle/libs.versions.toml`:
 | datastore-preferences | 1.1.4 | `PrefsStore` |
 | kotlinx-serialization-json | 1.8.0 | on-disk JSON, Appwrite payloads |
 | appwrite sdk-for-android | 25.2.0 | backend client |
-| coil-compose | 2.7.0 | image loading |
 | CameraX (core/camera2/lifecycle/view) | 1.4.1 | module 2 capture — **current stable is 1.6.2** |
-| mlkit face-detection | 16.1.7 | face presence |
-| mediapipe tasks-vision | 0.10.26 | 478-landmark face mesh + iris — **current is 1.0.0** |
+| mediapipe tasks-vision | 0.10.32 | 478-point face mesh with irises; skin mask. 0.10.26 had no 32-bit library, so the watching game could not start on many cheap phones |
 | work-runtime-ktx | 2.10.0 | background sync |
 | appcompat | 1.7.0 | `AppCompatDelegate` locale switching |
 
@@ -104,11 +116,6 @@ Two dependencies are on alpha/beta channels (Compose 1.11.0-beta02, Material3
 1.5.0-alpha18). That is deliberate — M3 Expressive is not in a stable release — but it
 means an upgrade can break the build in ways unrelated to our code. Pin exactly; never
 use dynamic versions.
-
-Upgrade notes for module 2 are in `docs/03-module2-attention-gaze.md` §3.8. Relevant here:
-MediaPipe 1.0.0 moved its native libraries into `tasks-core`, whose AAR carries four ABIs
-(~22.5 MB). If you upgrade, set `abiFilters` to `arm64-v8a` + `armeabi-v7a` or ship an App
-Bundle, or the APK grows sharply.
 
 ---
 
@@ -239,7 +246,7 @@ Before anything reaches a field device as a release build:
 - [ ] Enable R8 with rules covering kotlinx-serialization, Appwrite and MediaPipe
 - [ ] Register the release SHA-1/SHA-256 fingerprint as an Appwrite Android platform
 - [ ] Set `abiFilters` or ship an App Bundle (MediaPipe native libs)
-- [ ] Add at least smoke instrumentation tests — there are none today
+- [ ] Play the watching game with real children on several phones, one of them a cheap 32-bit one
 - [ ] Delete the `hs_err_pid*` / `replay_pid*` crash dumps and the `reve_images_*.zip`
       archives from the repo, and gitignore them
 - [ ] Confirm `poshan.appwrite.enabled=true` in the release configuration (§3.1)

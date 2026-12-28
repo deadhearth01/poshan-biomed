@@ -1,6 +1,5 @@
 package com.teamposhan.biomed.ui
 
-import com.teamposhan.biomed.text.epochDayOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -12,6 +11,7 @@ import com.teamposhan.biomed.data.model.AttentionResult
 import com.teamposhan.biomed.data.model.CategoryResult
 import com.teamposhan.biomed.data.model.ChildProfile
 import com.teamposhan.biomed.data.model.DevelopmentalQuotient
+import com.teamposhan.biomed.data.model.EvidenceSource
 import com.teamposhan.biomed.data.model.GrowthMeasurement
 import com.teamposhan.biomed.data.model.NutritionData
 import com.teamposhan.biomed.data.model.ResponseType
@@ -43,6 +43,7 @@ import com.teamposhan.biomed.domain.scoring.Scoring
 import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.locale.AppLocale
+import com.teamposhan.biomed.text.epochDayOf
 import com.teamposhan.biomed.text.tr
 import java.time.LocalDate
 import java.util.UUID
@@ -96,7 +97,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            _language.value = prefs.currentLanguage()
+            _language.value = prefs.currentLanguage().ifBlank { AppLocale.current() }
             _onboarded.value = prefs.isOnboarded() && repo.profile.value != null
         }
         viewModelScope.launch {
@@ -462,6 +463,8 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
             questionId = questionId,
             category = category,
             response = response,
+            // A parent tells what the child does at home; a worker sees it done.
+            evidence = if (current.assessorRole == UserRole.PARENT) EvidenceSource.CAREGIVER_REPORT else EvidenceSource.OBSERVATION,
         )
         // Score on every answer, not only at submit.
         //
