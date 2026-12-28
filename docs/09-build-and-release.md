@@ -6,28 +6,23 @@
 |---|---|---|
 | Android SDK | compileSdk 36, targetSdk 36, minSdk 24 | `sdk.dir` in `android/local.properties` |
 | JDK | 17+ | AGP 8.13.2 requires 17 |
-| Gradle | 8.13 | **No wrapper in this repo** — see §2 |
+| Gradle | 8.13 | supplied by the wrapper — see §2 |
 | Kotlin | 2.2.20 | with the Compose compiler plugin |
 
 ---
 
-## 2. Building — there is no `gradlew`
+## 2. Building
 
-`android/` has **no Gradle wrapper**. `./gradlew` will fail. The working invocation is an
-absolute path to a Gradle distribution that already exists on the build machine:
+Use the committed Gradle wrapper, which pins Gradle 8.13. From `android/`:
 
-```powershell
-& "C:\Users\jagad\AppData\Local\Temp\opencode\gradle\gradle-8.13\bin\gradle.bat" `
-    -p C:\Users\jagad\Downloads\dev\teamPoshan\android `
-    assembleDebug --console=plain
+```bash
+./gradlew assembleDebug        # Linux / macOS
+.\gradlew.bat assembleDebug    # Windows
 ```
 
-> **Gap worth fixing.** The missing wrapper makes builds non-reproducible across machines
-> and will break CI immediately. Run `gradle wrapper --gradle-version 8.13` once inside
-> `android/` and commit `gradlew`, `gradlew.bat` and `gradle/wrapper/`. Every command in
-> this document then becomes `./gradlew …`. `tools/save-apk.ps1` already prefers
-> `android/gradlew.bat` and only falls back to the temp-directory Gradle, so it will pick
-> the wrapper up automatically once it exists.
+The SDK path comes from `sdk.dir` in `android/local.properties` or the `ANDROID_HOME`
+environment variable. A fresh clone also needs `git lfs pull`: without it the images and
+ML models are pointer files and the build fails or ships without them.
 
 Output APK: `android/app/build/outputs/apk/debug/app-debug.apk` (~83 MB debug).
 
@@ -239,7 +234,7 @@ should be rotated.
 
 Before anything reaches a field device as a release build:
 
-- [ ] Commit a Gradle wrapper (§2)
+- [x] Commit a Gradle wrapper (§2)
 - [ ] Create a release keystore and `signingConfigs`; store credentials outside the repo
 - [ ] Enable R8 with rules covering kotlinx-serialization, Appwrite and MediaPipe
 - [ ] Register the release SHA-1/SHA-256 fingerprint as an Appwrite Android platform

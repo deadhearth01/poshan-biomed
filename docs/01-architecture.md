@@ -581,10 +581,9 @@ flowchart LR
 
 Things that will otherwise cost a new developer an afternoon.
 
-1. **No Gradle wrapper.** `android/gradlew` / `gradlew.bat` and
-   `gradle/wrapper/gradle-wrapper.properties` do not exist; only
-   `android/gradle/libs.versions.toml` is there. See `docs/09-build-and-release.md` for the
-   command that works.
+1. **Git LFS is required.** Images, PDFs and the ML models are LFS objects; run
+   `git lfs pull` after cloning. Build with the committed wrapper — see
+   `docs/09-build-and-release.md`.
 2. **No tests at all.** No `src/test`, no `src/androidTest`, no test dependencies in
    `build.gradle.kts` — despite `testInstrumentationRunner` being configured. The domain
    layer (scoring, WHO LMS, immunisation, risk engines) is pure and would be cheap to cover.
