@@ -3,9 +3,6 @@ package com.teamposhan.biomed.gaze
 import kotlin.math.abs
 import kotlin.math.hypot
 
-/** One pop, or attempted pop, in the bubble game. Distances in mm on the screen. */
-data class BubbleTouch(val tMs: Long, val hit: Boolean, val missMm: Double, val waitedMs: Long)
-
 /** How well the session was seen. Read before any result. */
 data class Quality(
     val framesPerSecond: Double,
@@ -43,13 +40,8 @@ data class Findings(
     val glideLagMs: Long?,
     val shifted: Tally,
     val shiftDelayMs: Double?,
-    val blinksPerMinute: Double?,
-    /** Average speed of head turning while watching, degrees a second. */
-    val headSpeed: Double?,
-    val bubblesPopped: Int,
-    val bubbleTouches: Int,
-    val bubbleMissMm: Double?,
-    val bubbleWaitMs: Double?,
+    /** The face while watching people, and while watching things. */
+    val face: FaceFindings,
     val seconds: Double,
 )
 
@@ -109,64 +101,47 @@ object Analysis {
         }
     }
 
-    fun run(
-        played: List<Played>, frames: List<GazeFrame>, touches: List<BubbleTouch>, model: GazeModel, screen: ScreenGeometry,
-    ): Findings {
+    /**
+     * Whether a trial just shown can be scored: the child was seen, and was watching at the
+     * moment that mattered. If not, it is worth showing again.
+     */
+    fun answers(p: Played, frames: List<GazeFrame>, model: GazeModel, screen: ScreenGeometry): Boolean {
+        if (p.scene is Scene.NameCall) return nameAnswer(p, frames) != null
+        if (!usable(p, frames)) return false
+        // Without a calibration nothing would be gained by a repeat.
+        if (model.calibration.level == GazeModel.Level.NONE) return true
+        val path = path(frames, model, screen)
+        return when (p.scene) {
+            is Scene.Choice -> choiceTime(p, path) != null
+            is Scene.Talk -> turnShares(p, path).size * 2 >= p.scene.turns
+            is Scene.Cue -> cueing(p, path) != null
+            is Scene.Shift -> shifting(p, path) != null
+            else -> true
+        }
+    }
+
+    fun run(played: List<Played>, frames: List<GazeFrame>, model: GazeModel, screen: ScreenGeometry): Findings {
         val path = steadied(path(frames, model, screen), played)
         val gazeKnown = model.calibration.level != GazeModel.Level.NONE
-        fun trials(pick: (Scene) -> Boolean) = played.filter { pick(it.scene) && usable(it, frames) }
+        fun trials(pick: (Scene) -> Boolean) = if (!gazeKnown) emptyList() else played.filter { pick(it.scene) && usable(it, frames) }
 
         // ---- children or patterns ----
-        val choices = if (gazeKnown) trials { it is Scene.Choice }.mapNotNull { p ->
-            val scene = p.scene as Scene.Choice
-            val time = sideTime(path, p.startMs + 300, p.endMs)
-            val people = time.getValue(scene.peopleOn)
-            val both = time.values.sum()
-            if (both < 2_500) null else ChoiceTime(scene, people, both, time.getValue(Side.LEFT))
-        } else emptyList()
+        val choices = trials { it is Scene.Choice }.mapNotNull { choiceTime(it, path) }
         fun people(of: List<ChoiceTime>): Double? = of.takeIf { it.isNotEmpty() }?.let { l -> l.sumOf { it.people }.toDouble() / l.sumOf { it.both } }
         val leftShare = choices.takeIf { it.isNotEmpty() }?.let { l -> l.sumOf { it.left }.toDouble() / l.sumOf { it.both } }
         val bothSidesShown = choices.map { it.scene.peopleOn }.distinct().size == 2
         val stuck = leftShare != null && bothSidesShown && (leftShare > 0.85 || leftShare < 0.15)
 
-        // ---- the talkers ----
-        val turns = if (gazeKnown) trials { it is Scene.Talk }.flatMap { p ->
-            val scene = p.scene as Scene.Talk
-            (0 until scene.turns).mapNotNull { n ->
-                val from = p.startMs + Scene.Talk.LEAD_MS + n * Scene.Talk.TURN_MS
-                val time = sideTime(path, from + 500, minOf(from + Scene.Talk.TURN_MS + 200, p.endMs))
-                val both = time.values.sum()
-                if (both < 600) null else time.getValue(scene.speakerAt(from - p.startMs + 1)!!).toDouble() / both
-            }
-        } else emptyList()
-
-        // ---- following a look ----
-        val cues = if (gazeKnown) trials { it is Scene.Cue }.mapNotNull { p ->
-            val from = p.startMs + Scene.Cue.TURN_AT_MS
-            // Only fair if the child was watching the face when it turned.
-            if (!inMiddle(path, from - 700, from + 200)) return@mapNotNull null
-            val first = firstMove(path, from - 700, from + 200, p.startMs + Scene.Cue.REWARD_AT_MS)
-            Cueing(first?.first == (p.scene as Scene.Cue).towards, first?.second?.minus(from))
-        } else emptyList()
-
-        // ---- moving on to something new ----
-        val shifts = if (gazeKnown) trials { it is Scene.Shift }.mapNotNull { p ->
-            val from = p.startMs + Scene.Shift.APPEARS_AT_MS
-            if (!inMiddle(path, from - 600, from + 100)) return@mapNotNull null
-            val first = firstMove(path, from - 600, from + 80, p.endMs)
-            Cueing(first?.first == (p.scene as Scene.Shift).to, first?.second?.minus(from))
-        } else emptyList()
-
-        // ---- answering to their name: a turn of the head, so it needs no calibration ----
+        val turns = trials { it is Scene.Talk }.flatMap { turnShares(it, path) }
+        val cues = trials { it is Scene.Cue }.mapNotNull { cueing(it, path) }
+        val shifts = trials { it is Scene.Shift }.mapNotNull { shifting(it, path) }
+        // Answering to a name is a turn of the head, so it needs no calibration.
         val names = played.filter { it.scene is Scene.NameCall }.mapNotNull { nameAnswer(it, frames) }
-
         val glide = played.filter { it.scene is Scene.Glide && usable(it, frames) }
             .mapNotNull { glideMatch(it, path) }.maxByOrNull { it.first }
 
-        val shows = played.filter { it.scene.scored }
-        val showFrames = shows.flatMap { frames.within(it.startMs, it.endMs) }
-        val watching = showFrames.takeIf { it.size > 30 }?.let { l -> l.count { attentive(it) }.toDouble() / l.size }
-        val popped = touches.count { it.hit }
+        val showFrames = played.filter { it.scene.scored && it.scene !is Scene.NameCall }.flatMap { frames.within(it.startMs, it.endMs) }
+        val watching = showFrames.takeIf { it.size > 30 }?.let { l -> l.count { FaceAnalysis.facing(it) }.toDouble() / l.size }
 
         return Findings(
             quality = quality(frames, model),
@@ -185,14 +160,43 @@ object Analysis {
             glideLagMs = glide?.second,
             shifted = Tally(shifts.count { it.right }, shifts.size),
             shiftDelayMs = shifts.filter { it.right }.mapNotNull { it.delay?.toDouble() }.takeIf { it.isNotEmpty() }?.let(::median),
-            blinksPerMinute = blinks(showFrames),
-            headSpeed = headSpeed(showFrames),
-            bubblesPopped = popped,
-            bubbleTouches = touches.size,
-            bubbleMissMm = touches.map { it.missMm }.averageOrNull(),
-            bubbleWaitMs = touches.filter { it.hit }.map { it.waitedMs.toDouble() }.averageOrNull(),
+            face = FaceAnalysis.of(played, frames),
             seconds = if (played.isEmpty()) 0.0 else (played.last().endMs - played.first().startMs) / 1000.0,
         )
+    }
+
+    /** Null when the child hardly looked at either side. */
+    private fun choiceTime(p: Played, path: List<ReplayPoint>): ChoiceTime? {
+        val scene = p.scene as Scene.Choice
+        val time = sideTime(path, p.startMs + 300, p.endMs)
+        val both = time.values.sum()
+        return if (both < 2_500) null else ChoiceTime(scene, time.getValue(scene.peopleOn), both, time.getValue(Side.LEFT))
+    }
+
+    /** For each turn that was watched, the share of looking that went to whoever was talking. */
+    private fun turnShares(p: Played, path: List<ReplayPoint>): List<Double> {
+        val scene = p.scene as Scene.Talk
+        return (0 until scene.turns).mapNotNull { n ->
+            val from = p.startMs + Scene.Talk.LEAD_MS + n * Scene.Talk.TURN_MS
+            val time = sideTime(path, from + 500, minOf(from + Scene.Talk.TURN_MS + 200, p.endMs))
+            val both = time.values.sum()
+            if (both < 600) null else time.getValue(scene.speakerAt(from - p.startMs + 1)!!).toDouble() / both
+        }
+    }
+
+    /** Null unless the child was watching the face when it turned: only then is it a fair question. */
+    private fun cueing(p: Played, path: List<ReplayPoint>): Cueing? {
+        val from = p.startMs + Scene.Cue.TURN_AT_MS
+        if (!inMiddle(path, from - 700, from + 200)) return null
+        val first = firstMove(path, from - 700, from + 200, p.startMs + Scene.Cue.REWARD_AT_MS)
+        return Cueing(first?.first == (p.scene as Scene.Cue).towards, first?.second?.minus(from))
+    }
+
+    private fun shifting(p: Played, path: List<ReplayPoint>): Cueing? {
+        val from = p.startMs + Scene.Shift.APPEARS_AT_MS
+        if (!inMiddle(path, from - 600, from + 100)) return null
+        val first = firstMove(path, from - 600, from + 80, p.endMs)
+        return Cueing(first?.first == (p.scene as Scene.Shift).to, first?.second?.minus(from))
     }
 
     private class ChoiceTime(val scene: Scene.Choice, val people: Long, val both: Long, val left: Long)
@@ -205,11 +209,6 @@ object Analysis {
     private fun usable(p: Played, frames: List<GazeFrame>): Boolean {
         val f = frames.within(p.startMs, p.endMs)
         return f.size >= 10 && f.count { it.usable } >= f.size * ENOUGH_FRAMES
-    }
-
-    private fun attentive(f: GazeFrame): Boolean {
-        val head = f.head ?: return false
-        return f.face && f.eyesOpen && abs(head.yawDeg) < 30 && abs(head.pitchDeg) < 30
     }
 
     /** Which side a point is on; null in the middle strip or well off the screen. */
@@ -283,13 +282,17 @@ object Analysis {
 
     /**
      * Whether the child turned round when called. The caller stands behind, so an answer is a
-     * clear turn of the head, often so far that the face leaves the picture.
+     * clear turn of the head, often so far that the face leaves the picture. The scene leaves
+     * the five seconds for it that Perochon et al. 2021 allowed.
+     *
+     * Null when the child was already turned away, as there: then there was nothing to answer.
      */
     private fun nameAnswer(p: Played, frames: List<GazeFrame>): Cueing? {
         val call = p.startMs + Scene.NameCall.PROMPT_AT_MS
         val before = frames.within(call - 1_200, call).mapNotNull { it.head }
         if (before.size < 8) return null
         val yaw = median(before.map { it.yawDeg })
+        if (abs(yaw) > FaceAnalysis.FACING_DEG) return null
         val pitch = median(before.map { it.pitchDeg })
         var turnedAt = -1L
         var lastTurn = 0.0
@@ -323,35 +326,6 @@ object Analysis {
         return (0L..600L step 40).mapNotNull { lag ->
             correlation(points.map { it.at.x }, points.map { scene.at(it.tMs - p.startMs - lag).x })?.let { it to lag }
         }.maxByOrNull { it.first }?.let { it.first.coerceAtLeast(0.0) to it.second }
-    }
-
-    private fun blinks(frames: List<GazeFrame>): Double? {
-        val seen = frames.filter { it.face }
-        if (seen.size < 150) return null
-        var count = 0
-        var shutFrom = -1L
-        var time = 0L
-        for (i in 1 until seen.size) {
-            val dt = seen[i].tMs - seen[i - 1].tMs
-            if (dt in 1..200) time += dt
-            if (!seen[i].eyesOpen) {
-                if (shutFrom < 0) shutFrom = seen[i].tMs
-            } else if (shutFrom >= 0) {
-                // Longer than this is eyes closed or looking down, not a blink.
-                if (seen[i].tMs - shutFrom <= 500) count++
-                shutFrom = -1
-            }
-        }
-        return if (time < 5_000) null else count * 60_000.0 / time
-    }
-
-    /** Measured over a quarter second at a time, so trembling landmarks do not add up to movement. */
-    private fun headSpeed(frames: List<GazeFrame>): Double? {
-        val chunks = frames.filter { it.head != null }.groupBy { it.tMs / 250 }.toList().sortedBy { it.first }
-            .map { (k, f) -> Triple(k, median(f.map { it.head!!.yawDeg }), median(f.map { it.head!!.pitchDeg })) }
-        val speeds = chunks.zipWithNext().filter { (a, b) -> b.first == a.first + 1 }
-            .map { (a, b) -> hypot(b.second - a.second, b.third - a.third) * 4 }
-        return speeds.takeIf { it.size >= 20 }?.average()
     }
 
     private fun quality(frames: List<GazeFrame>, model: GazeModel): Quality {

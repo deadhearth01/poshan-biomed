@@ -13,7 +13,7 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
-import com.teamposhan.biomed.domain.attention.AttentionBand
+import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.domain.progress.ModuleProgress
 import com.teamposhan.biomed.domain.growth.MeasurementInput
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -190,7 +190,7 @@ fun HomeScreen(
                 ModuleItem("Milestones", moduleSubtitle(m1, "What your child can do"), m1, accents.mint, MaterialShapes.Cookie9Sided, Icons.Filled.EmojiPeople, onStartAssessment),
                 ModuleItem(
                     "Attention & gaze",
-                    moduleSubtitle(m2, if (visitAge < AttentionBand.GAZE_MIN_MONTHS) "A few questions" else "Watching game and questions"),
+                    moduleSubtitle(m2, if (visitAge < SessionPlan.MIN_MONTHS) "A few questions" else "Watching game and questions"),
                     m2, accents.violet, MaterialShapes.Clover4Leaf, Icons.Filled.Visibility, onAttention,
                 ),
                 ModuleItem("Nutrition & vitamin D", moduleSubtitle(m3, "Sunlight, drops and bones"), m3, accents.amber, MaterialShapes.Sunny, Icons.Filled.WbSunny, onVitaminD),

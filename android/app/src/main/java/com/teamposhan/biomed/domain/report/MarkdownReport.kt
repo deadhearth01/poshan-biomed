@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.domain.report
 
+import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.ChildProfile
 import com.teamposhan.biomed.domain.age.AgeCalculator
@@ -139,54 +140,16 @@ object MarkdownReport {
         appendLine("## 3. Looking and attention")
         appendLine()
         val a = session.attention
-        when {
-            a == null -> { appendLine("_Not attempted._"); appendLine() }
-            a.inconclusive -> {
-                appendLine("**Not completed** — the camera could not track reliably enough.")
-                appendLine()
-                appendLine("This is not a low result. No valid measurement was obtained.")
-                appendLine()
-                appendLine("| | |")
+        if (a == null) {
+            appendLine("_Watching game not attempted._")
+            appendLine()
+        } else {
+            appendLine("**${GazeSummary.conclusion(a)}**")
+            appendLine()
+            if (a.calibrated) for ((group, rows) in GazeSummary.groups(a)) {
+                appendLine("| $group | |")
                 appendLine("|---|---|")
-                row("Clear views of the face", "${(a.validFrameRatio * 100).toInt()}%")
-                row("Session length", "${a.durationMs / 1000} s")
-                appendLine()
-            }
-            else -> {
-                appendLine("| Measure | Value |")
-                appendLine("|---|---|")
-                row("Engagement", "${(a.engagementIndex * 100).toInt()}%")
-                row("Looking at the social side", "${(a.socialAttentionRatio * 100).toInt()}%")
-                row("Looking at the geometric side", "${(a.geometricPreference * 100).toInt()}%")
-                row("Time looking at screen", "${(a.onScreenRatio * 100).toInt()}%")
-                a.responseToNameRatio?.let { row("Turned to name", "${(it * 100).toInt()}%") }
-                a.responseToNameLatencyMs?.let { row("Name latency", "${it.toInt()} ms") }
-                a.gazeFollowRatio?.let { row("Followed a look", "${(it * 100).toInt()}%") }
-                a.gazeFollowLatencyMs?.let { row("Follow latency", "${it.toInt()} ms") }
-                a.disengagementLatencyMs?.let { row("Shift latency", "${it.toInt()} ms") }
-                a.disengagementRatio?.let { row("Shifted when asked", "${(it * 100).toInt()}%") }
-                a.pursuitCorrelation?.let { row("Eye-target match", "%.2f".format(it)) }
-                row("Blink rate", "%.1f per min".format(a.blinkRatePerMin))
-                row("Mean fixation", "${a.meanFixationMs} ms")
-                row("Longest fixation", "${a.longestFixationMs} ms")
-                row("Sustained attention", "${(a.sustainedAttention * 100).toInt()}%")
-                row("Head movement", "%.1f deg/s".format(a.headMovementRate))
-                row("Session length", "${a.durationMs / 1000} s")
-                if (a.touchTargetsShown > 0) {
-                    row("Bubbles popped", "${a.touchTargetsPopped} of ${a.touchTargetsShown}")
-                    a.meanTouchLatencyMs?.let { row("Mean reaction", "$it ms") }
-                }
-                appendLine()
-                appendLine("**Data quality**")
-                appendLine()
-                appendLine("| | |")
-                appendLine("|---|---|")
-                row("Clear views of the face", "${(a.validFrameRatio * 100).toInt()}%")
-                row("Confidence", "${(a.confidence * 100).toInt()}%")
-                row("Usable trials", "${a.validTrialCount} of ${a.seenTrialCount}")
-                appendLine()
-                appendLine("> A phone camera runs at about 15-30 frames a second and cannot " +
-                    "resolve eyes from mouth, so no such measure is reported.")
+                for ((name, value) in rows) row(name, value)
                 appendLine()
             }
         }

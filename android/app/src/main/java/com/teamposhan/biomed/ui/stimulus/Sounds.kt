@@ -61,7 +61,7 @@ class Sounds(context: Context) {
             is Scene.Cue -> listOf(0L to R.raw.snd_cue, Scene.Cue.REWARD_AT_MS to R.raw.snd_reward)
             is Scene.Shift -> listOf(Scene.Shift.APPEARS_AT_MS to R.raw.snd_shift)
             is Scene.Dance -> listOf(0L to R.raw.snd_dance)
-            is Scene.NameCall, is Scene.Bubbles -> emptyList()
+            is Scene.NameCall -> emptyList()
         }
     }
 }

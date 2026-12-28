@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.domain.risk
 
+import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.data.model.AttentionResult
 import com.teamposhan.biomed.data.model.CategoryResult
 import com.teamposhan.biomed.data.model.CompositeRisk
@@ -157,7 +158,8 @@ object CompositeRiskEngine {
 
         // ---- attention (confidence gated) ----
         var attentionRisk = 0f
-        if (attention != null && !attention.inconclusive) {
+        // Results from the first, uncalibrated version say nothing about the child.
+        if (attention != null && attention.calibrated && !attention.inconclusive) {
             attentionRisk = when (attention.band) {
                 RiskBand.PRIORITY -> 1f
                 RiskBand.REVIEW -> 0.7f
@@ -165,7 +167,7 @@ object CompositeRiskEngine {
                 RiskBand.ON_TRACK -> 0f
             }
             if (attentionRisk >= 0.7f) {
-                reasons += "Low attention / visual engagement score"
+                reasons += "Watching game: " + GazeSummary.standing(attention)
                 referrals += "Developmental / vision review"
             }
         }

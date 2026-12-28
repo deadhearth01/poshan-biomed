@@ -4,7 +4,7 @@ import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.ChildProfile
 import com.teamposhan.biomed.data.model.DomainStatus
 import com.teamposhan.biomed.data.model.RiskBand
-import com.teamposhan.biomed.domain.attention.AttentionPhase
+import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
 import com.teamposhan.biomed.domain.markers.EarlyMarkerResult
 import com.teamposhan.biomed.domain.risk.ProphylaxisAdvice
@@ -325,82 +325,18 @@ object ReportBuilder {
     private fun StringBuilder.attention(session: AssessmentSession) {
         section("3. Attention and gaze")
         val age = session.ageMonthsAtAssessment
-        val phase = AttentionPhase.forAge(age)
-        row("Age phase", phase.label)
-        row("Scored", if (phase.scored) "yes" else "no - observation only at this age")
-        appendLine("  Purpose: ${phase.purpose}")
-        appendLine()
 
         // --- camera half ---------------------------------------------------
-        appendLine("  Camera session:")
+        appendLine("  Watching game (camera):")
         val a = session.attention
-        when {
-            a == null -> appendLine("   Not attempted.")
-            a.inconclusive -> {
-                appendLine("   NOT COMPLETED - the camera could not track reliably enough.")
-                appendLine("   This is not a low result. No valid measurement was obtained.")
-                row("   Usable frames", "${(a.validFrameRatio * 100).toInt()}%")
-                row("   Duration", "${a.durationMs / 1000} s")
-            }
-            else -> {
-                row("   Task", a.taskType.name.replace('_', ' ').lowercase())
-                row("   Duration", "${a.durationMs / 1000} s")
-                row("   Usable frames", "${(a.validFrameRatio * 100).toInt()}%")
-                row("   Time looking at screen", "${(a.onScreenRatio * 100).toInt()}%")
-                row("   Looking at social half", "${(a.socialAttentionRatio * 100).toInt()}%")
-                a.responseToNameRatio?.let {
-                    row("   Responded to name", "${(it * 100).toInt()}%")
-                }
-                a.disengagementLatencyMs?.let {
-                    row("   Disengagement latency", "%.0f ms".format(it))
-                }
-                row("   Blink rate", "%.1f per min".format(a.blinkRatePerMin))
-                row("   Engagement index", "${(a.engagementIndex * 100).toInt()}%")
-                row("   Band", a.band.name.replace('_', ' ').lowercase())
-
+        if (a == null) {
+            appendLine("   Not attempted.")
+        } else {
+            appendLine("   ${GazeSummary.conclusion(a)}")
+            if (a.calibrated) for ((group, rows) in GazeSummary.groups(a)) {
                 appendLine()
-                appendLine("   Looking preference:")
-                row("    Social side", "${(a.socialAttentionRatio * 100).toInt()}%")
-                // Not the complement of the social share: time on neither side counts
-                // towards neither, so the two do not sum to 100.
-                row("    Geometric side", "${(a.geometricPreference * 100).toInt()}%")
-
-                appendLine()
-                appendLine("   Joint attention (gaze following):")
-                if (a.gazeFollowRatio == null) {
-                    appendLine("    Not measured.")
-                } else {
-                    row("    Followed the cue", "${(a.gazeFollowRatio * 100).toInt()}%")
-                    a.gazeFollowLatencyMs?.let { row("    Mean latency", "%.0f ms".format(it)) }
-                }
-
-                if (a.pursuitCorrelation != null) {
-                    appendLine()
-                    appendLine("   Following a moving target:")
-                    row("    Eye-target correlation", "%.2f".format(a.pursuitCorrelation))
-                    a.pursuitTrackingFraction?.let {
-                        row("    Time on target", "${(it * 100).toInt()}%")
-                    }
-                }
-
-                a.disengagementRatio?.let {
-                    appendLine()
-                    row("   Shifted attention when asked", "${(it * 100).toInt()}%")
-                }
-
-                if (a.touchTargetsShown > 0) {
-                    appendLine()
-                    appendLine("   Touch task:")
-                    row("    Bubbles popped", "${a.touchTargetsPopped} of ${a.touchTargetsShown}")
-                    a.meanTouchLatencyMs?.let { row("    Mean reaction", "$it ms") }
-                }
-
-                appendLine()
-                appendLine("   Data quality:")
-                row("    Confidence", "${(a.confidence * 100).toInt()}%")
-                row("    Usable trials", "${a.validTrialCount} of ${a.seenTrialCount}")
-                row("    Mean fixation", "${a.meanFixationMs} ms")
-                row("    Head movement", "%.1f deg/s".format(a.headMovementRate))
+                appendLine("   $group:")
+                for ((name, value) in rows) row("    $name", value)
             }
         }
 

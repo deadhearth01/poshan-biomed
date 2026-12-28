@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.ui.screens
 
+import com.teamposhan.biomed.domain.attention.GazeSummary
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -962,58 +963,14 @@ private fun ReportModuleSections(
             contentPadding = PaddingValues(16.dp),
             onClick = { onOpenModule(ModuleDetail.ATTENTION) },
         ) {
-            if (a.inconclusive) {
-                Text(
-                    "Assessment not completed",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
+            Text(GazeSummary.conclusion(a), style = MaterialTheme.typography.titleSmall)
+            if (a.calibrated) {
                 Gap(4)
                 Text(
-                    "The camera could not track reliably enough to interpret. This is not a " +
-                        "low result — no valid measurement was obtained.",
+                    GazeSummary.line(a),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Engagement",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        "${(a.engagementIndex * 100).toInt()}%",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Gap(4)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Looking at the social half",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        "${(a.socialAttentionRatio * 100).toInt()}%",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Gap(4)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Usable frames",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        "${(a.validFrameRatio * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
             }
         }
     }

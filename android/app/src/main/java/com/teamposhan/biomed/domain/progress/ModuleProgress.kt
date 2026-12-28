@@ -1,7 +1,7 @@
 package com.teamposhan.biomed.domain.progress
 
 import com.teamposhan.biomed.data.model.AssessmentSession
-import com.teamposhan.biomed.domain.attention.AttentionBand
+import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
 import com.teamposhan.biomed.domain.milestones.MilestoneBank
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
@@ -92,8 +92,10 @@ object ModuleProgress {
 
         // Below the gaze threshold the module IS the questionnaire — there is no camera task
         // to complete, so counting one would leave it permanently one short of done.
-        val cameraApplies = ageMonths >= AttentionBand.GAZE_MIN_MONTHS
-        val cameraDone = session?.attention != null
+        val cameraApplies = ageMonths >= SessionPlan.MIN_MONTHS
+        // A look at the tracking, or a result from the version that could not tell left from
+        // right, leaves the watching game still to be played.
+        val cameraDone = session?.attention?.let { it.calibrated && !it.advancedView } == true
 
         return Progress(
             module = Module.ATTENTION,

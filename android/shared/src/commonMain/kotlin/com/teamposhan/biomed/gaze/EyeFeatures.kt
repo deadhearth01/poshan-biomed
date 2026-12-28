@@ -75,12 +75,18 @@ class EyeFeatures(
         /**
          * @param x landmark positions in pixels, 478 points of the MediaPipe face mesh
          * @param edgeShift sideways correction of each iris centre in pixels, from [IrisEdge]
+         * @param corners steadier eye corners, from [FaceShape.corners]
          * @return null when the eyes are too small or too squeezed to measure
          */
-        fun from(x: FloatArray, y: FloatArray, head: HeadAngles, edgeShift: DoubleArray? = null): EyeFeatures? {
+        fun from(
+            x: FloatArray, y: FloatArray, head: HeadAngles, edgeShift: DoubleArray? = null, corners: FloatArray? = null,
+        ): EyeFeatures? {
             if (x.size < 478 || y.size < 478) return null
-            val a = eye(x, y, R_OUT, R_IN, R_IRIS, R_UP, R_LOW, edgeShift?.get(0) ?: 0.0) ?: return null
-            val b = eye(x, y, L_IN, L_OUT, L_IRIS, L_UP, L_LOW, edgeShift?.get(1) ?: 0.0) ?: return null
+            val at = corners ?: floatArrayOf(
+                x[R_OUT], y[R_OUT], x[R_IN], y[R_IN], x[L_IN], y[L_IN], x[L_OUT], y[L_OUT],
+            )
+            val a = eye(x, y, at, 0, R_IRIS, R_UP, R_LOW, edgeShift?.get(0) ?: 0.0) ?: return null
+            val b = eye(x, y, at, 4, L_IRIS, L_UP, L_LOW, edgeShift?.get(1) ?: 0.0) ?: return null
             return EyeFeatures(
                 h = (a[0] + b[0]) / 2,
                 v = (a[1] + b[1]) / 2,
@@ -91,14 +97,14 @@ class EyeFeatures(
         }
 
         private fun eye(
-            x: FloatArray, y: FloatArray, left: Int, right: Int, iris: Int, up: Int, low: Int, shift: Double,
+            x: FloatArray, y: FloatArray, corner: FloatArray, c: Int, iris: Int, up: Int, low: Int, shift: Double,
         ): DoubleArray? {
-            val ex = (x[right] - x[left]).toDouble()
-            val ey = (y[right] - y[left]).toDouble()
+            val ex = (corner[c + 2] - corner[c]).toDouble()
+            val ey = (corner[c + 3] - corner[c + 1]).toDouble()
             val w = hypot(ex, ey)
             if (w < MIN_EYE_PX) return null
-            val mx = (x[left] + x[right]) / 2.0
-            val my = (y[left] + y[right]) / 2.0
+            val mx = (corner[c] + corner[c + 2]) / 2.0
+            val my = (corner[c + 1] + corner[c + 3]) / 2.0
             fun along(px: Double, py: Double) = ((px - mx) * ex + (py - my) * ey) / (w * w)
             fun across(px: Double, py: Double) = ((py - my) * ex - (px - mx) * ey) / (w * w)
             val ix = x[iris] + shift

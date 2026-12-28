@@ -277,15 +277,32 @@ data class AttentionResult(
     val namesCalled: Int = 0,
     val shiftDelayMs: Float? = null,
     val glideMatch: Float? = null,
-    val headDegreesPerSecond: Float? = null,
     /** NOTHING_NOTED, WATCH, ASK, NOT_ENOUGH or RECORD_ONLY; see Reading.Outcome. */
     val outcome: String = "",
-    /** Topics that stood out: PEOPLE, TALKERS, FOLLOWING, NAME. */
+    /** Topics that stood out: PEOPLE, TALKERS, FOLLOWING, NAME, FACING; see Reading.Topic. */
     val standsOut: List<String> = emptyList(),
     val calibration: String = "",
     val errorDegrees: Float? = null,
     val framesPerSecond: Float = 0f,
     val distanceCm: Float? = null,
+
+    // ---- the face: while watching people, and while watching things ----------
+    val facingPeople: Float? = null,
+    val facingThings: Float? = null,
+    val blinksPeople: Float? = null,
+    val blinksThings: Float? = null,
+    val headMovePeople: Float? = null,
+    val headMoveThings: Float? = null,
+    val smilingPeople: Float? = null,
+    val interestedPeople: Float? = null,
+
+    // ---- the games played with a finger --------------------------------------
+    val bubbleMissMm: Float? = null,
+    val butterflyMissMm: Float? = null,
+    val butterflyTouching: Float? = null,
+
+    /** The advanced view was open, which children look at, so the session is not judged. */
+    val advancedView: Boolean = false,
 ) {
     /** Whether left and right mean anything in this record. */
     val calibrated: Boolean get() = engine >= 1

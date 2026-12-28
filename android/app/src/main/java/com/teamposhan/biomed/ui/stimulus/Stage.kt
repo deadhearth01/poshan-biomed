@@ -37,7 +37,6 @@ fun DrawScope.drawScene(scene: Scene?, tMs: Long) {
         is Scene.Shift -> drawShift(scene, t)
         is Scene.NameCall -> drawMeadow(t)
         is Scene.Dance -> drawDance(t)
-        is Scene.Bubbles -> drawRect(Brush.verticalGradient(listOf(Color(0xFFBDE6F7), Color(0xFFE9F8FF))))
     }
 }
 
@@ -95,7 +94,7 @@ private fun DrawScope.dot(at: Offset, r: Float) {
     drawCircle(Color.White, r * 0.32f, at)
 }
 
-private fun DrawScope.drawButterfly(at: Offset, r: Float, t: Float) {
+internal fun DrawScope.drawButterfly(at: Offset, r: Float, t: Float) {
     val flap = 0.35f + 0.65f * abs(wave(t, 2.4f))
     for (side in intArrayOf(-1, 1)) {
         drawOval(Color(0xFF7048E8), at + Offset(if (side < 0) -r * 1.15f * flap else 0f, -r * 1.05f), Size(r * 1.15f * flap, r * 1.2f))

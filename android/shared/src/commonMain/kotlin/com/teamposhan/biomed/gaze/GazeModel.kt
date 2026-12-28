@@ -91,7 +91,7 @@ class GazeModel private constructor(
         val rejected = looks.size - kept.size
         val sides = kept.count { it.target.x < centre(kept) - 2 } to kept.count { it.target.x > centre(kept) + 2 }
         val seenBothSides = sides.first > 0 && sides.second > 0
-        if (kept.size < MIN_LOOKS || !seenBothSides || followed == null || followed < 0.45) {
+        if (kept.size < MIN_LOOKS || !seenBothSides || followed == null || followed < FOLLOWED) {
             return GazeModel(constant, weights, Calibration(Level.NONE, null, null, followed, 0, looks.size))
         }
         val fitted = fit(kept)
@@ -174,7 +174,13 @@ class GazeModel private constructor(
 
         /** Half the gap between the screen's halves at arm's length is about ten degrees. */
         private const val FULL_ERROR = 3.5
-        private const val SIDES_ERROR = 6.0
+        private const val SIDES_ERROR = 5.0
+
+        /**
+         * How closely the eyes must have gone with the targets. In simulation, children who watch
+         * them reach 0.92 and children who ignore them stay under 0.60, 99 times in 100 each.
+         */
+        private const val FOLLOWED = 0.6
 
         fun startingFor(geometry: EyeGeometry): GazeModel {
             val m = geometry.startingModel()

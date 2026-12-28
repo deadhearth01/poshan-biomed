@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.ui.screens
 
+import com.teamposhan.biomed.domain.attention.GazeSummary
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -439,20 +440,11 @@ private fun SessionDetail(
                 fontWeight = FontWeight.SemiBold,
             )
             Gap(2)
-            if (a.inconclusive) {
-                Text(
-                    "Not completed — tracking quality too low to interpret",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text(
-                    "Engagement ${(a.engagementIndex * 100).toInt()}% · " +
-                        "social ${(a.socialAttentionRatio * 100).toInt()}%",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                GazeSummary.line(a),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

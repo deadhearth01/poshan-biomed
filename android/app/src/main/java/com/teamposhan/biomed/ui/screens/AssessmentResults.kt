@@ -1,5 +1,11 @@
 package com.teamposhan.biomed.ui.screens
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.res.stringResource
+import com.teamposhan.biomed.ui.screens.gaze.GazeFindings
+import com.teamposhan.biomed.gaze.Reading
+import com.teamposhan.biomed.domain.attention.GazeSummary
+import com.teamposhan.biomed.R
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.tween
@@ -459,99 +465,18 @@ private fun MilestoneDetail(
 }
 
 @Composable
-private fun AttentionDetail(a: AttentionResult?) {
+private fun ColumnScope.AttentionDetail(a: AttentionResult?) {
     Text(
-        "Looking and attention",
+        stringResource(R.string.gaze_title),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
     )
     Gap(14)
-
-    if (a == null || a.inconclusive) {
-        PoshanCard(container = riskColors.monitorSoft, contentPadding = PaddingValues(16.dp)) {
-            Text(
-                "Not enough was seen this time",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Gap(6)
-            Text(
-                "The camera did not get enough clear views of your child's face. That " +
-                    "happens often — the child looked away, moved, or the light was behind " +
-                    "them. It says nothing about your child. Try again when they are rested.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        Gap(16)
-        if (a != null) {
-            SectionLabel("What the camera managed to see")
-            Gap(8)
-            MetricRow("Clear views of the face", "${(a.validFrameRatio * 100).roundToInt()}%")
-            MetricRow("Time looking at the screen", "${(a.onScreenRatio * 100).roundToInt()}%")
-            Gap(6)
-            Text(
-                "A session needs a good share of clear views before anything can be read " +
-                    "from it.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    if (a == null) {
+        Text(stringResource(R.string.gaze_not_done), style = MaterialTheme.typography.bodyLarge)
         return
     }
-
-    BigNumber(
-        value = "${(a.socialAttentionRatio * 100).roundToInt()}%",
-        caption = "of looking time on the face",
-        meaning = socialMeaning(a.socialAttentionRatio),
-        tint = bandColour(a.band),
-    )
-    Gap(8)
-    Text(
-        "Two things were on screen at once: a friendly face and a moving toy. This is the " +
-            "share of the time your child chose the face.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    Gap(18)
-    SectionLabel("The rest of the numbers")
-    Gap(8)
-    MetricRow("Time looking at the screen", "${(a.onScreenRatio * 100).roundToInt()}%")
-    a.responseToNameRatio?.let {
-        MetricRow("Turned when their name was called", "${(it * 100).roundToInt()}%")
-    }
-    MetricRow("Clear views of the face", "${(a.validFrameRatio * 100).roundToInt()}%")
-    MetricRow("How long it lasted", "${(a.durationMs / 1000f).roundToInt()} seconds")
-
-    Gap(18)
-    SectionLabel("How this was worked out")
-    Gap(8)
-    CalcCard(
-        title = "Which side was being looked at",
-        formula = "face landmarks → head direction + eye direction → left half or right half",
-        explanation = "The camera finds points on the face and works out which way the head " +
-            "and eyes are pointing. That is enough to say which half of the screen is being " +
-            "looked at. No picture of your child is kept.",
-    )
-    CalcCard(
-        title = "Share of attention on the face",
-        formula = "time on the face ÷ (time on the face + time on the toy)",
-        explanation = "Only time when the child was actually looking at the screen counts. " +
-            "Looking away is not counted against them.",
-    )
-    CalcCard(
-        title = "When a result is set aside",
-        formula = "too few clear views → no result at all",
-        explanation = "If the camera could not see the face often enough, the app reports " +
-            "nothing rather than reporting something weak. A thin result is worse than none.",
-    )
-    CalcCard(
-        title = "What this cannot do",
-        formula = "phone camera ≈ 15-30 pictures per second",
-        explanation = "That is far too slow to measure quick eye movements, so the app does " +
-            "not claim to. It only reports slow, steady things: which side, and for how " +
-            "long. It is never a diagnosis and it never names a condition.",
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { GazeFindings(a, before = null) }
 }
 
 @Composable
@@ -751,17 +676,24 @@ private fun categoryPlain(c: CategoryResult): String = when (c.category.name) {
     else -> "One kind of skill"
 }
 
-private fun attentionSentence(a: AttentionResult?): String = when {
-    a == null -> "Not done yet"
-    a.inconclusive -> "Not enough was seen — can be tried again"
-    a.band == RiskBand.ON_TRACK -> "Looked at faces and responded well"
-    a.band == RiskBand.MONITOR -> "Looked around as expected, worth repeating"
-    else -> "Worth showing to a health worker"
-}
+@Composable
+private fun attentionSentence(a: AttentionResult?): String = stringResource(
+    when {
+        a == null -> R.string.gaze_not_done
+        !a.calibrated -> R.string.gaze_old
+        a.advancedView -> R.string.gaze_out_advanced
+        else -> when (GazeSummary.outcome(a)) {
+            Reading.Outcome.NOTHING_NOTED -> R.string.gaze_out_nothing
+            Reading.Outcome.WATCH -> R.string.gaze_out_watch
+            Reading.Outcome.ASK -> R.string.gaze_out_ask
+            Reading.Outcome.NOT_ENOUGH -> R.string.gaze_out_little
+            Reading.Outcome.RECORD_ONLY -> R.string.gaze_out_record
+        }
+    },
+)
 
 private fun attentionStatus(a: AttentionResult?): DomainStatus = when {
-    a == null -> DomainStatus.NOT_ASSESSED
-    a.inconclusive -> DomainStatus.NOT_ASSESSED
+    a == null || !a.calibrated || a.inconclusive -> DomainStatus.NOT_ASSESSED
     a.band == RiskBand.ON_TRACK -> DomainStatus.ON_TRACK
     a.band == RiskBand.MONITOR -> DomainStatus.CONCERN
     else -> DomainStatus.DELAYED
@@ -799,12 +731,6 @@ private fun dqMeaning(dq: Float): String = when {
     dq >= 85f -> "Doing the things usual for this age"
     dq >= 70f -> "A little behind — worth watching"
     else -> "Behind what is usual — worth a closer look"
-}
-
-private fun socialMeaning(ratio: Float): String = when {
-    ratio >= 0.5f -> "Preferred the face, which is what we hope to see"
-    ratio >= 0.35f -> "Shared attention between the face and the toy"
-    else -> "Preferred the moving toy over the face"
 }
 
 @Composable

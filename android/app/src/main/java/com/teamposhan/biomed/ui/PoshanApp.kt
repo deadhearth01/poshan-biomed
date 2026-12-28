@@ -2,6 +2,13 @@
 
 package com.teamposhan.biomed.ui
 
+import com.teamposhan.biomed.ui.screens.gaze.GazeResultScreen
+import com.teamposhan.biomed.ui.screens.gaze.GazeSessionScreen
+import com.teamposhan.biomed.ui.screens.gaze.GazeIntroScreen
+import com.teamposhan.biomed.domain.attention.stoodOut
+import com.teamposhan.biomed.gaze.SessionPlan
+import androidx.compose.ui.res.stringResource
+import com.teamposhan.biomed.R
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -52,9 +59,6 @@ import com.teamposhan.biomed.ui.navigation.Routes
 import com.teamposhan.biomed.ui.screens.AssessmentResultsScreen
 import com.teamposhan.biomed.ui.screens.AssessmentIntroScreen
 import com.teamposhan.biomed.ui.screens.AssessmentReviewScreen
-import com.teamposhan.biomed.ui.screens.AttentionIntroScreen
-import com.teamposhan.biomed.ui.screens.AttentionResultScreen
-import com.teamposhan.biomed.ui.screens.AttentionSessionScreen
 import com.teamposhan.biomed.ui.screens.CategoryIntroScreen
 import com.teamposhan.biomed.ui.screens.CategoryOverviewScreen
 import com.teamposhan.biomed.ui.screens.CategoryReviewScreen
@@ -84,9 +88,7 @@ import com.teamposhan.biomed.ui.screens.NutritionResultScreen
 import com.teamposhan.biomed.ui.screens.EarlyMarkerQuestionScreen
 import com.teamposhan.biomed.ui.screens.EarlyMarkerResultScreen
 import com.teamposhan.biomed.ui.screens.AboutScreen
-import com.teamposhan.biomed.ui.screens.AttentionPhaseOverviewScreen
 import com.teamposhan.biomed.ui.screens.ChildTimelineScreen
-import com.teamposhan.biomed.ui.screens.AttentionStageIntroScreen
 import com.teamposhan.biomed.ui.screens.GrowthChartDetailScreen
 import com.teamposhan.biomed.ui.screens.GrowthChartsHubScreen
 import com.teamposhan.biomed.ui.screens.growthHistoryFor
@@ -282,11 +284,7 @@ fun PoshanApp(container: PoshanContainer) {
                                 // Under 9 months there is no camera task worth running —
                                 // the probes depend on skills the child does not have yet —
                                 // so the module IS the caregiver questionnaire.
-                                val route = if (
-                                    vm.ageMonths(child) <
-                                        com.teamposhan.biomed.domain.attention
-                                            .AttentionBand.GAZE_MIN_MONTHS
-                                ) {
+                                val route = if (vm.visitAgeMonths(child) < SessionPlan.MIN_MONTHS) {
                                     Routes.EARLY_MARKERS_INTRO
                                 } else {
                                     Routes.ATTENTION_INTRO
@@ -621,83 +619,26 @@ fun PoshanApp(container: PoshanContainer) {
 
             composable(Routes.ATTENTION_INTRO) {
                 val child = activeChild
-                PoshanScaffold(title = "Attention & gaze", onBack = { nav.popBackStack() }) { padding ->
+                PoshanScaffold(title = stringResource(R.string.gaze_title), onBack = { nav.popBackStack() }) { padding ->
                     androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        if (child != null) {
-                            AttentionIntroScreen(
-                                childName = child.name,
-                                ageMonths = vm.ageMonths(child),
-                                onStart = { nav.navigate(Routes.ATTENTION_PHASE_OVERVIEW) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Phase overview — module 2's counterpart to module 1's category overview.
-            composable(Routes.ATTENTION_PHASE_OVERVIEW) {
-                val child = activeChild
-                PoshanScaffold(title = "Attention & gaze", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        if (child != null) {
-                            AttentionPhaseOverviewScreen(
-                                childName = child.name,
-                                ageMonths = vm.ageMonths(child),
-                                onStartStage = { stage ->
-                                    nav.navigate(Routes.attentionStageIntro(stage.name))
-                                },
-                                onBegin = {
-                                    nav.navigate(
-                                        Routes.attentionStageIntro(
-                                            com.teamposhan.biomed.domain.attention.SessionStage.QUALITY_GATE.name
-                                        )
-                                    )
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-
-            composable(
-                Routes.ATTENTION_STAGE_INTRO,
-                arguments = listOf(navArgument("stage") { type = NavType.StringType }),
-            ) { entry ->
-                val stage = runCatching {
-                    com.teamposhan.biomed.domain.attention.SessionStage.valueOf(
-                        entry.arguments?.getString("stage").orEmpty()
-                    )
-                }.getOrDefault(com.teamposhan.biomed.domain.attention.SessionStage.QUALITY_GATE)
-                val child = activeChild
-                PoshanScaffold(title = stage.label, onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        AttentionStageIntroScreen(
-                            stage = stage,
-                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
-                            onStart = {
-                                // The trajectory stage is computed, not performed, so it ends
-                                // the flow rather than opening the camera.
-                                if (stage == com.teamposhan.biomed.domain.attention.SessionStage.TRAJECTORY) {
-                                    nav.popBackStack(Routes.ATTENTION_PHASE_OVERVIEW, inclusive = false)
-                                } else {
-                                    nav.navigate(Routes.ATTENTION_SESSION)
-                                }
-                            },
-                        )
+                        if (child != null) GazeIntroScreen(child.name, vm.visitAgeMonths(child)) { nav.navigate(Routes.ATTENTION_SESSION) }
                     }
                 }
             }
 
             composable(Routes.ATTENTION_SESSION) {
-                AttentionSessionScreen(
-                    childName = activeChild?.name ?: "baby",
-                    ageMonths = activeChild?.let { vm.visitAgeMonths(it) } ?: 12f,
-                    onComplete = { result, metrics ->
-                        vm.saveAttention(result)
-                        vm.recordGazeMetrics(metrics)
-                        nav.navigate(Routes.ATTENTION_RESULT)
+                val child = activeChild ?: return@composable
+                GazeSessionScreen(
+                    childName = child.name,
+                    ageMonths = vm.visitAgeMonths(child),
+                    before = remember { vm.gazeBefore().stoodOut() },
+                    onComplete = { result, replay ->
+                        vm.saveGaze(result, replay)
+                        // Going back from the result should not start the camera again.
+                        nav.navigate(Routes.ATTENTION_RESULT) { popUpTo(Routes.ATTENTION_INTRO) }
                     },
-                    onBack = { nav.popBackStack() },
+                    onUnsupported = { nav.navigate(Routes.EARLY_MARKERS_INTRO) { popUpTo(Routes.ATTENTION_INTRO) { inclusive = true } } },
+                    onStopped = { nav.popBackStack() },
                 )
             }
 
@@ -754,11 +695,15 @@ fun PoshanApp(container: PoshanContainer) {
             }
 
             composable(Routes.ATTENTION_RESULT) {
-                PoshanScaffold(title = "Attention result", onBack = { nav.popBackStack() }) { padding ->
+                val played = gaze?.takeIf { it.sessionId == session?.id }
+                PoshanScaffold(title = stringResource(R.string.gaze_title), onBack = { nav.popBackStack() }) { padding ->
                     androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        AttentionResultScreen(
-                            result = session?.attention ?: com.teamposhan.biomed.data.model.AttentionResult(),
-                            metrics = gaze,
+                        GazeResultScreen(
+                            result = played?.result ?: session?.attention ?: com.teamposhan.biomed.data.model.AttentionResult(),
+                            before = remember(session?.id) { vm.gazeBefore() },
+                            replay = played?.replay,
+                            earlierKept = played?.earlierKept == true,
+                            onAgain = { nav.navigate(Routes.ATTENTION_SESSION) { popUpTo(Routes.ATTENTION_INTRO) } },
                             // The camera half is only half of module 2; the marker questions
                             // capture what a camera cannot see.
                             onContinue = { nav.navigate(Routes.EARLY_MARKERS_INTRO) },

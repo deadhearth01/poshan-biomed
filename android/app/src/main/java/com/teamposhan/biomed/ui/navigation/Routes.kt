@@ -43,12 +43,6 @@ object Routes {
 
     const val ATTENTION_INTRO = "attention_intro"
 
-    /** Phase overview: which stages and tasks this child's age band gets, and why. */
-    const val ATTENTION_PHASE_OVERVIEW = "attention_phase_overview"
-
-    /** Per-stage instructions, shown before the live camera session begins. */
-    const val ATTENTION_STAGE_INTRO = "attention_stage_intro/{stage}"
-
     const val ATTENTION_SESSION = "attention_session"
     const val ATTENTION_RESULT = "attention_result"
 
@@ -71,8 +65,6 @@ object Routes {
     const val GROWTH_CHART = "growth_chart/{metric}?sample={sample}"
 
     fun sessionReport(sessionId: String) = "session_report/$sessionId"
-
-    fun attentionStageIntro(stage: String) = "attention_stage_intro/$stage"
 
     fun growthChart(metric: String, sample: Boolean = false) = "growth_chart/$metric?sample=$sample"
 

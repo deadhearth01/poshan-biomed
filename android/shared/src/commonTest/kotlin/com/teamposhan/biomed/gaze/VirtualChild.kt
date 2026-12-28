@@ -25,6 +25,14 @@ class VirtualChild(
     /** Moves and turns this much after calibration. */
     val shiftMm: Double = 0.0,
     val turnDeg: Double = 0.0,
+    /** Pays no attention to the first targets, then settles. */
+    val settlesAfterMs: Long = 0,
+    /** Share of the time turned away while people, or things, are shown. */
+    val turnsFromPeople: Double = 0.0,
+    val turnsFromThings: Double = 0.0,
+    val smilesAtPeople: Double = 0.3,
+    /** Which attention-getters this child cares for; the others are ignored for a while. */
+    val likesGetters: Set<Int> = (0..5).toSet(),
 ) {
     private val random = Random(seed)
     private val average = EyeGeometry.forAge(ageMonths)
@@ -44,6 +52,9 @@ class VirtualChild(
     private var called = 0
     private var sceneShown = -1
     private var blinkUntil = 0L
+    private var awayUntil = 0L
+    private var smileUntil = 0L
+    private var began = -1L
     private var onPeople = 0
     private var onEither = 0
 
@@ -61,6 +72,7 @@ class VirtualChild(
 
     private fun wanted(scene: Scene, t: Long, now: Long): ScreenPoint {
         staresAt?.let { return it }
+        val ignoresCalibration = ignoresCalibration || now - began < settlesAfterMs
         fun hold(ms: Long, pick: () -> ScreenPoint): ScreenPoint {
             if (now >= choiceUntil) { choice = pick(); choiceUntil = now + ms }
             return choice
@@ -80,6 +92,7 @@ class VirtualChild(
     }
 
     fun frame(now: Long, scene: Scene?, t: Long, shown: Int, screen: ScreenGeometry, calibrated: Boolean): GazeFrame {
+        if (began < 0) began = now
         if (shown != sceneShown) { sceneShown = shown; choiceUntil = 0 }
         if (shown in hiddenDuring) return GazeFrame(now, face = false)
         val target = scene?.let { wanted(it, t, now) } ?: look
@@ -103,11 +116,21 @@ class VirtualChild(
             val since = t - Scene.NameCall.PROMPT_AT_MS - 1_100
             if (since in 0..1_600 && called <= answersName) yaw += minOf(75.0, since * 0.15)
         }
+        val people = scene != null && FaceAnalysis.showsPeople(scene)
+        val turns = if (people) turnsFromPeople else if (scene != null && scene !is Scene.Getter && FaceAnalysis.showsThings(scene)) turnsFromThings else 0.0
+        // One second at a time, often enough to make up the share.
+        if (now >= awayUntil && random.nextDouble() < turns / (1 - turns) * 0.042) awayUntil = now + 1_000
+        if (now < awayUntil) yaw += 42
+        if (scene is Scene.Getter && scene.look !in likesGetters && t < 3_500) yaw += 42
         if (kotlin.math.abs(yaw) > 55) return GazeFrame(now, face = false)
         if (now >= blinkUntil && random.nextDouble() < 0.01) blinkUntil = now + 130
         val head = HeadAngles(yaw * PI / 180, pitch * PI / 180, 0.0)
         val eyes = EyePosition(screen.widthMm / 2 - screen.cameraX + swayX + if (calibrated) shiftMm else 0.0, 25.0 - screen.cameraY + screen.heightMm / 2, 340.0)
-        if (now < blinkUntil) return GazeFrame(now, face = true, head = head, eyes = eyes, eyesOpen = false)
+        val gap = average.ipd / eyes.distance * 700
+        val place = HeadPlace((eyes.x / eyes.distance * 700 + random.gaussian() * 0.6).toFloat(), (300 + random.gaussian() * 0.6).toFloat(), gap.toFloat())
+        if (people && now >= smileUntil && random.nextDouble() < smilesAtPeople / (1 - smilesAtPeople) * 0.042) smileUntil = now + 1_000
+        val expression = Expression(if (now < smileUntil) 0.8f else 0.05f, 0.2f, 0.02f)
+        if (now < blinkUntil) return GazeFrame(now, face = true, head = head, eyes = eyes, eyesOpen = false, expression = expression, place = place)
         val a = screen.angleTo(look, eyes)
         val seen = eye.observe((a.x + aimX) * PI / 180, (a.y + aimY) * PI / 180, head, eyes.distance)
         // Real landmarks are wrong in ways that last a second or so, not only frame by frame.
@@ -118,7 +141,7 @@ class VirtualChild(
         seen[1] += driftY
         seen[2] += driftY
         val noise = doubleArrayOf(0.010, 0.012, 0.012, 0.016, 0.02, 0.03)
-        return GazeFrame(now, true, DoubleArray(6) { seen[it] + random.gaussian() * noise[it] }, eyes, head, eyesOpen = true)
+        return GazeFrame(now, true, DoubleArray(6) { seen[it] + random.gaussian() * noise[it] }, eyes, head, eyesOpen = true, expression = expression, place = place)
     }
 
     companion object {
@@ -139,7 +162,7 @@ class VirtualChild(
                 }
                 now += 14
             }
-            return director to Analysis.run(director.played, director.frames, emptyList(), director.model, phone)
+            return director to Analysis.run(director.played, director.frames, director.model, phone)
         }
     }
 }

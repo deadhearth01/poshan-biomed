@@ -19,7 +19,9 @@ import com.teamposhan.biomed.data.model.SessionStatus
 import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
 import com.teamposhan.biomed.domain.age.AgeCalculator
-import com.teamposhan.biomed.domain.attention.AttentionMetrics
+import com.teamposhan.biomed.domain.attention.GazeSummary
+import com.teamposhan.biomed.domain.attention.SessionReplay
+import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.domain.growth.GrowthInterpretation
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.immunization.ImmunizationSchedule
@@ -62,8 +64,11 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
     private val _syncing = MutableStateFlow(false)
     val syncing: StateFlow<Boolean> = _syncing.asStateFlow()
 
-    private val _lastGaze = MutableStateFlow<AttentionMetrics?>(null)
-    val lastGaze: StateFlow<AttentionMetrics?> = _lastGaze.asStateFlow()
+    /** The watching game just played. Kept in memory only, so that it can be played back. */
+    class GazePlayed(val sessionId: String, val result: AttentionResult, val replay: SessionReplay, val earlierKept: Boolean)
+
+    private val _lastGaze = MutableStateFlow<GazePlayed?>(null)
+    val lastGaze: StateFlow<GazePlayed?> = _lastGaze.asStateFlow()
 
     val children: StateFlow<List<ChildProfile>> = repo.children
     val profile: StateFlow<UserProfile?> = repo.profile
@@ -191,10 +196,6 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         }
     }
 
-    fun recordGazeMetrics(metrics: AttentionMetrics) {
-        _lastGaze.value = metrics
-    }
-
     /** DQ computed live from the answers collected so far, so the reviewer always sees it. */
     fun liveDq(): DevelopmentalQuotient? {
         val session = _session.value ?: return null
@@ -223,7 +224,10 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
      * disk and [startSession] finds it again.
      */
     fun setActiveChild(child: ChildProfile) {
-        if (_session.value?.childId != child.id) _session.value = null
+        if (_session.value?.childId != child.id) {
+            _session.value = null
+            _lastGaze.value = null
+        }
         _activeChild.value = child
         viewModelScope.launch { prefs.setActiveChild(child.id) }
     }
@@ -234,6 +238,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
             // as long as the network took to fail.
             _activeChild.value = null
             _session.value = null
+            _lastGaze.value = null
             repo.clearProfile()
             prefs.setOnboarded(false)
             prefs.setRole("")
@@ -532,9 +537,23 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         persist(current.copy(nutrition = nutrition))
     }
 
-    fun saveAttention(result: AttentionResult) {
+    fun saveGaze(result: AttentionResult, replay: SessionReplay) {
         val current = _session.value ?: return
-        persist(withComposite(current.copy(attention = result)))
+        val earlier = current.attention
+        // A second try that saw too little must not wipe out a good one from the same visit.
+        val keep = earlier != null && earlier.calibrated && !earlier.inconclusive && result.inconclusive
+        if (!keep) persist(withComposite(current.copy(attention = result)))
+        _lastGaze.value = GazePlayed(current.id, result, replay, keep)
+    }
+
+    /** The child's last watching game from an earlier visit that is worth comparing with. */
+    fun gazeBefore(): AttentionResult? {
+        val current = _session.value ?: return null
+        return sessions.value
+            .filter { it.childId == current.childId && it.id != current.id && it.startedAt < current.startedAt }
+            .sortedByDescending { it.startedAt }
+            .mapNotNull { it.attention }
+            .firstOrNull { it.calibrated && !it.advancedView && GazeSummary.outcome(it) != Reading.Outcome.NOT_ENOUGH }
     }
 
     /**

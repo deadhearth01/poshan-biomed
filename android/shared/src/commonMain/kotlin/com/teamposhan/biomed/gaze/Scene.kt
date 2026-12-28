@@ -1,6 +1,5 @@
 package com.teamposhan.biomed.gaze
 
-import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.PI
 import kotlin.random.Random
@@ -94,19 +93,22 @@ sealed interface Scene {
         }
     }
 
-    /** Pure fun, never scored: keeps a small child willing to carry on. */
+    /** Pure fun: keeps a small child willing to carry on, and shows the face watching people. */
     data class Dance(override val durationMs: Long = 6_000) : Scene
-
-    /** Popping bubbles with a finger. */
-    data class Bubbles(override val durationMs: Long = 25_000) : Scene
 }
 
 /** The order of a session for a child of a given age. */
 object SessionPlan {
-    /** Below this the camera is not used at all: the tasks rest on skills not yet there. */
+    /**
+     * Below this the camera is not used at all, because each task rests on a skill that has to
+     * be there first. Before about four months a baby's attention is sticky and can stay on
+     * whatever came first, which would score as a preference for it. Following another's look
+     * comes at about nine months, answering to a name nearer twelve. Run earlier, the tasks
+     * would still give numbers, and that is the danger: they would look like measurements.
+     * A parent can report eye contact and smiling at that age, so the questions ask instead.
+     */
     const val MIN_MONTHS = 9.0
     private const val NAME_FROM = 12.0
-    private const val BUBBLES_FROM = 16.0
     private const val MORE_FROM = 18.0
 
     val points: List<ScreenPoint> = listOf(
@@ -148,7 +150,6 @@ object SessionPlan {
                 add(Scene.Shift(shifts[2]))
                 add(Scene.Shift(shifts[3]))
             }
-            if (ageMonths >= BUBBLES_FROM) add(Scene.Bubbles())
         }
     }
 }
@@ -162,6 +163,8 @@ class GazeFrame(
     val eyes: EyePosition? = null,
     val head: HeadAngles? = null,
     val eyesOpen: Boolean = false,
+    val expression: Expression? = null,
+    val place: HeadPlace? = null,
 ) {
     val usable get() = features != null && eyes != null
 }
@@ -172,9 +175,13 @@ data class Played(val scene: Scene, val startMs: Long, val endMs: Long)
 /**
  * Runs the session: decides what is on screen from what the child is doing.
  *
- * A fixed timetable wastes a small child's few minutes. Trials here begin only once the child
- * is looking at the screen, which is standard in infant laboratories, and one spoiled by
- * fidgeting is shown again at the end.
+ * A fixed timetable wastes a small child's few minutes. Here
+ *  - a trial begins only once the child is looking at the screen, as in infant laboratories;
+ *  - one that could not be scored, because they fidgeted or were looking elsewhere at the
+ *    moment that mattered, is shown again;
+ *  - the attention-getters that have worked best on this child are the ones used most;
+ *  - where the answer so far is a worrying or a close one, it is asked again before the end,
+ *    so that nobody is flagged on the strength of a few seconds.
  */
 class SessionDirector(
     private val screen: ScreenGeometry,
@@ -182,44 +189,58 @@ class SessionDirector(
     seed: Int,
     private val start: GazeModel = GazeModel.forAge(ageMonths),
 ) {
+    private sealed interface Step {
+        class Show(val scene: Scene) : Step
+
+        /** Work out the calibration from all the looks so far; go round again if it is poor. */
+        data object Calibrate : Step
+
+        /** Half-way: a child who hardly followed the first targets may be settled enough now. */
+        data object TryAgain : Step
+    }
+
     var model: GazeModel = start
         private set
     val played = ArrayList<Played>()
     val frames = ArrayList<GazeFrame>()
 
-    private val queue = ArrayDeque<Scene>()
+    private val random = Random(seed)
+    private val queue = ArrayDeque<Step>()
     private var current: Scene? = null
     private var startedAt = 0L
     private var lookingSince = -1L
-    private var calibrating = true
     private var calibrationsLeft = 2
     private var repeatsLeft = 4
-    private var getter = 0
-    private val tasks = SessionPlan.tasks(ageMonths, seed)
-    private val total: Int
-    private var finishedTasks = 0
+    private var closerLooksLeft = 1
+    private var stopped = false
+    private var total: Int
+    private var done = 0
+
+    /** How long each kind of attention-getter took to bring this child's eyes back. */
+    private val getterTimes = LinkedHashMap<Int, ArrayList<Long>>()
+    private val recentGetters = ArrayDeque<Int>()
 
     init {
-        queue.addAll(SessionPlan.calibration())
-        total = queue.size + tasks.size
+        SessionPlan.calibration().forEach { queue += Step.Show(it) }
+        queue += Step.Calibrate
+        for (scene in SessionPlan.tasks(ageMonths, seed)) {
+            queue += Step.Show(scene)
+            if (scene is Scene.Dance) queue += Step.TryAgain
+        }
+        total = queue.count { it is Step.Show }
     }
 
     val scene: Scene? get() = current
-    val finished: Boolean get() = current == null && queue.isEmpty() && !calibrating && played.isNotEmpty()
+    val finished: Boolean get() = current == null && queue.isEmpty() && played.isNotEmpty()
 
     /** Share of the session done, for the thin line the adult sees. */
-    val progress: Float get() = (finishedTasks.toFloat() / total).coerceIn(0f, 1f)
+    val progress: Float get() = (done.toFloat() / total).coerceIn(0f, 1f)
 
     fun timeInScene(nowMs: Long): Long = (nowMs - startedAt).coerceAtLeast(0)
 
     fun onFrame(frame: GazeFrame) {
         frames += frame
-        lookingSince = if (attentive(frame)) (if (lookingSince < 0) frame.tMs else lookingSince) else -1
-    }
-
-    private fun attentive(frame: GazeFrame): Boolean {
-        val head = frame.head ?: return false
-        return frame.face && frame.eyesOpen && abs(head.yawDeg) < 30 && abs(head.pitchDeg) < 30
+        lookingSince = if (FaceAnalysis.facing(frame)) (if (lookingSince < 0) frame.tMs else lookingSince) else -1
     }
 
     /** Moves the session on. Call once per drawn frame; returns the scene to draw. */
@@ -237,57 +258,114 @@ class SessionDirector(
 
     /** For a child who has had enough. What was gathered still counts. */
     fun stop(nowMs: Long) {
-        current?.let { close(it, nowMs) }
-        calibrating = false
+        current?.let { played += Played(it, startedAt, nowMs) }
+        current = null
+        stopped = true
+        // The looks gathered so far may still be enough to calibrate on.
+        if (model.calibration.level == GazeModel.Level.NONE) calibrate()
         queue.clear()
     }
 
     private fun close(scene: Scene, nowMs: Long) {
-        played += Played(scene, startedAt, nowMs)
+        val shown = Played(scene, startedAt, nowMs)
+        played += shown
         current = null
-        if (scene !is Scene.Getter) finishedTasks++
-        // Bubbles end the session, so a repeat goes before them.
-        if (scene.scored && repeatsLeft > 0 && usableShare(startedAt, nowMs) < Analysis.ENOUGH_FRAMES) {
+        if (scene is Scene.Getter) {
+            getterTimes.getOrPut(scene.look) { ArrayList() } += if (lookingSince >= 0) maxOf(0, lookingSince - startedAt) else scene.durationMs
+            return
+        }
+        done++
+        if (scene.scored && repeatsLeft > 0 && !Analysis.answers(shown, recent(), model, screen)) {
             repeatsLeft--
-            finishedTasks--
-            val at = queue.indexOfFirst { it is Scene.Bubbles }.let { if (it < 0) queue.size else it }
-            queue.add(at, scene)
+            total++
+            queue += Step.Show(scene)
         }
     }
 
-    private fun usableShare(from: Long, to: Long): Double {
-        var all = 0
-        var ok = 0
-        for (i in frames.indices.reversed()) {
-            val f = frames[i]
-            if (f.tMs < from) break
-            if (f.tMs <= to) { all++; if (f.usable) ok++ }
-        }
-        return if (all == 0) 0.0 else ok.toDouble() / all
+    /** The frames of the scene just shown, with a little of what came before. */
+    private fun recent(): List<GazeFrame> {
+        var i = frames.size
+        while (i > 0 && frames[i - 1].tMs >= startedAt - 1_500) i--
+        return frames.subList(i, frames.size)
+    }
+
+    /**
+     * From all the looks together, or from one round of them where that fits better: a child
+     * who ignored the first targets and then settled should not have the first held against them.
+     */
+    private fun calibrate() {
+        val starts = played.indices.filter { (played[it].scene as? Scene.Point)?.id == 0 }
+        val rounds = starts.mapIndexed { n, from -> played.subList(from, starts.getOrElse(n + 1) { played.size }) }
+        model = (listOf(played) + rounds).distinct()
+            .map { start.calibrate(Analysis.looks(it, frames, screen)) }
+            .minWith(compareBy({ it.calibration.level }, { it.calibration.errorX ?: Double.MAX_VALUE }))
+    }
+
+    private fun calibrateAgain() {
+        val round = SessionPlan.calibration()
+        queue.addFirst(Step.Calibrate)
+        round.asReversed().forEach { queue.addFirst(Step.Show(it)) }
+        total += round.size
     }
 
     private fun next(nowMs: Long) {
-        if (calibrating && queue.isEmpty()) {
-            calibrationsLeft--
-            model = start.calibrate(Analysis.looks(played, frames, screen))
-            if (model.calibration.level == GazeModel.Level.FULL || calibrationsLeft == 0) {
-                calibrating = false
-                queue.addAll(tasks)
-            } else {
-                // Not good enough yet. The new looks are added to the old ones, not swapped for them.
-                queue.addAll(SessionPlan.calibration())
+        while (true) {
+            when (val step = queue.firstOrNull()) {
+                null -> {
+                    if (stopped || closerLooksLeft == 0) return
+                    closerLooksLeft--
+                    val more = closerLook()
+                    if (more.isEmpty()) return
+                    total += more.size
+                    more.forEach { queue += Step.Show(it) }
+                }
+                Step.Calibrate -> {
+                    queue.removeFirst()
+                    calibrationsLeft--
+                    calibrate()
+                    // The new looks are added to the old ones, not swapped for them.
+                    if (model.calibration.level != GazeModel.Level.FULL && calibrationsLeft > 0) calibrateAgain()
+                }
+                Step.TryAgain -> {
+                    queue.removeFirst()
+                    // Worth it even this late: everything seen before is scored with it as well.
+                    if (model.calibration.level != GazeModel.Level.FULL) calibrateAgain()
+                }
+                is Step.Show -> {
+                    val needsGetter = step.scene.scored && played.lastOrNull()?.scene !is Scene.Getter
+                    current = if (needsGetter) Scene.Getter(chooseGetter()) else { queue.removeFirst(); step.scene }
+                    startedAt = nowMs
+                    lookingSince = -1
+                    return
+                }
             }
         }
-        val upcoming = queue.firstOrNull() ?: return
-        val last = played.lastOrNull()?.scene
-        val needsGetter = upcoming.scored && last !is Scene.Getter
-        current = if (needsGetter) Scene.Getter(getter++) else queue.removeFirst()
-        startedAt = nowMs
-        lookingSince = -1
+    }
+
+    /** All kinds once, then whichever has been quickest, but never one of the last two: repeats stop working. */
+    private fun chooseGetter(): Int {
+        val look = (0 until GETTERS).firstOrNull { it !in getterTimes && it !in recentGetters }
+            ?: getterTimes.filterKeys { it !in recentGetters }.minByOrNull { it.value.average() }?.key ?: 0
+        recentGetters += look
+        if (recentGetters.size > 2) recentGetters.removeFirst()
+        return look
+    }
+
+    /** More of whatever would otherwise count against the child on little evidence. */
+    private fun closerLook(): List<Scene> = buildList {
+        val f = Analysis.run(played, frames, model, screen)
+        fun sides() = listOf(Side.LEFT, Side.RIGHT).shuffled(random)
+        f.peopleShare?.let { if (1 - it > CLOSE_TO_LINE) sides().zip(Scene.Company.entries).forEach { (side, company) -> add(Scene.Choice(company, side)) } }
+        if (f.cueFollowed.of >= 3 && f.cueFollowed.share < 0.34) sides().forEachIndexed { i, side -> add(Scene.Cue(side, i)) }
+        if (f.nameAnswered.of >= 3 && f.nameAnswered.count == 0) add(Scene.NameCall(3))
     }
 
     private companion object {
         const val GETTER_MIN_MS = 1_300L
         const val LOOKING_MS = 500L
+        const val GETTERS = 6
+
+        /** Within reach of [Reading.PATTERN_SHARE], or over it. */
+        const val CLOSE_TO_LINE = 0.55
     }
 }
