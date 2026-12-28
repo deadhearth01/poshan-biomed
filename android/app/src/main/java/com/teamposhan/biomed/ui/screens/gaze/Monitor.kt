@@ -292,7 +292,7 @@ internal fun cameraLines(s: Sighting?, signals: Signals): List<Line> {
         Line("light", s?.light?.let { "%.0f, uneven %.0f%%".format(it.face, it.uneven * 100) } ?: "-", s?.light?.let { it.face in 55f..225f && it.uneven < 0.45f }),
         // Asked for often. A phone cannot see it: in ordinary light the pupil of a dark brown
         // eye is as dark as the iris around it (Barry & Wang, Scientific Reports 2023).
-        Line("pupil size", "not visible in dark eyes"),
+        Line("pupil size", "too dark to see"),
     )
 }
 

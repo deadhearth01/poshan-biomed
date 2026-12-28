@@ -73,8 +73,12 @@ class CompositeRiskTest {
     @Test fun `being tall is not a risk`() =
         assertEquals(RiskBand.ON_TRACK, compute(growth = GrowthZ(1f, 3.5f, 0f)).band)
 
+    @Test fun `attention from the version that could not tell left from right never contributes`() {
+        assertEquals(RiskBand.ON_TRACK, compute(attention = AttentionResult(band = RiskBand.PRIORITY, inconclusive = false)).band)
+    }
+
     @Test fun `inconclusive attention never contributes`() {
-        val poor = AttentionResult(band = RiskBand.PRIORITY, inconclusive = true)
+        val poor = AttentionResult(engine = 1, band = RiskBand.PRIORITY, inconclusive = true)
         assertEquals(RiskBand.ON_TRACK, compute(attention = poor).band)
         assertEquals(RiskBand.REVIEW, compute(attention = poor.copy(inconclusive = false)).band)
     }
@@ -82,7 +86,7 @@ class CompositeRiskTest {
     @Test fun `overall stays within zero and one`() {
         val worst = compute(
             cats(DomainStatus.DELAYED, DomainStatus.DELAYED), MilestoneBank.redFlags, GrowthZ(-5f, -5f, -5f),
-            MuacBand.SAM, AttentionResult(band = RiskBand.PRIORITY, inconclusive = false),
+            MuacBand.SAM, AttentionResult(engine = 1, band = RiskBand.PRIORITY, inconclusive = false),
             VitaminDResult(9, RiskBand.PRIORITY), 5f,
         )
         assertEquals(1f, worst.overall, 0.001f)

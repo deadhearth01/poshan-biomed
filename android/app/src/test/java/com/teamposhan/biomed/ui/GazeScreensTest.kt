@@ -194,7 +194,7 @@ class GazeScreensTest {
             }
         }
         rule.onNodeWithText("right").assertExists()
-        rule.onNodeWithText("not visible in dark eyes").assertExists()
+        rule.onNodeWithText("too dark to see").assertExists()
         shot("gaze-3-advanced")
     }
 

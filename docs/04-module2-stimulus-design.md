@@ -1,83 +1,96 @@
-# Module 2 — Stimulus Design
+# Module 2 — what the child is shown
 
-What the child is shown, why each choice is made, and which choices are free versus which
-would invalidate the measurement.
+Every scene of the watching game: what it is, what it measures, and what may not be changed
+without spoiling the measurement. How the looking is measured is in
+[03](03-module2-attention-gaze.md).
 
-Companion to `03-module2-attention-gaze.md` (which covers the tracking pipeline) and
-`design/MODULE2_VIDEO_MANIFEST.md` (which is the production shot-list).
-
----
-
-## 1. The measurement, in one paragraph
-
-Module 2's headline number is:
-
-```
-socialAttentionRatio = time looking at the social half
-                       ─────────────────────────────────────────
-                       time looking at social + time on geometric
-```
-
-It is a **forced choice between two things shown at the same moment**. Everything in this
-document follows from that single sentence. The child is not being asked "do you like this?"
-— they are being asked, implicitly, "given these two, which do you choose?", and the answer
-only means something if the two options differ in exactly one respect: whether the content is
-social.
+Everything is **animated and drawn by the app itself** (`ui/stimulus`), with sound made for it
+(`tools/make_sounds.py`). It replaces the still pictures the first version showed. Nothing is
+downloaded, no video files are shipped, and each scene is an exact function of time, which is why
+the app knows what was on the screen in every camera picture and can play a session back.
 
 ---
 
-## 2. The probes
+## 1. Are cartoons good enough?
 
-Four scored probes, one quality gate, one non-scored observation.
+Most studies filmed real people. A short **cartoon** has been used too: autistic children's eyes
+went different ways from their peers' while watching it, most of all **when characters interacted**,
+and the look of the scenes did not explain it ([Kojovic 2024](https://doi.org/10.7554/eLife.85623)).
+Across 35 studies of infants, moving pictures and what the characters attend to together worked best
+([Hou 2024](https://doi.org/10.1016/j.cpr.2024.102466)). Toys moving on their own did not tell groups
+apart; someone turning to the child did ([Wang 2018](https://doi.org/10.1186/s13229-018-0211-y)).
 
-| Probe | Question it asks | Trials (9–24mo) | Trials (2–5y) | Output |
-|---|---|---|---|---|
-| **Pair** | Given a social and a non-social option, which is chosen? | 4 | 6 | `socialAttentionRatio` |
-| **NameCall** | Does the child turn to their own name? | 3 | 3 | `responseToNameRatio` |
-| **GazeFollow** | Does the child follow where a face looks? | 3 | 3 | `gazeFollowRatio`, latency |
-| **Disengage** | Can the child shift from centre to periphery? | — | 3 | `disengagementLatencyMs` |
-| *Attention-getter* | *(quality gate)* Is tracking good enough to proceed? | between trials | between trials | valid-frame ratio |
-| *Movement observation* | *(under 9 months)* — **not used**; that age is the caregiver questionnaire | — | — | — |
+So the people here move, look at each other, at the child and at things, and take turns. **These
+particular cartoons have not been tested against film.** If filmed scenes are made one day,
+`design/MODULE2_VIDEO_MANIFEST.md` has the shot list, and sections 3 and 4 still apply.
 
-Pair trials alternate **side** every trial and **condition** every second trial, so side and
-condition are crossed rather than confounded. A child who simply prefers the left side of a
-screen cannot produce a false social-preference score.
+## 2. The scenes
 
-### Why two pair conditions
+| Scene | What the child sees and hears | What it is for | How often |
+|---|---|---|---|
+| **Point** | A beach ball, pinwheel, sun, flower, rings or star springs up, spins, and closes on one small dot. Its own chime | Learning how this child's eyes look at a known place | 7 places, 2.2 s |
+| **Glide** | A butterfly crosses three times at a steady speed | Dozens of known places, and how well the eyes follow | 9 s |
+| **Getter** | One of the six in the middle | Calling the child back. Ends once they have looked for half a second | Before each trial |
+| **Choice, one child** | A child playing with a ball on one side, patterns on the other | Children or patterns? | 2–3, 10 s |
+| **Choice, together** | Two children playing together, and livelier patterns | The same, with people interacting. Both kinds together find more than either ([Moore 2018](https://doi.org/10.1186/s13229-018-0202-z)) | 2–3, 10 s |
+| **Talk** | Two friends take turns to speak, in sounds that are no language | Do the eyes go to whoever is talking? | 6 turns of 3 s |
+| **Cue** | A grown friend looks at the child, then turns to one of two toys. The toy comes alive only after scoring has ended | Following another's look | 4 |
+| **Shift** | Something moves in the middle, then something new appears at one edge | Moving on | 2–4 |
+| **Name call** | A quiet meadow, **no sound**. The adult behind is prompted by small print | Turning when called | 3, from 12 months |
+| **Dance** | Three friends dance | Rest, and the face watching people | 6 s |
+| **Bubbles** | Bubbles rise and pop under a finger | Hand and eye | 25 s, from 16 months |
+| **Butterfly** | It waits at the edge until touched, then flies | Following with a finger | 4 crossings of 9 s, from 24 months |
 
-`PairCondition` has `SIMPLE_SOCIAL` and `COMPLEX_SOCIAL`. This is not decoration. Reported
-sensitivity for the geometric-preference paradigm is substantially higher when the complex
-social condition is included than for the simple condition alone (~35% combined). Dropping
-Complex Social during production would quietly halve what the module can detect.
+Sides are shuffled and always balanced, so a child who favours one side cannot seem to prefer what
+is on it. If one side is watched whatever is on it, no preference is reported.
 
-- **Simple social** — one child, calm, direct gaze, minimal background
-- **Complex social** — several children interacting, more motion, richer scene
+**Six getters and not one**: a repeat stops working, and alternating keeps infants willing. They all end
+on one small high-contrast dot, which gave the most exact looks
+([Schlegelmilch & Wertz 2019](https://doi.org/10.1111/infa.12294)).
+
+**The talkers use no words** so that no language is favoured. The same applies to every sound.
 
 ---
 
 ## 3. Matching — the rule that makes the number mean anything
 
-**Both halves of a pair must be matched on:**
+Both halves of a choice must differ in **one** thing: whether there are people in it.
 
-| Property | Why it matters if unmatched |
+| Matched | Why it matters if it is not |
 |---|---|
-| **Mean luminance** | A brighter half attracts looking regardless of content. You would be measuring brightness preference |
-| **Motion energy** | More movement pulls the eye bottom-up. The busier half wins for every child |
-| **Colour saturation** | Saturated colour is more salient. Same failure mode |
-| **Spatial frequency** | Fine detail versus coarse changes how easily each half is resolved at 30–45 cm |
-| **Number of moving elements** | Six moving things beat one, whatever the one is |
-| **Onset timing** | If one half starts moving first it captures attention first |
+| **Brightness** | A brighter half draws the eye whatever is on it |
+| **Colour** | Strong colour does the same |
+| **Movement** | The busier half wins for every child |
+| **Background** | One colour behind both |
+| **Start** | Whatever moves first is looked at first |
 
-If these are matched, a difference in looking time is attributable to the **social content**,
-which is the thing being measured. If they are not matched, the difference is attributable to
-salience, and the number is meaningless — while looking exactly as precise as a valid one.
+The patterns are made from the same colours as the children beside them, the same ball crosses both,
+and they move to the same beat.
 
-This is the single most important constraint in module 2. A beautiful, engaging, unmatched
-pair produces confident numbers that measure nothing.
+`StageTest` draws both halves over a whole trial and measures them. It fails the build if brightness
+differs by more than 3%, colour by more than 10% or movement by more than 10%:
+
+| | Brightness | Colour | Movement |
+|---|---|---|---|
+| One child | 1.027 | 0.911 | 1.006 |
+| Together | 1.018 | 0.925 | 1.024 |
+
+(patterns ÷ children; 1 is equal)
+
+What it cannot measure is **fine detail**: faces have more of it than petals. That difference is part of
+what makes a face a face.
+
+## 4. If you change a drawing
+
+- Run `./gradlew :app:testDebugUnitTest --tests '*StageTest*'`. A choice that is no longer matched fails.
+- With `POSHAN_SHOTS=/some/folder` set, the same test writes pictures of every scene to look at.
+- Keep times and places in `Scene.kt`. Drawing, sound and scoring all read them from there, so that what
+  is shown and what is scored cannot drift apart.
+- Never add a sound to the name call, and never let the toy in a cue move before `REWARD_AT_MS`.
 
 ---
 
-## 4. Can we use CoComelon (or similar)?
+## 5. Can we use CoComelon (or similar)?
 
 Asked directly, so answered directly.
 
@@ -86,7 +99,7 @@ Asked directly, so answered directly.
 Not "suboptimal" — structurally broken, for six separate reasons:
 
 1. **It is a single full-screen stream.** There is no second simultaneous option, so
-   `socialAttentionRatio` has no denominator. The primary output is undefined, not merely
+   the share of time on children has no denominator. The primary output is undefined, not merely
    degraded.
 
 2. **Ceiling effect — this is the fatal one.** Content of that kind is engineered to maximise
@@ -111,29 +124,28 @@ Not "suboptimal" — structurally broken, for six separate reasons:
 ### But the underlying instinct is correct
 
 "Children actually watch it" is a real and important point, not a naive one. A child who
-will not look at the screen produces `inconclusive = true`, and an inconclusive result is
-worth nothing to anybody. **Appeal is a prerequisite for the measurement, not a competing
+will not look at the screen gives "not enough was seen", which is worth nothing to anybody. **Appeal is a prerequisite for the measurement, not a competing
 concern.**
 
 So the resolution is not "use boring stimuli". It is:
 
 ### Where high-appeal content legitimately belongs
 
-A pair trial is 11 seconds. Even in the preschool band that is 6 × 11 = **66 seconds of
-actual measurement** inside a session of roughly two minutes. The rest of the session is not
-measured, and there the only goal is keeping the child engaged and facing the phone.
+A choice is shown for ten seconds, four to eight times: 40 to 80 seconds inside a session of about four
+minutes. The rest is there to learn the eyes, to call the child back, or for fun, and there the only goal is
+keeping the child engaged and facing the phone.
 
 | Slot | Measured? | Appeal rules |
 |---|---|---|
 | Warm-up, before trial 1 | No | **Free.** Use the most engaging content available |
 | Attention-getter between trials | Quality gate only | Bold, loud, fun — it exists to pull fixation back |
-| **Pair trial (11 s)** | **Yes** | **Matched pair, strictly.** No exceptions |
+| **Choice (10 s)** | **Yes** | **Matched pair, strictly.** No exceptions |
 | Re-engagement after a lost trial | No | **Free** |
 | Name-call window | Yes | Quiet, low-motion neutral scene |
 | Gaze-follow cue | Yes | Face must be the salient thing |
 
 This gets what you want — a child who is enjoying the session and looking at the phone —
-without touching the 66 seconds that carry the result.
+without touching the seconds that carry the result.
 
 ### And make the matched pairs genuinely appealing
 
@@ -149,84 +161,3 @@ What it cannot be is **lopsided**. Both halves bright, or both halves calm — n
 each.
 
 ---
-
-## 5. Production specification
-
-### Global
-
-```
-landscape · ≥1920 px long edge · 30 fps · H.264 MP4
-no text · no logos · Indian cast and settings
-paired panels matched per §3
-natural contrast polarity on faces (never inverted)
-```
-
-At 40 cm on a 6″ phone, **1° of visual angle ≈ 118 px**. Any feature that must be resolvable
-needs to exceed a few degrees.
-
-### Social half
-
-- 2–3 Indian children playing, dancing or interacting
-- Faces clearly lit and visible, direct gaze to camera at intervals
-- **No speech** (it would confound the name-call probe and add an uncontrolled audio channel)
-- Natural domestic or courtyard setting
-
-### Geometric half
-
-- Dynamic geometric patterns — rotating, morphing, kaleidoscopic
-- Same palette, same mean luminance, same rate of movement as its paired social half
-- No recognisable objects, no faces, nothing face-like
-
-### Attention-getter
-
-- 3 s seamless loop, **6 visibly different variants**
-- One bold centred shape, expanding–contracting or spinning
-- Ends by shrinking to a point ≤1.5° (~180 px) — this is what harvests the implicit
-  calibration point
-- Soft chime synced to the contraction
-
-Six variants rather than one repeated: a target that varies between appearances measurably
-improves infant eye-tracking data quality, while an identical repeat stops working after a
-few presentations.
-
----
-
-## 6. Current state and what is outstanding
-
-| Item | State |
-|---|---|
-| Probe structure, trial counts, side/condition crossing | Implemented |
-| Recorder, scoring, validity gate | Implemented |
-| Age-band routing (under 9mo → questionnaire) | Implemented |
-| Attention-getters | Static images, 6 variants |
-| **Pair stimuli** | **Static images, not matched** — this is the gap |
-| Video playback in `StimulusStage` | Not implemented — currently `painterResource` |
-
-### Priority order
-
-1. **Match the existing stills.** Cheapest fix by a wide margin, and it makes
-   `socialAttentionRatio` interpretable today. A paired-preference measure does not strictly
-   require video — static is weaker but valid. Unmatched is not valid either way, so this is
-   the blocking issue, not video.
-2. Produce matched video pairs per `MODULE2_VIDEO_MANIFEST.md`.
-3. Switch `StimulusStage` from `painterResource` to video playback.
-4. Add free-content warm-up and re-engagement slots per §4.
-
----
-
-## 7. Verification checklist for a delivered pair
-
-Before a pair goes into the app:
-
-- [ ] Both halves same duration, seamless loop
-- [ ] Mean luminance within ±5% between halves
-- [ ] Comparable motion energy (no half visibly busier)
-- [ ] Same palette and saturation range
-- [ ] Neither half starts moving before the other
-- [ ] Social half: faces visible and lit, no speech
-- [ ] Geometric half: no faces, no face-like arrangements, no recognisable objects
-- [ ] No text, no logos anywhere
-- [ ] Plays correctly at the target size without letterboxing
-
-A pair that fails any line invalidates every trial it appears in — and does so silently,
-because the app cannot detect an unmatched pair. The checklist is the only guard.

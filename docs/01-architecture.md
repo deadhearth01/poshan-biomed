@@ -29,7 +29,7 @@ com.teamposhan.biomed
 │   └── sync/                NetworkMonitor, SyncWorker (WorkManager)
 ├── domain/                  pure Kotlin, no Android/Compose imports except LocationHelper
 │   ├── age/                 AgeCalculator (chronological + corrected age)
-│   ├── attention/           AttentionProtocol, AttentionRecorder, GazeTracker, FaceGazeAnalyzer
+│   ├── attention/           GazeCamera, UprightPicture, GazeOutcome, GazeSummary (engine: android/shared)
 │   ├── growth/              WhoLms, GrowthStandards, GrowthInterpretation, SampleGrowthData
 │   ├── immunization/        ImmunizationSchedule (NIS + IAP doses)
 │   ├── location/            LocationHelper (platform LocationManager + Geocoder)
@@ -52,7 +52,7 @@ com.teamposhan.biomed
 
 | Layer | Rule it follows | Consequence |
 |---|---|---|
-| `domain/` | Pure functions and `object` singletons. Inputs are model data classes, outputs are model data classes. No coroutines, no Android framework (the exception is `domain/location/LocationHelper.kt`, which needs `Context`, and `domain/attention/*` which touch CameraX/ML Kit). | Scoring is deterministic and trivially unit-testable — although no tests exist yet. |
+| `domain/` | Pure functions and `object` singletons. Inputs are model data classes, outputs are model data classes. No coroutines, no Android framework (the exception is `domain/location/LocationHelper.kt`, which needs `Context`, and `domain/attention/GazeCamera` which touches CameraX/MediaPipe). | Scoring is deterministic and unit-tested (`app/src/test`, `shared/src/commonTest`). |
 | `data/` | Owns persistence and the network. `PoshanRepository` is the only writer of local JSON; `AppwriteSyncRepository` is the only writer of remote documents. | The UI never touches a file or a socket. |
 | `ui/` | Compose only. Screens are stateless functions taking data + lambdas; all state lives in `AppViewModel`. | Screens can be previewed; navigation logic is centralised in `PoshanApp.kt`. |
 | `locale/` | A one-object wrapper over `AppCompatDelegate.setApplicationLocales`. | Language changes recreate the activity; no manual `Configuration` juggling. |
@@ -141,7 +141,7 @@ at construction, and re-writes the whole list to disk on every mutation. Exposed
 | `onboarded` | `Boolean?` | **nullable on purpose** — `null` means "not yet read", used to gate the start destination |
 | `syncing` | `Boolean` | true while `syncNow()` is in flight |
 | `syncState` | `AppwriteSyncRepository.SyncReport?` | last sync outcome/message |
-| `lastGaze` | `AttentionMetrics?` | raw metrics from the last attention run, for the result screen only (never persisted) |
+| `lastGaze` | `GazePlayed?` | the watching game just played, for playing it back (never persisted) |
 
 Key behaviours:
 
@@ -199,9 +199,9 @@ slide-out + fade pop-exit (`tween` 140–260 ms).
 | `NUTRITION` | `nutrition` | — | `NutritionScreen` | overview "nutrition" tile; growth hub "record measurement" |
 | `ASSESSMENT_REVIEW` | `assessment_review` | — | `AssessmentReviewScreen` | overview "review"; submit calls `finalize()` then `navigate(RESULT) { popUpTo(HOME) { inclusive = false } }` |
 | `RESULT` | `result` | — | `ResultScreen` | assessment review submit |
-| `ATTENTION_INTRO` | `attention_intro` | — | `AttentionIntroScreen` | Home attention tile; child detail |
-| `ATTENTION_SESSION` | `attention_session` | — | `AttentionSessionScreen` (full screen, **no** `PoshanScaffold`) | attention intro start |
-| `ATTENTION_RESULT` | `attention_result` | — | `AttentionResultScreen` | attention session complete (`saveAttention` + `recordGazeMetrics`) |
+| `ATTENTION_INTRO` | `attention_intro` | — | `GazeIntroScreen` | Home attention tile; child detail |
+| `ATTENTION_SESSION` | `attention_session` | — | `GazeSessionScreen` (full screen, **no** `PoshanScaffold`) | attention intro start |
+| `ATTENTION_RESULT` | `attention_result` | — | `GazeResultScreen` | watching game complete (`saveGaze`) |
 | `VITAMIN_D` | `vitamin_d` | — | `VitaminDScreen` | Home vitamin D tile (starts a session first if none); pops back on save |
 | `IMMUNIZATION` | `immunization` | — | `ImmunizationScreen` | Home immunisation tile |
 | `REPORT` | `report` | — | `ReportScreen` | bottom bar; Home; result screen; child detail |
@@ -429,13 +429,12 @@ it when Appwrite returns `collection_not_found`, `user_unauthorized` or
    `vm.saveNutrition()` then `vm.saveGrowth()`; the latter immediately computes
    `GrowthStandards.z(sex, ageMonths, weightKg, heightCm, muacMm)` from the WHO LMS tables in
    `domain/growth/WhoLms.kt` and stores `GrowthZ` on the session.
-5. **Module 2 — attention** — reached independently from Home (it is *not* part of the
-   module 1 review flow). `AttentionSessionScreen` runs the age-banded protocol from
-   `domain/attention/AttentionProtocol.kt` (`MOVEMENT` < 5 mo, `INFANT` 5–24 mo,
-   `PRESCHOOL` 24–60 mo) over CameraX + ML Kit face detection + MediaPipe tasks-vision;
-   `AttentionRecorder` turns the gaze sample stream into metrics with per-trial validity
-   gating. On completion `vm.saveAttention(result)` persists an `AttentionResult` and
-   `vm.recordGazeMetrics()` keeps the raw metrics in memory for the result screen.
+5. **Module 2 — the watching game** — reached independently from Home (it is *not* part of the
+   module 1 review flow), from 9 months. `GazeSessionScreen` sets up the camera and runs
+   `SessionDirector` from `android/shared`, which decides each scene from what the child is
+   doing; `GazeCamera` feeds it frames. Afterwards `Analysis` and `Reading` give the findings
+   and `vm.saveGaze()` stores an `AttentionResult`. The replay stays in memory only. See
+   [03](03-module2-attention-gaze.md).
 6. **Vitamin D** — `VitaminDScreen` collects a `VitaminDInput` questionnaire;
    `vm.saveVitaminD()` runs `VitaminDEngine.assess()` (weighted 0–12 point score →
    `ON_TRACK` < 2, `MONITOR` 2–3, `REVIEW` 4–7, `PRIORITY` ≥ 8) and persists the result.
@@ -624,13 +623,7 @@ Things that will otherwise cost a new developer an afternoon.
     user-visible text outside the six `stringResource`-using files is hardcoded English —
     including every screen title in `PoshanApp.kt` and all milestone question text in
     `domain/milestones/MilestoneData.kt`. A Hindi/Telugu user still sees English titles.
-13. **UTF-8 BOM + mojibake in five source files.**
-    `ui/PoshanApp.kt`, `ui/screens/AttentionScreen.kt`, `ui/screens/HomeScreens.kt`,
-    `ui/screens/OnboardingScreens.kt` and `domain/attention/AttentionProtocol.kt` start with
-    a BOM, and some already contain double-encoded characters — e.g. `PoshanApp.kt` renders
-    the age label with `"Â·"` where a `·` was intended, and `AttentionProtocol.kt`'s band
-    labels read `"5â€“24 months"`. Anything you edit in those files risks another round of
-    re-encoding. Fix the encoding before touching them.
+13. ~~UTF-8 BOM + mojibake in five source files.~~ Repaired.
 14. **`AppLocale.current()` never returns the system language.** Its KDoc says it falls back
     to the system language then English, but the implementation returns `ENGLISH` when no
     app locale is set.

@@ -1,5 +1,8 @@
 # Module 2 — Video Manifest
 
+> **Not in use.** The app now draws and animates its own scenes; see
+> `docs/04-module2-stimulus-design.md`. Kept as a shot list in case real children are ever filmed.
+
 Every video the assessment needs, what goes in it, and what the app measures from it.
 
 Organised by the **5 assessment categories + 1 quality gate**. One category can reuse a

@@ -29,7 +29,7 @@ An Android app that screens a child across three domains in about fifteen minute
 | Module | Measures | Method |
 |---|---|---|
 | **1. Growth and everyday skills** | Developmental milestones, anthropometry, feeding, vaccines | Caregiver questionnaire + WHO growth standards |
-| **2. Looking and attention** | Social attention, response to name, joint attention, motor | On-device gaze tracking + caregiver questionnaire |
+| **2. Looking and attention** | Where the child looks, following a look, answering to their name, the face, finger games | Calibrated on-device eye tracking and face analysis + caregiver questionnaire |
 | **3. Sunlight and vitamin D** | Skin type, sun exposure adequacy, deficiency risk | Camera colorimetry + documented risk factors |
 
 Each module produces a plain-language result, a full question-and-answer transcript, and the arithmetic behind every number.
@@ -146,53 +146,39 @@ Applied only below **37 weeks** (the definition of term) and only under 24 month
 
 ## Module 2 — Looking and attention
 
-Modelled on the paired-preference paradigm and on Duke's SenseToKnow, which reported AUC 0.90, sensitivity 87.8%, specificity 80.8% on 475 toddlers.
+The child watches four minutes of short cartoons while the front camera follows both eyes and the face, then plays two finger games. A caregiver questionnaire covers what a camera cannot see. Full description: [`docs/03`](docs/03-module2-attention-gaze.md); what the child is shown: [`docs/04`](docs/04-module2-stimulus-design.md).
 
-### Age routing
+### What it measures
 
-| Age | What runs |
-|---|---|
-| **Under 9 months** | Caregiver questionnaire only |
-| **9–24 months** | Camera + questionnaire, unscored below 12 months |
-| **2–5 years** | Full camera protocol + questionnaire |
+| | Question | From | Main evidence |
+|---|---|---|---|
+| **Children or patterns** | Which is watched longer? | 9 months | Pierce 2011, 2016; in Delhi homes, Dubey 2024 |
+| **Who is talking** | Do the eyes go to the speaker? | 9 months | Chang 2021 |
+| **Following a look** | Do they look where someone else looks? | 9 months | Gazefinder, Hudry 2025 |
+| **Their name** | Do they turn when called from behind? | 12 months | Perochon 2021 |
+| **The face** | Facing the screen, blinks, head movement, smiles, interest, for people and for things | 9 months | Krishnappa Babu 2022, 2023; Carpenter 2021 |
+| **Bubbles** | Popping with a finger | 16 months | Perochon 2023 |
+| **Butterfly** | Keeping a finger on it | 24 months | Dubey 2024: the best single task in Delhi |
 
-The camera protocol does not run below 9 months because every probe in it depends on a skill the child does not yet have: gaze following is not reliably present before 9 months, response to name is not a usable probe until near 12, and young infants' attention is "sticky" enough that a paired trial measures whichever side appeared first. Running them anyway produces numbers that look like measurements and carry no information.
+Under 9 months there is no camera task, because each one rests on a skill that is not there yet. Results are compared with the studies from 12 to 48 months and only recorded outside that.
 
-### The probes
+### How exact it is
 
-| Probe | Question | Trials (9–24mo / 2–5y) |
-|---|---|---|
-| **Paired preference** | Given a social and a non-social option, which is chosen? | 4 / 6 |
-| **Response to name** | Does the child turn to their own name? | 3 / 3 |
-| **Gaze following** | Does the child follow where a face looks? | 3 / 3 |
-| **Disengagement** | Can the child shift from centre to periphery? | — / 3 |
-| **Bubble game** | Motor and reaction speed | after the gaze trials |
+Eye position is worked out from the iris, the eyelids and the head, starting from the anatomy of an eye of the child's age, and adjusted to the child in the first half minute. On 2,698 photographs of 15 adults the average sideways error is **2.3° after 9 looks and 2.1° after 25**, and the right side of the middle is picked 95–99% of the time. The halves of the screen are about 20° apart. How this was measured: [`tools/gaze-validation`](tools/gaze-validation/README.md).
 
-Side alternates every trial and condition crosses every second trial, so side and condition are never confounded — a child who simply prefers the left of a screen cannot produce a false social-preference score.
+**It has not been measured on children or on a phone.** The app measures its own error on every child and gives no looking result when it is too large.
 
-### The measurement
+### What it says
 
-```
-socialAttentionRatio = time on the social half
-                       ───────────────────────────────────────
-                       time on social + time on geometric
-```
+One thing standing out asks for a repeat at the next visit. Two together, or the same one twice running, ask for a developmental check. It never names a condition and gives no probability. "Not enough was seen" is a result of its own and never means fine.
 
-Gaze maps to a side at `x < 0.42` / `x > 0.58`, with a dead zone straddling the panel edges so an ambiguous gaze counts for neither.
+### The advanced view
 
-**Matching is what makes this mean anything.** Both halves must match on mean luminance, motion energy, colour saturation, spatial frequency and element count. If the geometric half is brighter or busier, every child looks at it and the measurement is of salience, not social preference. See [`docs/04-module2-stimulus-design.md`](docs/04-module2-stimulus-design.md).
-
-### Landscape
-
-The session runs in landscape. In portrait each half of a 6.1″ screen subtends **4.9°** at 40 cm, and a face inside it about 3.4° — below the ~5–8° infant face processing needs. Landscape roughly doubles it to **10.8°**, close to what an iPad at 60 cm achieves. The phone must be **propped, not held**: the AOI thresholds assume a fixed frame, and a hand-held phone makes the operator's movement indistinguishable from the child's.
-
-### Validity gating
-
-Every trial opens a window and counts usable frames. Below 50% usable, the trial is discarded. Below the session threshold, the result is reported as **inconclusive** — explicitly *not* a low score. An inconclusive session says the camera could not see; it says nothing about the child.
+Switch it on while setting up, or hold the eye in the corner during the game: face mesh, both pupils enlarged and marked, traces of eye and head movement, a ring where the child is looking, and all the numbers. Children look at it, so such a session is saved as a tracking check and not judged.
 
 ### Privacy
 
-**No image of a child is ever stored.** Frames are processed and discarded. Only derived numbers persist — nothing reaches the disk or the network that could reconstruct a face.
+**No picture of a child is ever stored.** Each is measured and thrown away. Only numbers are kept.
 
 ---
 
@@ -249,16 +235,12 @@ Everything runs locally. No inference leaves the phone.
 
 | Model | Size | Purpose |
 |---|---|---|
-| **MediaPipe Face Landmarker** | `face_landmarker.task` | 478 landmarks including iris, blendshapes, facial transformation matrix — drives gaze, head pose, blink |
+| **MediaPipe Face Landmarker** | `face_landmarker.task` | 478 landmarks including iris, blendshapes, head pose — drives gaze and face analysis |
 | **MediaPipe Selfie Multiclass** | 16 MB `.tflite` | Skin segmentation for module 3 |
 
 ### Face and gaze
 
-Face Landmarker in `LIVE_STREAM` mode with a GPU delegate (gated on GLES 3.1, built lazily on the analysis thread because the delegate must be created and used on the same thread). Four correctness fixes are documented in `FaceGazeAnalyzer`: monotonic timestamps from `imageProxy.imageInfo.timestamp`, explicit rotation and mirroring via a single `Matrix`, one mirroring point only, and `setOutputFacialTransformationMatrixes(true)` for real head pose rather than a landmark proxy.
-
-**Distance** comes from age-conditioned anthropometry — interpupillary distance runs from 40.5 mm at birth to ~63 mm in adults, and using the adult figure for a six-month-old overestimates distance by 55%. Iris diameter provides an independent cross-check; divergence between the two is a quality flag.
-
-**Head-yaw confound:** apparent gaze ≈ `g − 0.83ψ`. Outside roughly ±15° of yaw, head rotation injects more error than the gaze signal carries, so those frames are gated out.
+Face Landmarker runs on a small copy of each picture, on the graphics chip where it can. The edge of the iris is then found in the full 1280×960 picture. The gaze engine itself is plain Kotlin in the multiplatform module [`android/shared`](android/shared), with no learned weights of its own. See [`docs/03`](docs/03-module2-attention-gaze.md).
 
 ### Skin segmentation
 
@@ -345,12 +327,16 @@ SMS uses `ACTION_SENDTO`, which opens the messaging app pre-filled and stops. Th
 
 ### Attention and gaze
 
-- **Jones & Klin (2013)**, *Nature* — decline in eye fixation between 2 and 6 months. Explicitly **not** reproduced here: it measures the eye region specifically, on a calibrated corneal-reflection tracker. The eye region subtends 2–4° on a phone while uncalibrated RGB gaze error is 2–6°. Building the infant phase on the one metric this hardware cannot measure would produce confident numbers with nothing underneath.
-- **Pierce et al.** — GeoPref paradigm. Preference for dynamic geometric patterns over social video; highly specific, with sensitivity substantially improved when the Complex Social condition is included.
-- **Duke SenseToKnow** — *Early detection of autism using digital behavioral phenotyping*, [Nature Medicine (2023)](https://www.nature.com/articles/s41591-023-02574-3). 475 toddlers aged 17–36 months. AUC 0.90, sensitivity 87.8%, specificity 80.8%, NPV 97.8%, PPV 40.6% against 14.6% for M-CHAT-R/F. 23 digital phenotypes (19 computer-vision, 4 touch) from real filmed movies on a tablet at 60 cm. Its bubble-popping motor task, blink rate, head movement and response-to-name are all mirrored here.
-- **2026 eye-tracking screening meta-analysis** — the ≤18 / 19–36 month subgroup split used for the age phases
-- **2025 systematic review of automated infant eye tracking** (793 articles) — found the literature too heterogeneous in paradigm, dependent variable and age for meta-analysis; the reason the infant window here is observation rather than scoring
-- **Gazefinder** — gaze-following joint-attention probe design
+Checked against PubMed. How each is used is in [`docs/03`](docs/03-module2-attention-gaze.md).
+
+- **Children or patterns**: Pierce et al. [2011](https://doi.org/10.1001/archgenpsychiatry.2010.113), [2016](https://doi.org/10.1016/j.biopsych.2015.03.032); Moore et al. [2018](https://doi.org/10.1186/s13229-018-0202-z)
+- **START, in Delhi homes with health workers**: Dubey et al. [2024](https://doi.org/10.1177/13623613231182801)
+- **SenseToKnow**: Perochon et al. [2023](https://doi.org/10.1038/s41591-023-02574-3); at home on parents' own phones [2024](https://doi.org/10.1056/AIcs2400510); gaze, Chang et al. [2021](https://doi.org/10.1001/jamapediatrics.2021.0530); name, [2021](https://doi.org/10.1111/jcpp.13381); bubbles, [2023](https://doi.org/10.1038/s41746-023-00762-6)
+- **The face**: Krishnappa Babu et al. [2022](https://doi.org/10.1111/jcpp.13681), [2023](https://doi.org/10.1038/s41598-023-34293-7); Carpenter et al. [2021](https://doi.org/10.1002/aur.2391)
+- **Following a look**: Hudry et al. [2025](https://doi.org/10.1186/s13229-025-00670-4)
+- **Calibrating a phone camera**: Valliappan et al. [2020](https://doi.org/10.1038/s41467-020-18360-5); infants, Schlegelmilch & Wertz [2019](https://doi.org/10.1111/infa.12294), Hagihara et al. [2026](https://doi.org/10.3758/s13428-026-03040-x)
+- **Jones & Klin** ([2013](https://doi.org/10.1038/nature12715)): decline in looking at eyes between 2 and 6 months. **Not** reproduced: a phone cannot tell eyes from mouth
+- **Automated infant eye tracking, a review**: Nyström et al. [2025](https://doi.org/10.1111/infa.70031)
 - *Comprehensive Developmental Guide for Early Autism Identification in the Indian Population* — the early-marker question bank
 
 ### Skin colorimetry and vitamin D
@@ -424,7 +410,7 @@ android/app/src/main/java/com/teamposhan/biomed/
 │   └── sync/           WorkManager sync
 ├── domain/
 │   ├── age/            Chronological and corrected age
-│   ├── attention/      Protocol, recorder, gaze, head pose, pursuit target
+│   ├── attention/      Camera pipeline and stored record of the watching game
 │   ├── growth/         WHO LMS tables, z-scores, MUAC trigger
 │   ├── immunization/   NIS + IAP schedule
 │   ├── markers/        Early-marker question bank
@@ -441,6 +427,7 @@ android/app/src/main/java/com/teamposhan/biomed/
     ├── screens/        All screens
     └── theme/          Material 3 Expressive
 
+android/shared/  Kotlin Multiplatform: the gaze engine, with no Android in it
 docs/           Architecture, module design, grey-card method, vitamin D model
 design/         Artwork prompt files for every illustrated question set
 appwrite/       Backend schema provisioning

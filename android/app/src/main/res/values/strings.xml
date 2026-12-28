@@ -195,26 +195,7 @@
 
     <!-- Module 2 -->
     <string name="attention_module">Attention &amp; Vision</string>
-    <string name="attention_module_desc">Camera-based attention, gaze and visual engagement check</string>
-    <string name="attention_intro_title">Attention &amp; Gaze Check</string>
-    <string name="attention_intro_body">We will show your child short, friendly videos and observe where they look and how they respond. Keep the phone steady, about an arm\'s length away, in a calm and well-lit place.</string>
-    <string name="attention_start">Start attention check</string>
-    <string name="attention_stop">Stop</string>
     <string name="attention_camera_permission">Camera permission is needed for this module.</string>
-    <string name="attention_grant_camera">Grant camera access</string>
-    <string name="attention_task_looking">Look at the screen</string>
-    <string name="attention_task_name">Responding to name</string>
-    <string name="attention_task_shift">Shifting attention</string>
-    <string name="attention_result">Attention result</string>
-    <string name="attention_inconclusive">Not enough data — please try again</string>
-    <string name="attention_confidence">Data confidence</string>
-    <string name="attention_engagement">Visual engagement</string>
-    <string name="attention_social">Social attention</string>
-    <string name="attention_onscreen">Time looking at screen</string>
-    <string name="attention_blink">Blink rate</string>
-    <string name="attention_frames_valid">Valid frames</string>
-    <string name="attention_movement_task">General movement observation</string>
-    <string name="attention_movement_task_desc">For infants under 5 months we observe spontaneous movements instead of gaze. Lay the baby on their back, awake, and record for 2–3 minutes.</string>
 
     <!-- Vitamin D / Module 3 -->
     <string name="vitamin_d_module">Vitamin D Risk</string>
@@ -265,7 +246,6 @@
     <string name="home_cloud_auto">Auto-syncs when you are online</string>
     <string name="home_cloud_syncing">Syncing…</string>
     <string name="home_step_subtitle">5 categories, about 10 minutes</string>
-    <string name="home_attention_subtitle">Camera-based attention &amp; gaze check</string>
     <string name="home_vitd_subtitle">Non-invasive deficiency risk</string>
     <string name="home_immunization_subtitle">NIS + IAP schedule</string>
     <string name="home_report_subtitle">Full screening summary</string>
@@ -292,21 +272,6 @@
     <string name="report_title">Report</string>
     <string name="vitamin_d_intro">A short set of questions about sun exposure and diet. This estimates risk only — it is not a blood test.</string>
     <string name="vitamin_d_infant_note">Infants under 12 months are at higher risk, especially if exclusively breastfed without a supplement.</string>
-    <string name="attention_measure_engagement">Visual engagement</string>
-    <string name="attention_measure_engagement_desc">How long your child keeps looking at the screen</string>
-    <string name="attention_measure_social">Social attention</string>
-    <string name="attention_measure_social_desc">Preference for faces over objects</string>
-    <string name="attention_measure_sustained">Sustained attention</string>
-    <string name="attention_measure_sustained_desc">Average length of a steady look</string>
-    <string name="attention_measure_blink">Blink rate</string>
-    <string name="attention_measure_blink_desc">Alertness and fatigue signal</string>
-    <string name="attention_gaze_detail">Gaze detail</string>
-    <string name="attention_fixations">Fixations</string>
-    <string name="attention_avg_fixation">Avg fix.</string>
-    <string name="attention_centre_focus">Centre focus</string>
-    <string name="attention_scan_spread">Scan spread</string>
-    <string name="attention_how_to_read">How to read this</string>
-    <string name="attention_how_to_read_body">Higher engagement and longer steady looks are typical for this age. Very short looks, frequent scanning away from the screen or a very low number of valid frames can indicate the child was tired, distracted — or that the room was too dark. Repeat in a calm, well-lit place before drawing conclusions.</string>
     <string name="progress_of">%1$d of %2$d completed</string>
     <string name="questions_label">Questions</string>
     <string name="time_label">Time</string>
@@ -343,7 +308,6 @@
     <string name="prompt_call_name">Say your child\u2019s name in a clear, friendly voice now.</string>
     <string name="prompt_stay_quiet">Stay quiet — let your child look around.</string>
     <string name="prompt_steady">Stay quiet and keep the phone steady.</string>
-    <string name="attention_restart">Restart from the beginning</string>
     <string name="response_yes">Yes</string>
     <string name="response_maybe">Maybe, sometimes</string>
     <string name="response_no">No, not yet</string>
@@ -428,7 +392,7 @@
     <string name="gaze_stands_out">Stands out</string>
     <string name="gaze_open_settings">Open settings</string>
     <string name="gaze_advanced">Advanced view</string>
-    <string name="gaze_advanced_body">Shows the face mesh, pupils and numbers. Children look at it, so a session with it open is not judged.</string>
+    <string name="gaze_advanced_body">Face mesh, pupils and numbers. Children look at it, so such a session is not judged.</string>
     <string name="gaze_bright">Too bright. Move out of the direct light</string>
     <string name="gaze_uneven">Light from one side. Turn so that it falls on the whole face</string>
     <string name="gaze_touch_title">Finger games</string>

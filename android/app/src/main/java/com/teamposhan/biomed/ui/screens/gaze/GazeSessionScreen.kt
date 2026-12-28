@@ -2,6 +2,7 @@
 
 package com.teamposhan.biomed.ui.screens.gaze
 
+import android.view.Surface
 import android.Manifest
 import android.app.Activity
 import android.app.ActivityManager
@@ -539,20 +540,37 @@ internal fun Handover(onStart: () -> Unit, onSkip: () -> Unit) {
     }
 }
 
-/** The screen's true size, and where its camera is: the cut-out marks the spot on most phones. */
-private fun screenGeometry(view: View, size: IntSize): ScreenGeometry {
+/**
+ * The screen's true size, and where its camera is. The cut-out marks the spot on most phones,
+ * wherever it is; on the rest the camera is in the middle of what is the top edge when upright.
+ */
+internal fun screenGeometry(view: View, size: IntSize): ScreenGeometry {
     val m = view.resources.displayMetrics
     // A few phones report a made-up physical density; the nominal one is then closer.
     fun perInch(reported: Float) = if (abs(reported / m.densityDpi - 1) > 0.35f) m.densityDpi.toFloat() else reported
     val x = perInch(m.xdpi) / 25.4
     val y = perInch(m.ydpi) / 25.4
-    val hole = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) view.rootWindowInsets?.displayCutout?.boundingRects?.firstOrNull() else null
-    return ScreenGeometry(
-        widthMm = size.width / x,
-        heightMm = size.height / y,
-        cameraX = if (hole != null) hole.exactCenterX() / x else 0.0,
-        cameraY = if (hole != null) hole.exactCenterY() / y else size.height / y / 2,
-    )
+    val display = view.display
+    val cutout = when {
+        // The display's own, because a window that keeps clear of the cut-out is told of none.
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> display?.cutout
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> view.rootWindowInsets?.displayCutout
+        else -> null
+    }
+    val hole = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) cutout?.boundingRects?.firstOrNull() else null
+    val w = size.width / x
+    val h = size.height / y
+    val (cameraX, cameraY) = if (hole != null) {
+        val corner = IntArray(2).also(view::getLocationOnScreen)
+        (hole.exactCenterX() - corner[0]) / x to (hole.exactCenterY() - corner[1]) / y
+    } else when (display?.rotation) {
+        // A tablet that is made to be used lying down has its camera along the top.
+        Surface.ROTATION_0 -> w / 2 to 0.0
+        Surface.ROTATION_180 -> w / 2 to h
+        Surface.ROTATION_270 -> w to h / 2
+        else -> 0.0 to h / 2
+    }
+    return ScreenGeometry(w, h, cameraX, cameraY)
 }
 
 /** Hides the system bars, keeps the screen lit and bright, and puts everything back after. */
