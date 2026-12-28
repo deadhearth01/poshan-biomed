@@ -159,7 +159,7 @@ fun GrowthChartDetailScreen(
                 SectionLabel(tr("What this means"))
                 val finding = when (metric) {
                     GrowthStandards.Metric.WEIGHT_FOR_AGE -> GrowthInterpretation.weightForAge(z)
-                    GrowthStandards.Metric.LENGTH_FOR_AGE -> GrowthInterpretation.lengthForAge(z, ageMonths)
+                    GrowthStandards.Metric.LENGTH_FOR_AGE -> GrowthInterpretation.lengthForAge(z)
                     GrowthStandards.Metric.BMI_FOR_AGE -> GrowthInterpretation.bmiForAge(z)
                     GrowthStandards.Metric.MUAC_FOR_AGE -> GrowthInterpretation.muacFinding(muacMm, ageMonths)
                 }

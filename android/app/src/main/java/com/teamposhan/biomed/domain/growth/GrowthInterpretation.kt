@@ -37,114 +37,48 @@ object GrowthInterpretation {
         }
     }
 
-    fun muacLabel(band: MuacBand): String = when (band) {
-        MuacBand.SAM -> "Severe acute malnutrition (SAM)"
-        MuacBand.MAM -> "Moderate acute malnutrition (MAM)"
-        MuacBand.NORMAL -> "Normal"
-        MuacBand.NOT_APPLICABLE -> "Not applicable for this age"
-    }
-
     fun weightForAge(z: Float): GrowthFinding = when {
-        z < -3f -> GrowthFinding(
-            "Severely underweight",
-            "Weight-for-age is below -3 SD. This is severe malnutrition and needs urgent assessment.",
-            DomainStatus.DELAYED,
-        )
-        z < -2f -> GrowthFinding(
-            "Underweight",
-            "Weight-for-age is below -2 SD — moderate undernutrition. Review feeding and follow up in 2–4 weeks.",
-            DomainStatus.CONCERN,
-        )
-        z > 2f -> GrowthFinding(
-            "High weight-for-age",
-            "Above +2 SD. Weight for height shows whether this is overweight or simply a big child.",
-            DomainStatus.CONCERN,
-        )
-        else -> GrowthFinding("Weight normal", "Weight-for-age is within the normal range (-2 to +2 SD).", DomainStatus.ON_TRACK)
+        z < -3f -> GrowthFinding("Severely underweight", "Weight for age is below -3 SD. This is severe and needs care without delay.", DomainStatus.DELAYED)
+        z < -2f -> GrowthFinding("Underweight", "Weight for age is below -2 SD. Look at feeding and weigh again in 2 to 4 weeks.", DomainStatus.CONCERN)
+        z > 2f -> GrowthFinding("High weight for age", "Above +2 SD. Weight for height shows whether this is overweight or simply a big child.", DomainStatus.CONCERN)
+        else -> GrowthFinding("Weight normal", "Weight for age is within the normal range.", DomainStatus.ON_TRACK)
     }
 
-    fun lengthForAge(z: Float, ageMonths: Float): GrowthFinding {
-        val what = if (ageMonths < 24f) "Length" else "Height"
-        return when {
-            z < -3f -> GrowthFinding(
-                "Severe stunting",
-                "$what-for-age is below -3 SD. Severe long-term growth restriction — refer for urgent nutritional and medical care.",
-                DomainStatus.DELAYED,
-            )
-            z < -2f -> GrowthFinding(
-                "Stunting",
-                "$what-for-age is below -2 SD, which defines stunting (chronic undernutrition or repeated illness). Refer for nutrition assessment.",
-                DomainStatus.CONCERN,
-            )
-            z < -1f -> GrowthFinding(
-                "Mildly low $what",
-                "Between -1 and -2 SD. Not stunted, but worth monitoring at the next visit.",
-                DomainStatus.CONCERN,
-            )
-            z > 2f -> GrowthFinding(
-                "Tall for age",
-                "Above +2 SD — uncommon (about 2.3% of children). Usually normal, occasionally worth a clinical look.",
-                DomainStatus.ON_TRACK,
-            )
-            else -> GrowthFinding("$what normal", "$what-for-age is within the normal range.", DomainStatus.ON_TRACK)
-        }
+    fun lengthForAge(z: Float): GrowthFinding = when {
+        z < -3f -> GrowthFinding("Severe stunting", "Height for age is below -3 SD, from poor growth over a long time. Needs nutrition and medical care without delay.", DomainStatus.DELAYED)
+        z < -2f -> GrowthFinding("Stunting", "Height for age is below -2 SD: growth held back over a long time by too little food or repeated illness. Refer for a nutrition check.", DomainStatus.CONCERN)
+        z < -1f -> GrowthFinding("A little short for age", "Between -1 and -2 SD. Not stunted. Look again at the next visit.", DomainStatus.CONCERN)
+        z > 2f -> GrowthFinding("Tall for age", "Above +2 SD, as about 2 in 100 children are. Usually normal.", DomainStatus.ON_TRACK)
+        else -> GrowthFinding("Height normal", "Height for age is within the normal range.", DomainStatus.ON_TRACK)
     }
 
     fun bmiForAge(z: Float): GrowthFinding = when {
-        z > 3f -> GrowthFinding(
-            "Obesity",
-            "Weight for height is above +3 SD. Advise nutrition counselling and active play.",
-            DomainStatus.CONCERN,
-        )
-        z > 2f -> GrowthFinding(
-            "Overweight",
-            "Weight for height is above +2 SD. Look at sweet drinks, snacks and play, and measure again in a month.",
-            DomainStatus.CONCERN,
-        )
-        z > 1f -> GrowthFinding(
-            "Slightly heavy for height",
-            "Between +1 and +2 SD. Not overweight. Keep feeding as usual and measure again at the next visit.",
-            DomainStatus.ON_TRACK,
-        )
-        z < -3f -> GrowthFinding(
-            "Severe wasting",
-            "BMI-for-age is below -3 SD — severe acute malnutrition. Urgent referral.",
-            DomainStatus.DELAYED,
-        )
-        z < -2f -> GrowthFinding(
-            "Wasting",
-            "BMI-for-age is below -2 SD — moderate acute malnutrition. Refer for nutrition assessment.",
-            DomainStatus.CONCERN,
-        )
-        else -> GrowthFinding("BMI normal", "BMI-for-age is within the normal range.", DomainStatus.ON_TRACK)
+        z > 3f -> GrowthFinding("Obesity", "Weight for height is above +3 SD. Advise nutrition counselling and active play.", DomainStatus.CONCERN)
+        z > 2f -> GrowthFinding("Overweight", "Weight for height is above +2 SD. Look at sweet drinks, snacks and play, and measure again in a month.", DomainStatus.CONCERN)
+        z > 1f -> GrowthFinding("Slightly heavy for height", "Between +1 and +2 SD. Not overweight. Keep feeding as usual and measure again at the next visit.", DomainStatus.ON_TRACK)
+        z < -3f -> GrowthFinding("Severe wasting", "Weight for height is below -3 SD: dangerously thin. Take the child to a doctor today.", DomainStatus.DELAYED)
+        z < -2f -> GrowthFinding("Wasting", "Weight for height is below -2 SD: too thin for the height. Refer for a nutrition check.", DomainStatus.CONCERN)
+        else -> GrowthFinding("Weight for height normal", "Weight for height is within the normal range.", DomainStatus.ON_TRACK)
     }
 
-    fun muacFinding(muacMm: Float?, ageMonths: Float): GrowthFinding {
-        return when (muacBand(muacMm, ageMonths)) {
-            MuacBand.SAM -> GrowthFinding(
-                "SAM by MUAC",
-                "MUAC is under 115 mm. This is severe acute malnutrition — refer to the nearest Nutrition Rehabilitation Centre today.",
-                DomainStatus.DELAYED,
-            )
-            MuacBand.MAM -> GrowthFinding(
-                "MAM by MUAC",
-                "MUAC is between 115 and 125 mm — moderate acute malnutrition. Enrol for supplementary nutrition and reassess in 2 weeks.",
-                DomainStatus.CONCERN,
-            )
-            MuacBand.NORMAL -> GrowthFinding("MUAC normal", "MUAC is 125 mm or more.", DomainStatus.ON_TRACK)
-            MuacBand.NOT_APPLICABLE -> GrowthFinding(
-                "MUAC not applicable",
-                "MUAC screening applies to children between 6 and 59 months.",
-                DomainStatus.NOT_ASSESSED,
-            )
-        }
+    fun muacFinding(muacMm: Float?, ageMonths: Float): GrowthFinding = when (muacBand(muacMm, ageMonths)) {
+        MuacBand.SAM -> GrowthFinding(
+            "Severe acute malnutrition, by the arm",
+            "The arm is under 115 mm. Take the child to the nearest Nutrition Rehabilitation Centre today.", DomainStatus.DELAYED,
+        )
+        MuacBand.MAM -> GrowthFinding(
+            "Moderate acute malnutrition, by the arm",
+            "The arm is between 115 and 125 mm. Enrol for supplementary food and measure again in 2 weeks.", DomainStatus.CONCERN,
+        )
+        MuacBand.NORMAL -> GrowthFinding("Arm normal", "The arm is 125 mm or more.", DomainStatus.ON_TRACK)
+        MuacBand.NOT_APPLICABLE -> GrowthFinding("Arm not used at this age", "The arm tape is for children from 6 months to 5 years.", DomainStatus.NOT_ASSESSED)
     }
 
     /** All findings for a completed measurement, worst first. */
     fun findings(z: GrowthZ?, muacMm: Float?, ageMonths: Float): List<GrowthFinding> {
         val list = mutableListOf<GrowthFinding>()
         z?.weightForAge?.let { list += weightForAge(it) }
-        z?.heightForAge?.let { list += lengthForAge(it, ageMonths) }
+        z?.heightForAge?.let { list += lengthForAge(it) }
         z?.bmiForAge?.let { list += bmiForAge(it) }
         if (muacMm != null) list += muacFinding(muacMm, ageMonths)
         // NOT_ASSESSED is the last enum entry, so sorting on ordinal alone put "not

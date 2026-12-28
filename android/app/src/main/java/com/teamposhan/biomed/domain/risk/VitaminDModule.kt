@@ -373,8 +373,7 @@ enum class VitaminDCounselling(
     LITTLE_SUN(
         "vd_sun",
         "Does the child spend most of the day indoors?",
-        "A short spell outside near midday helps. See the sun window on this screen for " +
-            "today's timing.",
+        "A short spell outside near midday helps, on days without haze.",
     ),
     COVERED(
         "vd_cover",
