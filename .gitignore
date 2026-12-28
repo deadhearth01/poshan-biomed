@@ -35,13 +35,10 @@ apks/
 # ---------------------------------------------------------------------------
 # Working directories
 # ---------------------------------------------------------------------------
-# Extracted artwork batches. The delivered images that the app actually uses are
-# committed under android/app/src/main/res/; these are the unprocessed originals
-# and the zips they came from.
-_img_new/
-_img_onetime/
+# The original artwork batches and their extracted copies ARE tracked, via LFS —
+# they are the unprocessed masters behind everything under res/, and the app's
+# assets were downscaled from them. Only genuinely scratch extractions are ignored.
 _img_tmp/
-reve_images_*.zip
 
 # ---------------------------------------------------------------------------
 # Crash and profiling dumps
