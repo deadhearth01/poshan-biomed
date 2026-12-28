@@ -88,7 +88,8 @@ import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.growth.MeasurementInput
 import com.teamposhan.biomed.domain.progress.ModuleProgress
-import com.teamposhan.biomed.domain.report.shortDate
+import com.teamposhan.biomed.text.shortDate
+import com.teamposhan.biomed.text.today
 import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.ChildAvatarImage
@@ -522,7 +523,7 @@ fun ChildFormScreen(
     // Unset until chosen. A pre-filled date is easy to miss, and a wrong birth date silently
     // changes the questions, the growth scores and the vaccine schedule.
     var chosenDob by rememberSaveable { mutableStateOf(existing?.dateOfBirthEpochDay) }
-    val dob = chosenDob?.let(LocalDate::ofEpochDay) ?: LocalDate.now()
+    val dob = chosenDob ?: today()
     // Unset for the same reason: the growth curves differ, and "boy" was filled in for everyone.
     var chosenSex by rememberSaveable { mutableStateOf(existing?.sex) }
     val sex = chosenSex ?: Sex.OTHER
@@ -718,7 +719,7 @@ fun ChildFormScreen(
                         name = "", dateOfBirthEpochDay = 0, sex = sex, createdByRole = createdBy,
                     )).copy(
                         name = name.trim(),
-                        dateOfBirthEpochDay = dob.toEpochDay(),
+                        dateOfBirthEpochDay = dob,
                         sex = sex,
                         bornPremature = premature,
                         gestationalAgeWeeks = gaWeeks.toIntOrNull(),

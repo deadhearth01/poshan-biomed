@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.ui
 
+import com.teamposhan.biomed.text.epochDayOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -739,9 +740,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         val child = repo.child(session.childId) ?: return session.ageMonthsAtAssessment
         // The child's age on the day of the visit, not today: a session resumed or edited
         // later was still answered for the age they were then.
-        val visitDay = java.time.Instant.ofEpochMilli(session.startedAt)
-            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-        return AgeCalculator.chronologicalMonths(child, visitDay)
+        return AgeCalculator.chronologicalMonths(child, epochDayOf(session.startedAt))
     }
 
     private companion object {

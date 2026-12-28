@@ -30,7 +30,7 @@ class WordsTest {
     private fun inTheCode(): Set<String> {
         val literal = "\"((?:[^\"\\\\]|\\\\.)*)\""
         val call = Regex("\\btr\\(\\s*$literal((?:\\s*\\+\\s*$literal)*)")
-        return File("src/main/java").walk().filter { it.extension == "kt" }.flatMap { file ->
+        return sequenceOf("src/main/java", "../shared/src/commonMain/kotlin").flatMap { File(it).walk() }.filter { it.extension == "kt" }.flatMap { file ->
             call.findAll(file.readText()).map { m ->
                 (m.groupValues[1] + Regex(literal).findAll(m.groupValues[2]).joinToString("") { it.groupValues[1] })
                     .replace("\\n", "\n").replace("\\\"", "\"").replace("\\u0964", "\u0964")

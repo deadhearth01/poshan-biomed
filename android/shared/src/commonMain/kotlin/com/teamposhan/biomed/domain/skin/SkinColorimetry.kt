@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.domain.skin
 
+import com.teamposhan.biomed.text.degrees
 import com.teamposhan.biomed.text.tr
 import kotlin.math.abs
 import kotlin.math.atan
@@ -173,7 +174,7 @@ object SkinColorimetry {
         if (lab.l < 15.0) reasons += tr("too dark")
         if (lab.l > 92.0) reasons += "overexposed"
 
-        val ita = Math.toDegrees(atan((lab.l - 50.0) / lab.b))
+        val ita = degrees(atan((lab.l - 50.0) / lab.b))
         return SkinReading(
             itaDegrees = ita,
             lab = lab,

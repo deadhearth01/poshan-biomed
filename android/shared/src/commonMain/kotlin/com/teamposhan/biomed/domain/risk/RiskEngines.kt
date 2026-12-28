@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.domain.risk
 
+import com.teamposhan.biomed.text.fixed
 import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.data.model.AttentionResult
 import com.teamposhan.biomed.data.model.CategoryResult
@@ -108,7 +109,7 @@ object CompositeRiskEngine {
             DomainStatus.CONCERN -> devRisk = maxOf(devRisk, 0.4f)
             else -> {}
         }
-        if (dq.dq > 0f) reasons += "DQ ${dq.dq.toInt()}% (dev age ${"%.1f".format(dq.developmentalAgeMonths)} mo)"
+        if (dq.dq > 0f) reasons += "DQ ${dq.dq.toInt()}% (dev age ${dq.developmentalAgeMonths.fixed(1)} mo)"
 
         if (delayed.isNotEmpty()) {
             delayed.forEach { c ->
@@ -129,7 +130,7 @@ object CompositeRiskEngine {
                 else -> 0f
             }
             if (z <= -2f) {
-                reasons += "Growth below -2 SD (z ${"%.1f".format(z)})"
+                reasons += "Growth below -2 SD (z ${z.fixed(1)})"
                 referrals += "Nutrition / growth assessment at PHC"
             }
         }
@@ -139,7 +140,7 @@ object CompositeRiskEngine {
         val heaviest = listOfNotNull(growthZ?.weightForAge, growthZ?.bmiForAge).maxOrNull()
         if (heaviest != null && heaviest > 3f) {
             growthRisk = maxOf(growthRisk, 0.5f)
-            reasons += "Weight above +3 SD (z ${"%.1f".format(heaviest)})"
+            reasons += "Weight above +3 SD (z ${heaviest.fixed(1)})"
         }
         // MUAC is an independent criterion for acute malnutrition: a child can be below
         // 115 mm with acceptable z-scores, so it must be able to raise the result alone.

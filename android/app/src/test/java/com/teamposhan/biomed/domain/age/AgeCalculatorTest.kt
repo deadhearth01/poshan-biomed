@@ -8,9 +8,9 @@ import org.junit.Test
 import java.time.LocalDate
 
 class AgeCalculatorTest {
-    private val today = LocalDate.of(2026, 6, 1)
+    private val today = LocalDate.of(2026, 6, 1).toEpochDay()
     private fun child(days: Long, weeks: Int?) = ChildProfile(
-        "c", "c", today.minusDays(days).toEpochDay(), Sex.FEMALE,
+        "c", "c", today - days, Sex.FEMALE,
         bornPremature = weeks != null, gestationalAgeWeeks = weeks,
     )
 

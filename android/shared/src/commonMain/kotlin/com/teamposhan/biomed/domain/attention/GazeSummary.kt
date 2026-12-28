@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.domain.attention
 
+import com.teamposhan.biomed.text.fixed
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.data.model.AttentionResult
 import com.teamposhan.biomed.gaze.Reading
@@ -62,30 +63,30 @@ object GazeSummary {
             if (a.namesCalled > 0) tr("Turned when called") to "${a.namesAnswered} of ${a.namesCalled}" else null,
             a.responseToNameLatencyMs?.let { tr("Time to turn, from the sign to call") to seconds(it) },
             a.shiftDelayMs?.let { tr("Time to look at something new") to seconds(it) },
-            a.glideMatch?.let { tr("Following a moving target (1 is exactly)") to "%.2f".format(it) },
+            a.glideMatch?.let { tr("Following a moving target (1 is exactly)") to it.fixed(2) },
         ),
         tr("Face, with people shown and with things shown") to listOfNotNull(
             pair(tr("Facing the screen"), a.facingPeople, a.facingThings, ::percent),
-            pair(tr("Blinks a minute"), a.blinksPeople, a.blinksThings) { "%.0f".format(it) },
-            pair(tr("Head movement (eye gaps a second)"), a.headMovePeople, a.headMoveThings) { "%.2f".format(it) },
+            pair(tr("Blinks a minute"), a.blinksPeople, a.blinksThings) { it.fixed(0) },
+            pair(tr("Head movement (eye gaps a second)"), a.headMovePeople, a.headMoveThings) { it.fixed(2) },
             a.smilingPeople?.let { tr("Smiling at people") to percent(it) },
             a.interestedPeople?.let { tr("Raised brows or open mouth at people") to percent(it) },
         ),
         tr("Finger games") to listOfNotNull(
             if (a.touchTargetsShown > 0) tr("Bubbles popped") to tr("{0} in {1} touches", a.touchTargetsPopped, a.touchTargetsShown) else null,
-            a.bubbleMissMm?.let { tr("Distance from the bubble's middle") to "%.0f mm".format(it) },
-            a.butterflyMissMm?.let { tr("Distance from the butterfly") to "%.0f mm".format(it) },
+            a.bubbleMissMm?.let { tr("Distance from the bubble's middle") to it.fixed(0) + " mm" },
+            a.butterflyMissMm?.let { tr("Distance from the butterfly") to it.fixed(0) + " mm" },
             a.butterflyTouching?.let { tr("Finger on the screen while following") to percent(it) },
         ),
         tr("How well it could be seen") to listOfNotNull(
             tr("Clear views of both eyes") to percent(a.validFrameRatio),
             tr("Eye position") to when (a.calibration) {
-                "FULL" -> tr("right to within {0}°", "%.1f".format(a.errorDegrees ?: 0f))
+                "FULL" -> tr("right to within {0}°", (a.errorDegrees ?: 0f).fixed(1))
                 "SIDES" -> tr("left from right only")
                 else -> tr("could not be set for this child")
             },
-            tr("Pictures a second") to "%.0f".format(a.framesPerSecond),
-            a.distanceCm?.let { tr("Distance") to "%.0f cm".format(it) },
+            tr("Pictures a second") to a.framesPerSecond.fixed(0),
+            a.distanceCm?.let { tr("Distance") to it.fixed(0) + " cm" },
             tr("Length") to "${a.durationMs / 1000} s",
         ),
     ).filter { it.second.isNotEmpty() }
@@ -94,5 +95,5 @@ object GazeSummary {
         if (people == null && things == null) null else name to "${people?.let(show) ?: "-"} / ${things?.let(show) ?: "-"}"
 
     fun percent(x: Float) = "${(x * 100 + 0.5f).toInt()}%"
-    private fun seconds(ms: Float) = "%.1f s".format(ms / 1000)
+    private fun seconds(ms: Float) = (ms / 1000).fixed(1) + " s"
 }

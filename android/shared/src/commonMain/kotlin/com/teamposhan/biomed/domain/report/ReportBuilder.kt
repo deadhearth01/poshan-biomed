@@ -1,5 +1,9 @@
 package com.teamposhan.biomed.domain.report
 
+import com.teamposhan.biomed.text.shortDate
+import com.teamposhan.biomed.text.epochDayOf
+import com.teamposhan.biomed.text.signed
+import com.teamposhan.biomed.text.fixed
 import com.teamposhan.biomed.data.model.AssessmentCategory
 import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.ChildProfile
@@ -29,9 +33,6 @@ import com.teamposhan.biomed.domain.risk.RicketsScreenResult
 import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.domain.skin.SunExposureFactor
 import com.teamposhan.biomed.text.tr
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * What the report says.
@@ -77,7 +78,7 @@ object ReportBuilder {
 
     private fun about(child: ChildProfile, session: AssessmentSession?): List<Row> = buildList {
         add(Row(tr("Child"), child.name))
-        add(Row(tr("Date of birth"), shortDate(LocalDate.ofEpochDay(child.dateOfBirthEpochDay))))
+        add(Row(tr("Date of birth"), shortDate(child.dateOfBirthEpochDay)))
         add(Row(tr("Sex"), when (child.sex) { Sex.FEMALE -> tr("Girl"); Sex.MALE -> tr("Boy"); Sex.OTHER -> tr("Other") }))
         add(Row(tr("Age today"), AgeCalculator.format(AgeCalculator.chronologicalMonths(child))))
         if (child.bornPremature) {
@@ -85,7 +86,7 @@ object ReportBuilder {
             AgeCalculator.correctedMonths(child)?.let { add(Row(tr("Age corrected for early birth"), AgeCalculator.format(it))) }
         }
         if (session != null) {
-            add(Row(tr("Date of this visit"), shortDate(Instant.ofEpochMilli(session.completedAt ?: session.startedAt).atZone(ZoneId.systemDefault()).toLocalDate())))
+            add(Row(tr("Date of this visit"), shortDate(epochDayOf(session.completedAt ?: session.startedAt))))
             add(Row(tr("Age at this visit"), AgeCalculator.format(session.ageMonthsAtAssessment)))
             add(Row(tr("Recorded by"), roleName(session.assessorRole)))
         }
@@ -166,12 +167,12 @@ object ReportBuilder {
         val z = session.growthZ
         val age = session.ageMonthsAtAssessment
         fun measure(name: String, value: String?, score: Float?) = add(
-            Row(name, if (value == null) tr("not measured") else if (score == null) value else "$value  (${"%+.1f".format(score)} SD, ${GrowthStandards.interpret(score) ?: "-"})", worry = score != null && score < -2f),
+            Row(name, if (value == null) tr("not measured") else if (score == null) value else "$value  (${score.signed(1)} SD, ${GrowthStandards.interpret(score) ?: "-"})", worry = score != null && score < -2f),
         )
-        measure(tr("Weight"), g?.weightKg?.let { "%.1f kg".format(it) }, z?.weightForAge)
-        measure(GrowthStandards.measurementLabel(age), g?.heightCm?.let { "%.1f cm".format(it) }, z?.heightForAge)
-        z?.bmiForAge?.let { score -> measure(tr("Weight for height"), GrowthStandards.bmi(g?.weightKg, g?.heightCm)?.let { "%.1f".format(it) } ?: "-", score) }
-        measure(tr("Arm circumference"), g?.muacMm?.let { "%.0f mm".format(it) }, z?.muacForAge)
+        measure(tr("Weight"), g?.weightKg?.let { it.fixed(1) + " kg" }, z?.weightForAge)
+        measure(GrowthStandards.measurementLabel(age), g?.heightCm?.let { it.fixed(1) + " cm" }, z?.heightForAge)
+        z?.bmiForAge?.let { score -> measure(tr("Weight for height"), GrowthStandards.bmi(g?.weightKg, g?.heightCm)?.let { it.fixed(1) } ?: "-", score) }
+        measure(tr("Arm circumference"), g?.muacMm?.let { it.fixed(0) + " mm" }, z?.muacForAge)
         GrowthInterpretation.findings(z, g?.muacMm, age).filter { it.severity != DomainStatus.ON_TRACK && it.severity != DomainStatus.NOT_ASSESSED }
             .forEach { add(Point("${tr(it.label)}. ${tr(it.detail)}", worry = true)) }
         if (z != null) add(Say(tr("Zero is exactly average for the age. Between -2 and +2 is where 95 of 100 healthy children are.")))
@@ -219,7 +220,7 @@ object ReportBuilder {
         val drops = runCatching { ProphylaxisStatus.valueOf(session.prophylaxisStatus) }.getOrDefault(ProphylaxisStatus.NOT_ASKED)
         add(Row(tr(advice.headline), if (advice.universal) tr(drops.label) else tr("Food and sunlight instead"), worry = advice.universal && drops == ProphylaxisStatus.NOT_GIVING))
         if (type != null && ita != null) {
-            add(Row(tr("Skin type"), "${type.roman} (${tr(type.itaLabel)}, ${"%.0f".format(ita)}°)"))
+            add(Row(tr("Skin type"), "${type.roman} (${tr(type.itaLabel)}, ${ita.fixed(0)}°)"))
             add(Row(tr("Midday sun that is enough"), tr("about {0} minutes", SunExposureFactor.suggestedMinutes(ita))))
         } else add(Row(tr("Skin type"), tr("not measured")))
 
@@ -245,8 +246,7 @@ object ReportBuilder {
     /** The child's vaccines as they stood on the day of the visit; empty when the card was not entered. */
     private fun doses(child: ChildProfile, session: AssessmentSession): List<DoseState> {
         if (session.givenVaccines.isEmpty()) return emptyList()
-        val day = Instant.ofEpochMilli(session.startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
-        return ImmunizationSchedule.statusFor((AgeCalculator.chronologicalMonths(child, day) * 30.4375f).toInt(), session.givenVaccines.toSet(), includeIap = false)
+        return ImmunizationSchedule.statusFor((AgeCalculator.chronologicalMonths(child, epochDayOf(session.startedAt)) * 30.4375f).toInt(), session.givenVaccines.toSet(), includeIap = false)
     }
 
     private fun overdue(child: ChildProfile, session: AssessmentSession): String =

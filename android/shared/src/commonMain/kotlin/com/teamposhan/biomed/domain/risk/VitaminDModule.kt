@@ -1,5 +1,7 @@
 package com.teamposhan.biomed.domain.risk
 
+import com.teamposhan.biomed.text.degrees
+import com.teamposhan.biomed.text.radians
 import com.teamposhan.biomed.data.model.ResponseType
 import com.teamposhan.biomed.text.tr
 import kotlin.math.cos
@@ -286,10 +288,12 @@ object SunWindow {
     data class Window(val startHour: Int, val startMinute: Int, val endHour: Int, val endMinute: Int) {
         val available: Boolean get() = startHour >= 0
 
+        private fun clock(hour: Int, minute: Int) = "$hour".padStart(2, '0') + ":" + "$minute".padStart(2, '0')
+
         fun format(): String = if (!available) {
             tr("The sun does not get high enough today for the skin to make vitamin D.")
         } else {
-            tr("{0} to {1}", "%02d:%02d".format(startHour, startMinute), "%02d:%02d".format(endHour, endMinute))
+            tr("{0} to {1}", clock(startHour, startMinute), clock(endHour, endMinute))
         }
 
         companion object {
@@ -304,13 +308,13 @@ object SunWindow {
      * this advice needs; it is choosing an hour band, not pointing a telescope.
      */
     fun solarAltitude(latitudeDeg: Double, dayOfYear: Int, localHour: Double): Double {
-        val declination = 23.45 * sin(Math.toRadians(360.0 * (284 + dayOfYear) / 365.0))
+        val declination = 23.45 * sin(radians(360.0 * (284 + dayOfYear) / 365.0))
         val hourAngle = 15.0 * (localHour - 12.0)
-        val latRad = Math.toRadians(latitudeDeg)
-        val decRad = Math.toRadians(declination)
-        val haRad = Math.toRadians(hourAngle)
+        val latRad = radians(latitudeDeg)
+        val decRad = radians(declination)
+        val haRad = radians(hourAngle)
         val sinAltitude = sin(latRad) * sin(decRad) + cos(latRad) * cos(decRad) * cos(haRad)
-        return Math.toDegrees(kotlin.math.asin(sinAltitude.coerceIn(-1.0, 1.0)))
+        return degrees(kotlin.math.asin(sinAltitude.coerceIn(-1.0, 1.0)))
     }
 
     /** Whether the sun gets high enough at this place on this day; null when the place is unknown. */

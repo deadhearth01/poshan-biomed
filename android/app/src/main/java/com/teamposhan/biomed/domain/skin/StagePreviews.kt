@@ -76,7 +76,7 @@ object StagePreviews {
         }
 
         // 3 ------------------------------------------------------------- what was used
-        val useModel = src.modelSkin != null && src.modelSkin.size == src.pixels.size
+        val byModel = src.modelSkin?.takeIf { it.size == src.pixels.size }
         stages += Stage(
             title = "3. Which pixels were used",
             caption = "Green pixels counted towards the answer. Red were dropped as shine — " +
@@ -86,7 +86,7 @@ object StagePreviews {
                 val r = (red(p) * gr).toInt().coerceIn(0, 255)
                 val g = (green(p) * gg).toInt().coerceIn(0, 255)
                 val b = (blue(p) * gb).toInt().coerceIn(0, 255)
-                val isSkin = if (useModel) src.modelSkin!![i] else SkinFilters.isSkin(r, g, b)
+                val isSkin = if (byModel != null) byModel[i] else SkinFilters.isSkin(r, g, b)
                 when {
                     SkinFilters.isSpecular(r, g, b) -> rgb(220, 60, 60)
                     !isSkin -> rgb(120, 120, 120)

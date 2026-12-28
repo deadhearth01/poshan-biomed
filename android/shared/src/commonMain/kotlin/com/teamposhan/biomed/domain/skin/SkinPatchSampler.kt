@@ -1,6 +1,6 @@
 package com.teamposhan.biomed.domain.skin
 
-import android.graphics.Bitmap
+import kotlin.math.sqrt
 
 /**
  * Pulls pixel patches, and their model skin-mask entries, out of a camera frame.
@@ -23,34 +23,31 @@ object SkinPatchSampler {
      * [modelSkin] is null when the segmentation model was unavailable, which the filter
      * stage reads as "fall back to the colour rule" rather than as "none of this is skin".
      */
-    data class Patch(
+    class Patch(
         val pixels: IntArray,
         val modelSkin: BooleanArray?,
         /** Grid width of the subsampled patch, so it can be rebuilt as an image. */
         val cols: Int = 0,
         /** Grid height of the subsampled patch. */
         val rows: Int = 0,
-    ) {
-        // Array fields: identity comparison is the honest default here, and these are never
-        // used as map keys or compared for equality.
-        override fun equals(other: Any?): Boolean = this === other
-        override fun hashCode(): Int = System.identityHashCode(this)
-    }
+    )
 
     /**
      * Reads one patch as packed 0xRRGGBB values.
      *
      * Subsamples on a fixed stride so a large reticle costs no more than a small one: a few
      * thousand pixels is far more than a median needs, and this runs on every frame.
+     *
+     * @param colourAt the colour of the upright picture at x, y
      */
     fun patch(
-        bitmap: Bitmap,
+        w: Int,
+        h: Int,
+        colourAt: (x: Int, y: Int) -> Int,
         reticle: Reticle,
         mask: BooleanArray?,
         maxSamples: Int = 4000,
     ): Patch {
-        val w = bitmap.width
-        val h = bitmap.height
         val x0 = (reticle.left * w).toInt().coerceIn(0, w - 1)
         val y0 = (reticle.top * h).toInt().coerceIn(0, h - 1)
         val x1 = (reticle.right * w).toInt().coerceIn(x0 + 1, w)
@@ -62,7 +59,7 @@ object SkinPatchSampler {
         val step = if (total <= maxSamples) {
             1
         } else {
-            Math.sqrt(total.toDouble() / maxSamples).toInt().coerceAtLeast(1)
+            sqrt(total.toDouble() / maxSamples).toInt().coerceAtLeast(1)
         }
 
         val colours = ArrayList<Int>(maxSamples + 16)
@@ -78,7 +75,7 @@ object SkinPatchSampler {
             var x = x0
             var rowCols = 0
             while (x < x1) {
-                val argb = bitmap.getPixel(x, y)
+                val argb = colourAt(x, y)
                 colours += argb and 0x00FFFFFF
                 skin?.add(mask!!.getOrElse(y * w + x) { false })
                 rowCols++

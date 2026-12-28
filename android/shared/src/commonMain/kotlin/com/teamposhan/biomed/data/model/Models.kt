@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.data.model
 
+import com.teamposhan.biomed.text.nowMillis
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -92,7 +93,7 @@ data class UserProfile(
     val hfrId: String = "",
     val employeeId: String = "",
     val isGuest: Boolean = true,
-    val createdAt: Long = System.currentTimeMillis(),
+    val createdAt: Long = nowMillis(),
 
     /**
      * A doctor or health worker the parent chooses to send reports to.
@@ -122,7 +123,7 @@ data class ChildProfile(
     val baselineHeightCm: Float? = null,
     val baselineMuacMm: Float? = null,
     val createdByRole: UserRole = UserRole.PARENT,
-    val createdAt: Long = System.currentTimeMillis(),
+    val createdAt: Long = nowMillis(),
     /**
      * One-off nutrition background and risk factors, keyed by question id.
      *
@@ -139,7 +140,7 @@ data class AssessmentAnswer(
     val category: AssessmentCategory,
     val response: ResponseType? = null,
     val evidence: EvidenceSource = EvidenceSource.OBSERVATION,
-    val updatedAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = nowMillis(),
 ) {
     val isConcern: Boolean
         get() = response == ResponseType.NOT_YET || response == ResponseType.NOT_SURE
@@ -149,7 +150,7 @@ data class AssessmentAnswer(
 
 @Serializable
 data class GrowthMeasurement(
-    val dateMillis: Long = System.currentTimeMillis(),
+    val dateMillis: Long = nowMillis(),
     val weightKg: Float? = null,
     val heightCm: Float? = null,
     /** Mid-upper arm circumference in millimetres (WHO/India community screening). */
@@ -363,7 +364,7 @@ data class CompositeRisk(
 data class AssessmentSession(
     val id: String,
     val childId: String,
-    val startedAt: Long = System.currentTimeMillis(),
+    val startedAt: Long = nowMillis(),
     val completedAt: Long? = null,
     val ageMonthsAtAssessment: Float = 0f,
     val correctedAgeMonths: Float? = null,

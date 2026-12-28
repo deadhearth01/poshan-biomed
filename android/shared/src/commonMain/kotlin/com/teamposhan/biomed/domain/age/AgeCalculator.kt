@@ -2,8 +2,7 @@ package com.teamposhan.biomed.domain.age
 
 import com.teamposhan.biomed.data.model.ChildProfile
 import com.teamposhan.biomed.text.tr
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import com.teamposhan.biomed.text.today
 
 /**
  * Age handling for screening.
@@ -30,19 +29,16 @@ object AgeCalculator {
     /** Above this, correction is no longer applied regardless of prematurity. */
     const val CORRECTION_CEILING_MONTHS = 24f
 
-    fun chronologicalMonths(dob: LocalDate, at: LocalDate = LocalDate.now()): Float {
-        val days = ChronoUnit.DAYS.between(dob, at).toFloat()
-        return days / 30.4375f
-    }
+    /** Both as days since 1970, see [today]. */
+    fun chronologicalMonths(birthDay: Long, at: Long = today()): Float = (at - birthDay) / 30.4375f
 
-    fun chronologicalMonths(child: ChildProfile, at: LocalDate = LocalDate.now()): Float =
-        chronologicalMonths(LocalDate.ofEpochDay(child.dateOfBirthEpochDay), at)
+    fun chronologicalMonths(child: ChildProfile, at: Long = today()): Float = chronologicalMonths(child.dateOfBirthEpochDay, at)
 
     /**
      * Corrected age = chronological age − weeks of prematurity.
      * Only applied when the child was born before 37 weeks and is under 24 months.
      */
-    fun correctedMonths(child: ChildProfile, at: LocalDate = LocalDate.now()): Float? {
+    fun correctedMonths(child: ChildProfile, at: Long = today()): Float? {
         if (!child.bornPremature) return null
         val ga = child.gestationalAgeWeeks ?: return null
         if (ga >= PRETERM_THRESHOLD_WEEKS) return null
@@ -85,13 +81,13 @@ object AgeCalculator {
     fun correctionState(
         bornPremature: Boolean,
         gestationalAgeWeeks: Int?,
-        dob: LocalDate,
-        at: LocalDate = LocalDate.now(),
+        birthDay: Long,
+        at: Long = today(),
     ): CorrectionState {
         if (!bornPremature) return CorrectionState.NotApplicable
         val ga = gestationalAgeWeeks ?: return CorrectionState.NeedsGestationalAge
         if (ga >= PRETERM_THRESHOLD_WEEKS) return CorrectionState.TermGestation(ga)
-        val chrono = chronologicalMonths(dob, at)
+        val chrono = chronologicalMonths(birthDay, at)
         if (chrono >= CORRECTION_CEILING_MONTHS) return CorrectionState.PastCeiling
         val weeksEarly = FULL_TERM_WEEKS - ga
         return CorrectionState.Applied(
@@ -102,7 +98,7 @@ object AgeCalculator {
     }
 
     /** Age that should be used to select the question set. */
-    fun assessmentMonths(child: ChildProfile, at: LocalDate = LocalDate.now()): Float =
+    fun assessmentMonths(child: ChildProfile, at: Long = today()): Float =
         correctedMonths(child, at) ?: chronologicalMonths(child, at)
 
     fun format(months: Float): String {
