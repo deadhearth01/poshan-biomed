@@ -182,11 +182,11 @@
     <string name="home_measure">ఏమి కొలుస్తారు</string>
 
     <string name="guide_categories_title">మేం చూసే ఐదు విషయాలు</string>
-    <string name="guide_categories_body">కదలికలు, చేతుల పని, మాటలు, మనుషులతో ఆట, ఆహారం. బిడ్డ వయసును బట్టి ప్రశ్నలు మారతాయి.</string>
+    <string name="guide_categories_body">కదలడం, చేతుల పని, మాటలు, అందరితో ఆట, తినడం. ప్రశ్నలు బిడ్డ వయసుకు తగ్గట్టు ఉంటాయి.</string>
     <string name="guide_offline_title">ఇంటర్నెట్ లేకుండా పనిచేస్తుంది</string>
-    <string name="guide_offline_body">ఇంట్లో, అంగన్‌వాడీ కేంద్రంలో, లేదా ఆసుపత్రిలో వాడండి. అన్నీ ఈ ఫోన్‌లోనే ఉంటాయి.</string>
-    <string name="guide_screening_title">ఇది పరీక్ష, రోగ నిర్ధారణ కాదు</string>
-    <string name="guide_screening_body">డాక్టర్ ఎప్పుడు దగ్గరగా చూడాలో ఇది చెబుతుంది. డాక్టర్‌కు ఇది బదులు కాదు.</string>
+    <string name="guide_offline_body">ఇంట్లో, అంగన్‌వాడీ కేంద్రంలో, లేదా ఆసుపత్రిలో వాడండి. అన్నీ మీ ఫోన్‌లోనే ఉంటాయి.</string>
+    <string name="guide_screening_title">డాక్టర్‌కు ఎప్పుడు చూపించాలి</string>
+    <string name="guide_screening_body">బిడ్డను డాక్టర్‌కు ఎప్పుడు చూపించాలో యాప్ చెబుతుంది. ఇది డాక్టర్‌కు బదులు కాదు.</string>
 
     <string name="change_language">భాష మార్చండి</string>
     <string name="child_details_title">పిల్లల వివరాలు</string>

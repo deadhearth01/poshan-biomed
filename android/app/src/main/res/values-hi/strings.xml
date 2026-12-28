@@ -182,11 +182,11 @@
     <string name="home_measure">क्या मापा जाता है</string>
 
     <string name="guide_categories_title">पाँच बातें जो हम देखते हैं</string>
-    <string name="guide_categories_body">चलना-फिरना, हाथों का काम, बोलना, लोगों के साथ खेलना और खाना। सवाल बच्चे की उम्र के साथ बदलते हैं।</string>
+    <string name="guide_categories_body">चलना-फिरना, हाथों का काम, बोलना, सबके साथ खेलना और खाना। सवाल बच्चे की उम्र के हिसाब से होते हैं।</string>
     <string name="guide_offline_title">बिना इंटरनेट चलता है</string>
-    <string name="guide_offline_body">घर, आँगनवाड़ी केंद्र या क्लिनिक में इस्तेमाल करें। सब कुछ इसी फ़ोन में रहता है।</string>
-    <string name="guide_screening_title">यह जाँच है, बीमारी की पहचान नहीं</string>
-    <string name="guide_screening_body">यह बताता है कि कब डॉक्टर को ध्यान से देखना चाहिए। यह डॉक्टर की जगह नहीं लेता।</string>
+    <string name="guide_offline_body">घर, आँगनवाड़ी केंद्र या क्लिनिक में इस्तेमाल करें। सब कुछ आपके फ़ोन में रहता है।</string>
+    <string name="guide_screening_title">डॉक्टर को कब दिखाएँ</string>
+    <string name="guide_screening_body">ऐप बताता है कि बच्चे को डॉक्टर को कब दिखाना चाहिए। यह डॉक्टर की जगह नहीं लेता।</string>
 
     <string name="change_language">भाषा बदलें</string>
     <string name="child_details_title">बच्चे का विवरण</string>

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,7 +63,6 @@ import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Actions
-import com.teamposhan.biomed.ui.components.ArtFrame
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
@@ -75,61 +73,11 @@ import com.teamposhan.biomed.ui.components.PoshanTextField
 import com.teamposhan.biomed.ui.components.PoshanTonalButton
 import com.teamposhan.biomed.ui.components.StatusChip
 import com.teamposhan.biomed.ui.components.findActivity
-import com.teamposhan.biomed.ui.components.pageScroll
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import com.teamposhan.biomed.ui.theme.accentColors
 import com.teamposhan.biomed.ui.theme.riskColors
 import java.util.UUID
 import kotlinx.coroutines.launch
-
-// ---------------------------------------------------------------------------
-// Guide
-// ---------------------------------------------------------------------------
-
-@Composable
-fun GuideScreen(onContinue: () -> Unit) {
-    PoshanSurface {
-        Column(Modifier.weight(1f).pageScroll()) {
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.app_guide), style = MaterialTheme.typography.headlineSmall)
-            Gap(16)
-
-            GuideArtCard(
-                R.drawable.illus_onboard_language,
-                stringResource(R.string.guide_categories_title),
-                stringResource(R.string.guide_categories_body),
-            )
-            GuideArtCard(
-                R.drawable.illus_onboard_offline,
-                stringResource(R.string.guide_offline_title),
-                stringResource(R.string.guide_offline_body),
-            )
-            GuideArtCard(
-                R.drawable.illus_onboard_screening,
-                stringResource(R.string.guide_screening_title),
-                stringResource(R.string.guide_screening_body),
-            )
-            Spacer(Modifier.height(8.dp))
-        }
-        Box(Modifier.padding(20.dp)) {
-            PoshanPrimaryButton(stringResource(R.string.continue_label), onClick = onContinue)
-        }
-    }
-}
-
-@Composable
-private fun GuideArtCard(art: Int, title: String, body: String) {
-    PoshanCard(modifier = Modifier.padding(bottom = 12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-        Column {
-            ArtFrame(art, Modifier.fillMaxWidth().aspectRatio(1.7f))
-            Column(Modifier.padding(18.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
-                Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
 
 // ---------------------------------------------------------------------------
 // Login

@@ -178,7 +178,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
                 nav.navigate(Routes.GUIDE)
             }
         }
-        composable(Routes.GUIDE) { GuideScreen { nav.navigate(Routes.LOGIN) } }
+        composable(Routes.GUIDE) { GuideScreen(onBack = { nav.popBackStack() }) { nav.navigate(Routes.LOGIN) } }
         composable(Routes.LOGIN) {
             LoginScreen(onPhoneLogin = { phone = it; nav.navigate(Routes.CONSENT) }, onGuest = { nav.navigate(Routes.CONSENT) })
         }

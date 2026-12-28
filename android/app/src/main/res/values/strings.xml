@@ -254,11 +254,11 @@
 
     <!-- Guide -->
     <string name="guide_categories_title">Five things we look at</string>
-    <string name="guide_categories_body">Moving about, using the hands, talking, playing with people, and food. The questions change with your child\'s age.</string>
+    <string name="guide_categories_body">Moving, using the hands, talking, playing with others, and eating. The questions fit your child\'s age.</string>
     <string name="guide_offline_title">Works without internet</string>
-    <string name="guide_offline_body">Use it at home, at the Anganwadi centre or at a clinic. Everything is kept on this phone.</string>
-    <string name="guide_screening_title">A check, not a diagnosis</string>
-    <string name="guide_screening_body">It tells you when a doctor should take a closer look. It never replaces a doctor.</string>
+    <string name="guide_offline_body">Use it at home, at the Anganwadi centre or at a clinic. Everything stays on your phone.</string>
+    <string name="guide_screening_title">When to see a doctor</string>
+    <string name="guide_screening_body">The app tells you when your child should see a doctor. It never takes the doctor\'s place.</string>
 
     <!-- Misc -->
     <string name="language_tamil">தமிழ்</string>
