@@ -110,6 +110,7 @@ fun GuideArt(
             painter = rememberArtPainter(res),
             contentDescription = null,
             modifier = modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(24.dp)),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
         )
         placeholderWhenMissing -> Box(
             modifier

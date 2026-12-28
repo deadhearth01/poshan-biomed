@@ -1,4 +1,4 @@
-﻿package com.teamposhan.biomed.ui.screens
+package com.teamposhan.biomed.ui.screens
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.Manifest

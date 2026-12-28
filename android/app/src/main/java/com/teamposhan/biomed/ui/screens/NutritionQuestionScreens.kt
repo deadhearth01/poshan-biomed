@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.teamposhan.biomed.ui.screens
 
+import com.teamposhan.biomed.ui.components.AnswerChoices
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.teamposhan.biomed.ui.components.PrefetchArt
 import com.teamposhan.biomed.ui.components.rememberArtPainter
@@ -127,11 +130,12 @@ fun NutritionQuestionScreen(
         PoshanProgress(value = (index + 1).toFloat() / questions.size, showPercent = false)
         Spacer(Modifier.height(18.dp))
 
+        val motion = MaterialTheme.motionScheme
         AnimatedContent(
             targetState = question.id,
             transitionSpec = {
-                (slideInHorizontally(spring(stiffness = 400f)) { it / 6 } + fadeIn(tween(200))) togetherWith
-                    (slideOutHorizontally(tween(180)) { -it / 8 } + fadeOut(tween(120)))
+                (slideInHorizontally(motion.defaultSpatialSpec()) { it / 5 } + fadeIn(motion.defaultEffectsSpec())) togetherWith
+                    (slideOutHorizontally(motion.fastSpatialSpec()) { -it / 8 } + fadeOut(motion.fastEffectsSpec()))
             },
             label = "nutrition-question",
         ) { id ->
@@ -327,67 +331,9 @@ fun NutritionResultScreen(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun NutritionAnswers(
-    question: NutritionQuestion,
-    current: ResponseType?,
-    onChoose: (ResponseType) -> Unit,
-) {
-    val c = riskColors
-    // "Yes" is reassuring for a practice question and concerning for a risk factor. The
-    // colour follows the meaning; the scoring inversion lives on the question itself.
-    val yesAccent = if (question.polarity == RiskPolarity.PRACTICE) c.low else c.review
-    val noAccent = if (question.polarity == RiskPolarity.PRACTICE) c.review else c.low
+private fun NutritionAnswers(question: NutritionQuestion, current: ResponseType?, onChoose: (ResponseType) -> Unit) =
+    AnswerChoices(current, yesIsGood = question.polarity == RiskPolarity.PRACTICE, onChoose = onChoose)
 
-    NutritionOption(stringResource(R.string.response_yes), Icons.Filled.Check, yesAccent, current == ResponseType.YES_OBSERVED) {
-        onChoose(ResponseType.YES_OBSERVED)
-    }
-    Gap(10)
-    NutritionOption(stringResource(R.string.response_maybe), Icons.Filled.Remove, c.monitor, current == ResponseType.MAYBE) {
-        onChoose(ResponseType.MAYBE)
-    }
-    Gap(10)
-    NutritionOption(stringResource(R.string.response_no), Icons.Filled.Close, noAccent, current == ResponseType.NOT_YET) {
-        onChoose(ResponseType.NOT_YET)
-    }
-    Gap(10)
-    NutritionOption(stringResource(R.string.response_not_sure), Icons.Filled.HelpOutline, c.priority, current == ResponseType.NOT_SURE) {
-        onChoose(ResponseType.NOT_SURE)
-    }
-}
-
-@Composable
-private fun NutritionOption(
-    label: String,
-    icon: ImageVector,
-    accent: Color,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val haptics = rememberAppHaptics()
-    PoshanCard(
-        onClick = { haptics.click(); onClick() },
-        container = if (selected) {
-            accent.copy(alpha = 0.16f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        contentPadding = PaddingValues(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(34.dp).background(accent.copy(alpha = 0.18f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            if (selected) {
-                Icon(Icons.Filled.Check, contentDescription = "Selected", tint = accent)
-            }
-        }
-    }
-}
 
 /** A compact yes/no row, for the background form where paging would be tedious. */
 @Composable

@@ -1,5 +1,22 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+
 package com.teamposhan.biomed.ui.components
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Check
+import com.teamposhan.biomed.data.model.ResponseType
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -100,29 +117,30 @@ fun PoshanScaffold(
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    // Tints the bar once content slides under it, so the two never run together.
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                },
+                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (onBack != null) {
-                        IconButton(onClick = onBack) {
+                        FilledTonalIconButton(
+                            onClick = onBack,
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.padding(start = 8.dp),
+                        ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                         }
                     }
                 },
                 actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
+                    containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
+                scrollBehavior = scroll,
             )
         },
         bottomBar = bottomBar,
@@ -153,8 +171,21 @@ fun PoshanSurface(
 }
 
 // ---------------------------------------------------------------------------
-// Buttons — springy press feedback + haptics
+// Buttons. The corners tighten under the finger and spring back: that is the component's own
+// Expressive behaviour, with Material's sizes for text, icon and padding at this height.
 // ---------------------------------------------------------------------------
+
+private val ButtonHeight = ButtonDefaults.MediumContainerHeight
+
+@Composable
+private fun RowScope.ButtonLabel(text: String, icon: ImageVector?) {
+    if (icon != null) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonHeight)))
+        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ButtonHeight)))
+    }
+    // Centred, because a long Telugu label wraps and would otherwise sit to one side.
+    Text(text, style = ButtonDefaults.textStyleFor(ButtonHeight), textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+}
 
 @Composable
 fun PoshanPrimaryButton(
@@ -165,27 +196,13 @@ fun PoshanPrimaryButton(
     onClick: () -> Unit,
 ) {
     val haptics = rememberAppHaptics()
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.965f else 1f,
-        animationSpec = spring(dampingRatio = 0.45f, stiffness = 900f),
-        label = "btn-scale",
-    )
     Button(
         onClick = { haptics.confirm(); onClick() },
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).scale(scale),
+        shapes = ButtonDefaults.shapesFor(ButtonHeight),
+        modifier = modifier.fillMaxWidth().heightIn(min = ButtonHeight),
         enabled = enabled,
-        shape = RoundedCornerShape(28.dp),
-        interactionSource = interaction,
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-        }
-        Text(text, style = MaterialTheme.typography.titleMedium)
-    }
+        contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeight),
+    ) { ButtonLabel(text, icon) }
 }
 
 @Composable
@@ -199,17 +216,11 @@ fun PoshanTonalButton(
     val haptics = rememberAppHaptics()
     FilledTonalButton(
         onClick = { haptics.click(); onClick() },
-        modifier = modifier.fillMaxWidth().heightIn(min = 54.dp),
+        shapes = ButtonDefaults.shapesFor(ButtonHeight),
+        modifier = modifier.fillMaxWidth().heightIn(min = ButtonHeight),
         enabled = enabled,
-        shape = RoundedCornerShape(26.dp),
-        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-        }
-        Text(text, style = MaterialTheme.typography.titleMedium)
-    }
+        contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeight),
+    ) { ButtonLabel(text, icon) }
 }
 
 @Composable
@@ -223,19 +234,70 @@ fun PoshanOutlinedButton(
     val haptics = rememberAppHaptics()
     OutlinedButton(
         onClick = { haptics.tick(); onClick() },
-        modifier = modifier.fillMaxWidth().heightIn(min = 54.dp),
+        shapes = ButtonDefaults.shapesFor(ButtonHeight),
+        modifier = modifier.fillMaxWidth().heightIn(min = ButtonHeight),
         enabled = enabled,
-        shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
+        contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeight),
+    ) { ButtonLabel(text, icon) }
+}
+
+// ---------------------------------------------------------------------------
+// Answers: one segmented group, used by every questionnaire
+// ---------------------------------------------------------------------------
+
+/**
+ * Yes, maybe, no and not sure, as one connected group whose chosen row changes shape.
+ *
+ * The three questionnaires each drew their own version of this, which is why the same four
+ * answers looked and behaved differently from one module to the next.
+ *
+ * @param yesIsGood false when "yes" means a worry is present, which swaps the colours
+ */
+@Composable
+fun AnswerChoices(
+    selected: ResponseType?,
+    yesIsGood: Boolean = true,
+    modifier: Modifier = Modifier,
+    onChoose: (ResponseType) -> Unit,
+) {
+    val haptics = rememberAppHaptics()
+    val c = riskColors
+    val options = listOf(
+        AnswerOption(ResponseType.YES_OBSERVED, R.string.response_yes, Icons.Filled.Check, if (yesIsGood) c.low else c.review),
+        AnswerOption(ResponseType.MAYBE, R.string.response_maybe, Icons.Filled.Remove, c.monitor),
+        AnswerOption(ResponseType.NOT_YET, R.string.response_no, Icons.Filled.Close, if (yesIsGood) c.review else c.low),
+        AnswerOption(ResponseType.NOT_SURE, R.string.response_not_sure, Icons.AutoMirrored.Filled.HelpOutline, c.priority),
+    )
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        options.forEachIndexed { i, option ->
+            SegmentedListItem(
+                selected = selected == option.answer,
+                onClick = {
+                    if (option.answer == ResponseType.NOT_SURE) haptics.reject() else haptics.click()
+                    onChoose(option.answer)
+                },
+                shapes = ListItemDefaults.segmentedShapes(i, options.size),
+                modifier = Modifier.heightIn(min = 64.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                leadingContent = {
+                    Box(Modifier.size(36.dp).background(option.colour.copy(alpha = 0.16f), CircleShape), Alignment.Center) {
+                        Icon(option.icon, contentDescription = null, tint = option.colour, modifier = Modifier.size(20.dp))
+                    }
+                },
+                trailingContent = {
+                    if (selected == option.answer) Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = option.colour)
+                },
+                colors = ListItemDefaults.segmentedColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    selectedContainerColor = option.colour.copy(alpha = 0.20f).compositeOver(MaterialTheme.colorScheme.surface),
+                    selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            ) { Text(stringResource(option.label), style = MaterialTheme.typography.titleMedium) }
         }
-        Text(text, style = MaterialTheme.typography.titleMedium)
     }
 }
+
+private class AnswerOption(val answer: ResponseType, val label: Int, val icon: ImageVector, val colour: Color)
 
 // ---------------------------------------------------------------------------
 // Inputs — rounded corners everywhere
@@ -376,48 +438,34 @@ fun PoshanDropdownField(
 // Cards & chips
 // ---------------------------------------------------------------------------
 
+/** A card. One that can be pressed tightens its corners under the finger, like the buttons. */
 @Composable
 fun PoshanCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    shape: Shape = MaterialTheme.shapes.large,
+    shape: Shape? = null,
     contentPadding: PaddingValues = PaddingValues(20.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val colours = CardDefaults.cardColors(containerColor = container)
+    if (onClick == null) {
+        Card(modifier.fillMaxWidth(), shape = shape ?: MaterialTheme.shapes.large, colors = colours) {
+            Column(Modifier.padding(contentPadding), content = content)
+        }
+        return
+    }
     val haptics = rememberAppHaptics()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.975f else 1f,
-        animationSpec = spring(dampingRatio = 0.5f, stiffness = 1000f),
-        label = "card-scale",
-    )
+    val corner by animateDpAsState(if (pressed) 14.dp else 28.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "corner")
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .scale(scale)
-            // Clip BEFORE clickable, or the ripple is drawn in the modifier chain's raw
-            // rectangular bounds and a hard-edged box flashes around the rounded card.
-            // Card's own `shape` only clips its content, not the indication above it.
-            .clip(shape)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(
-                        interactionSource = interaction,
-                        indication = ripple(),
-                        onClick = { haptics.tick(); onClick() },
-                    )
-                } else {
-                    Modifier
-                }
-            ),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = container),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Column(Modifier.padding(contentPadding), content = content)
-    }
+        onClick = { haptics.tick(); onClick() },
+        modifier = modifier.fillMaxWidth(),
+        shape = shape ?: RoundedCornerShape(corner.coerceAtLeast(0.dp)),
+        colors = colours,
+        interactionSource = interaction,
+    ) { Column(Modifier.padding(contentPadding), content = content) }
 }
 
 @Composable
@@ -572,7 +620,7 @@ fun SmallIconButton(
     onClick: () -> Unit,
 ) {
     val haptics = rememberAppHaptics()
-    IconButton(onClick = { haptics.tick(); onClick() }) {
+    IconButton(onClick = { haptics.tick(); onClick() }, shapes = IconButtonDefaults.shapes()) {
         Icon(icon, contentDescription = null, tint = tint)
     }
 }
@@ -590,20 +638,36 @@ fun PoshanBottomBar(
     onSelect: (String) -> Unit,
 ) {
     val haptics = rememberAppHaptics()
-    NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 0.dp,
-        windowInsets = WindowInsets.navigationBars,
-    ) {
+    ShortNavigationBar(windowInsets = WindowInsets.navigationBars) {
         items.forEach { item ->
-            val selected = item.route == selectedRoute
-            NavigationBarItem(
-                selected = selected,
+            ShortNavigationBarItem(
+                selected = item.route == selectedRoute,
                 onClick = { haptics.tick(); onSelect(item.route) },
-                icon = { Icon(item.icon, contentDescription = item.label) },
-                label = { Text(item.label, style = MaterialTheme.typography.labelMedium) },
-                alwaysShowLabel = true,
+                icon = { Icon(item.icon, contentDescription = null) },
+                label = { Text(item.label) },
             )
+        }
+    }
+}
+
+/** One of a connected set of rows that lead somewhere. */
+class LinkRow(val icon: ImageVector, val label: String, val detail: String? = null, val onClick: () -> Unit)
+
+/** Secondary destinations as one segmented group, instead of loose lines of text. */
+@Composable
+fun LinkGroup(rows: List<LinkRow>, modifier: Modifier = Modifier) {
+    val haptics = rememberAppHaptics()
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        rows.forEachIndexed { i, row ->
+            SegmentedListItem(
+                onClick = { haptics.tick(); row.onClick() },
+                shapes = ListItemDefaults.segmentedShapes(i, rows.size),
+                leadingContent = { Icon(row.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                supportingContent = row.detail?.let { { Text(it) } },
+                verticalAlignment = Alignment.CenterVertically,
+                colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            ) { Text(row.label, style = MaterialTheme.typography.titleSmall) }
         }
     }
 }
@@ -621,10 +685,10 @@ fun HSpacer(width: Int = 12) = Spacer(Modifier.width(width.dp))
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
+        // Not capitals: Hindi and Telugu have none, and shouting is harder to read in English.
+        text,
         modifier = modifier.padding(vertical = 4.dp),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
     )
 }

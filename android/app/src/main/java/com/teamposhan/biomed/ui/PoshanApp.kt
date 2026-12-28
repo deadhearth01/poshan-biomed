@@ -1,4 +1,6 @@
-﻿package com.teamposhan.biomed.ui
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.teamposhan.biomed.ui
 
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -145,17 +147,14 @@ fun PoshanApp(container: PoshanContainer) {
             return@PoshanTheme
         }
 
+        val motion = MaterialTheme.motionScheme
         NavHost(
             navController = nav,
             startDestination = if (start) Routes.HOME else Routes.LANGUAGE,
-            enterTransition = {
-                slideInHorizontally(tween(260), initialOffsetX = { it / 10 }) + fadeIn(tween(220))
-            },
-            exitTransition = { fadeOut(tween(140)) },
-            popEnterTransition = { fadeIn(tween(200)) },
-            popExitTransition = {
-                slideOutHorizontally(tween(220), targetOffsetX = { it / 10 }) + fadeOut(tween(140))
-            },
+            enterTransition = { slideInHorizontally(motion.defaultSpatialSpec()) { it / 8 } + fadeIn(motion.defaultEffectsSpec()) },
+            exitTransition = { fadeOut(motion.fastEffectsSpec()) },
+            popEnterTransition = { fadeIn(motion.defaultEffectsSpec()) },
+            popExitTransition = { slideOutHorizontally(motion.fastSpatialSpec()) { it / 8 } + fadeOut(motion.fastEffectsSpec()) },
         ) {
             composable(Routes.LANGUAGE) {
                 LanguageScreen(current = AppLocale.current()) { code ->
@@ -445,7 +444,7 @@ fun PoshanApp(container: PoshanContainer) {
                         if (child != null) {
                             AssessmentIntroScreen(
                                 childName = child.name,
-                                ageLabel = "${AgeCalculator.format(vm.ageMonths(child))} Â· ${AgeBand.forAge(vm.ageMonths(child)).label}",
+                                ageLabel = "${AgeCalculator.format(vm.ageMonths(child))} · ${AgeBand.forAge(vm.ageMonths(child)).label}",
                                 onStart = { nav.navigate(Routes.CATEGORY_OVERVIEW) },
                             )
                         }

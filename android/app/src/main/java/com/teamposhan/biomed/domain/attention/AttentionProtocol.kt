@@ -1,10 +1,10 @@
-﻿package com.teamposhan.biomed.domain.attention
+package com.teamposhan.biomed.domain.attention
 
 /**
  * Age-banded eye-tracking protocol.
  *
  * The design follows the published evidence for phone-feasible screening:
- *  - large half-screen AOIs (robust to the ~1â€“4Â° accuracy of a front camera)
+ *  - large half-screen AOIs (robust to the ~1–4° accuracy of a front camera)
  *  - social vs non-social preferential looking, sides counterbalanced per trial
  *  - response-to-name windows (an early social-orienting marker)
  *  - a simplified gap/overlap disengagement probe ("does gaze leave the centre?")
@@ -113,7 +113,7 @@ sealed interface AttentionSegment {
         override val label: String get() = "Name call"
     }
 
-    /** Central stimulus, then a peripheral target â€” measures disengagement. */
+    /** Central stimulus, then a peripheral target — measures disengagement. */
     data class Disengage(
         override val startMs: Long,
         override val endMs: Long,
@@ -322,7 +322,7 @@ object AttentionProtocol {
     }
 }
 
-/** Setup instructions shown before the session â€” the quality of these decides the data. */
+/** Setup instructions shown before the session — the quality of these decides the data. */
 data class SetupStep(val title: String, val body: String)
 
 object AttentionInstructions {
@@ -343,13 +343,13 @@ object AttentionInstructions {
         add(
             SetupStep(
                 "Lighting",
-                "Use a well-lit room with the light behind the phone. Avoid a bright window or lamp behind the child â€” it darkens the face."
+                "Use a well-lit room with the light behind the phone. Avoid a bright window or lamp behind the child — it darkens the face."
             )
         )
         add(
             SetupStep(
                 "Position",
-                "Keep the phone steady. Rest it on a stand or your hand â€” do not move it during the check."
+                "Keep the phone steady. Rest it on a stand or your hand — do not move it during the check."
             )
         )
         add(
@@ -376,14 +376,14 @@ object AttentionInstructions {
         add(
             SetupStep(
                 "What happens",
-                "Your child will see simple moving pictures â€” a friendly face on one side and a moving shape on the other. We watch where they look and how they respond to their name. It takes about " +
+                "Your child will see simple moving pictures — a friendly face on one side and a moving shape on the other. We watch where they look and how they respond to their name. It takes about " +
                     "${(plan.totalMs / 60_000f).let { if (it < 1f) "1" else "%.0f".format(it) }} minute(s)."
             )
         )
         add(
             SetupStep(
                 "If your child is not interested",
-                "Stop any time. If we cannot collect enough usable frames we will simply say the check was inconclusive â€” that is not a delay."
+                "Stop any time. If we cannot collect enough usable frames we will simply say the check was inconclusive — that is not a delay."
             )
         )
     }

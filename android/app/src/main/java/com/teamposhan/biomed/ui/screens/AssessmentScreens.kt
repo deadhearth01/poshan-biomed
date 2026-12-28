@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.teamposhan.biomed.ui.screens
 
+import com.teamposhan.biomed.ui.components.AnswerChoices
 import com.teamposhan.biomed.domain.growth.MeasurementInput
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.teamposhan.biomed.ui.components.PrefetchArt
@@ -338,11 +341,12 @@ fun QuestionScreen(
         PoshanProgress(value = (index + 1).toFloat() / questions.size, showPercent = false)
         Spacer(Modifier.height(18.dp))
 
+        val motion = MaterialTheme.motionScheme
         AnimatedContent(
             targetState = question.id,
             transitionSpec = {
-                (slideInHorizontally(spring(stiffness = 400f)) { it / 6 } + fadeIn(tween(200))) togetherWith
-                    (slideOutHorizontally(tween(180)) { -it / 8 } + fadeOut(tween(120)))
+                (slideInHorizontally(motion.defaultSpatialSpec()) { it / 5 } + fadeIn(motion.defaultEffectsSpec())) togetherWith
+                    (slideOutHorizontally(motion.fastSpatialSpec()) { -it / 8 } + fadeOut(motion.fastEffectsSpec()))
             },
             label = "question",
         ) { id ->
@@ -373,33 +377,7 @@ fun QuestionScreen(
             if (index < questions.lastIndex) index++ else onFinish()
         }
 
-        ResponseOption(
-            stringResource(R.string.response_yes),
-            Icons.Filled.Check,
-            riskColors.low,
-            current == ResponseType.YES_OBSERVED,
-        ) { choose(ResponseType.YES_OBSERVED) }
-        Gap(10)
-        ResponseOption(
-            stringResource(R.string.response_maybe),
-            Icons.Filled.Remove,
-            riskColors.monitor,
-            current == ResponseType.MAYBE,
-        ) { choose(ResponseType.MAYBE) }
-        Gap(10)
-        ResponseOption(
-            stringResource(R.string.response_no),
-            Icons.Filled.Close,
-            riskColors.review,
-            current == ResponseType.NOT_YET,
-        ) { choose(ResponseType.NOT_YET) }
-        Gap(10)
-        ResponseOption(
-            stringResource(R.string.response_not_sure),
-            Icons.Filled.HelpOutline,
-            riskColors.priority,
-            current == ResponseType.NOT_SURE,
-        ) { choose(ResponseType.NOT_SURE) }
+        AnswerChoices(current) { choose(it) }
 
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -420,28 +398,6 @@ fun QuestionScreen(
             com.teamposhan.biomed.ui.components.TextLink(stringResource(R.string.category_review)) { onFinish() }
         }
         Spacer(Modifier.height(12.dp))
-    }
-}
-
-@Composable
-private fun ResponseOption(label: String, icon: ImageVector, accent: Color, selected: Boolean, onClick: () -> Unit) {
-    val haptics = rememberAppHaptics()
-    val c = riskColors
-    val container = if (selected) accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerLow
-    PoshanCard(
-        onClick = {
-            if (accent == c.priority) haptics.reject() else haptics.click()
-            onClick()
-        },
-        container = container,
-        contentPadding = PaddingValues(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = accent)
-            Spacer(Modifier.width(14.dp))
-            Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = accent)
-        }
     }
 }
 

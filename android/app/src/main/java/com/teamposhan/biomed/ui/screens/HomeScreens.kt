@@ -1,5 +1,18 @@
-﻿package com.teamposhan.biomed.ui.screens
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
+package com.teamposhan.biomed.ui.screens
+
+import com.teamposhan.biomed.ui.components.LinkRow
+import com.teamposhan.biomed.ui.components.LinkGroup
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.EmojiPeople
+import androidx.compose.material3.toShape
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
 import com.teamposhan.biomed.domain.attention.AttentionBand
 import com.teamposhan.biomed.domain.progress.ModuleProgress
 import com.teamposhan.biomed.domain.growth.MeasurementInput
@@ -172,57 +185,17 @@ fun HomeScreen(
             else -> 0
         }
 
-        ModuleRow(
-            number = 1,
-            title = "Milestones",
-            subtitle = moduleSubtitle(m1, "What your child can do"),
-            done = m1Done,
-            isNext = currentStep == 1,
-            accent = accents.mint,
-            onClick = onStartAssessment,
-        )
-        Spacer(Modifier.height(10.dp))
-        ModuleRow(
-            number = 2,
-            title = "Attention & gaze",
-            subtitle = moduleSubtitle(
-                m2,
-                if (visitAge < AttentionBand.GAZE_MIN_MONTHS) "A few questions" else "Watching game and questions",
+        ModuleList(
+            listOf(
+                ModuleItem("Milestones", moduleSubtitle(m1, "What your child can do"), m1, accents.mint, MaterialShapes.Cookie9Sided, Icons.Filled.EmojiPeople, onStartAssessment),
+                ModuleItem(
+                    "Attention & gaze",
+                    moduleSubtitle(m2, if (visitAge < AttentionBand.GAZE_MIN_MONTHS) "A few questions" else "Watching game and questions"),
+                    m2, accents.violet, MaterialShapes.Clover4Leaf, Icons.Filled.Visibility, onAttention,
+                ),
+                ModuleItem("Nutrition & vitamin D", moduleSubtitle(m3, "Sunlight, drops and bones"), m3, accents.amber, MaterialShapes.Sunny, Icons.Filled.WbSunny, onVitaminD),
             ),
-            done = m2Done,
-            isNext = currentStep == 2,
-            accent = accents.violet,
-            onClick = onAttention,
-        )
-        Spacer(Modifier.height(10.dp))
-        ModuleRow(
-            number = 3,
-            title = "Nutrition & vitamin D",
-            subtitle = moduleSubtitle(m3, "Sunlight, drops and bones"),
-            done = m3Done,
-            isNext = currentStep == 3,
-            accent = accents.amber,
-            onClick = onVitaminD,
-        )
-
-        Spacer(Modifier.height(18.dp))
-        ProgressDots(done = doneCount, total = 3)
-
-        // A header that answers "where are we" before anything is read.
-        //
-        // Placed after the modules rather than above them: the first thing on the screen
-        // should be the child and the work, not decoration. It changes with the state of the
-        // visit, so opening the app twice in one day does not look identical.
-        Spacer(Modifier.height(20.dp))
-        GuideArt(
-            homeStateArtKey(
-                doneCount = doneCount,
-                needsReview = latest?.composite?.band == RiskBand.REVIEW ||
-                    latest?.composite?.band == RiskBand.PRIORITY,
-                offline = syncMessage == null || syncMessage.startsWith("Offline"),
-            ),
-            ratio = 1.9f,
-            placeholderWhenMissing = false,
+            next = currentStep - 1,
         )
 
         if (currentStep == 0) {
@@ -236,14 +209,12 @@ fun HomeScreen(
 
         Spacer(Modifier.height(32.dp))
 
-        // ---- everything else, quietly ----------------------------------------
-        QuietAction(Icons.Filled.BarChart, "Growth charts", onGrowthCharts, "micro_growth_chart")
-        QuietAction(Icons.Filled.Assessment, "Report", onReport, "micro_report")
-        QuietAction(
-            Icons.Filled.Vaccines,
-            stringResource(R.string.immunization),
-            onImmunization,
-            "micro_immunization",
+        LinkGroup(
+            listOf(
+                LinkRow(Icons.Filled.BarChart, "Growth charts", onClick = onGrowthCharts),
+                LinkRow(Icons.Filled.Vaccines, stringResource(R.string.immunization), onClick = onImmunization),
+                LinkRow(Icons.Filled.Assessment, "Report", onClick = onReport),
+            ),
         )
 
         if (latest?.status == SessionStatus.DRAFT) {
@@ -323,80 +294,61 @@ private fun ChildHeader(
     }
 }
 
-/**
- * One module: its number, name, state, and whether it is the one to do next.
- *
- * The next module is filled and raised; completed ones carry a tick and recede; later ones
- * stay quiet but remain tappable, because a caregiver may legitimately want to redo the
- * growth measurements without first re-answering 40 milestone questions.
- */
+private class ModuleItem(
+    val title: String,
+    val detail: String,
+    val progress: ModuleProgress.Progress,
+    val accent: Color,
+    val shape: androidx.graphics.shapes.RoundedPolygon,
+    val icon: ImageVector,
+    val open: () -> Unit,
+)
+
+/** The three parts of a visit as one connected group, with the next one standing out. */
 @Composable
-private fun ModuleRow(
-    number: Int,
-    title: String,
-    subtitle: String,
-    done: Boolean,
-    isNext: Boolean,
-    accent: Color,
-    onClick: () -> Unit,
-) {
+private fun ModuleList(items: List<ModuleItem>, next: Int) {
     val haptics = rememberAppHaptics()
-    PoshanCard(
-        onClick = { haptics.progressTick(number / 3f); onClick() },
-        container = when {
-            isNext -> accent
-            done -> MaterialTheme.colorScheme.surfaceContainerLow
-            else -> MaterialTheme.colorScheme.surfaceContainerLowest
-        },
-        contentPadding = PaddingValues(18.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(38.dp)
-                    .background(
-                        if (done) riskColors.low else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (done) {
-                    MicroIcon(
-                        artKey = "micro_complete",
-                        fallback = Icons.Filled.Check,
-                        size = 20,
-                        tint = Color.White,
-                        contentDescription = "Completed",
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        items.forEachIndexed { i, item ->
+            val done = item.progress.complete
+            SegmentedListItem(
+                onClick = { haptics.click(); item.open() },
+                shapes = ListItemDefaults.segmentedShapes(i, items.size),
+                modifier = Modifier.heightIn(min = 96.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                leadingContent = {
+                    Box(Modifier.size(60.dp), Alignment.Center) {
+                        // The ring is this part's own progress, so half-finished work shows.
+                        if (item.progress.started && !done) {
+                            CircularWavyProgressIndicator(progress = { item.progress.fraction }, modifier = Modifier.matchParentSize())
+                        }
+                        Box(
+                            Modifier.size(46.dp).background(if (done) riskColors.low else if (i == next) MaterialTheme.colorScheme.primary else item.accent, item.shape.toShape()),
+                            Alignment.Center,
+                        ) {
+                            Icon(
+                                if (done) Icons.Filled.Check else item.icon,
+                                contentDescription = if (done) "Completed" else null,
+                                tint = if (done || i == next) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                },
+                trailingContent = {
+                    Icon(
+                        if (i == next) Icons.AutoMirrored.Filled.ArrowForward else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = if (i == next) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                     )
-                } else {
-                    Text(
-                        "$number",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (isNext) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+                },
+                supportingContent = { Text(item.detail) },
+                colors = ListItemDefaults.segmentedColors(
+                    containerColor = if (i == next) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            ) { Text(item.title, style = MaterialTheme.typography.titleMedium) }
         }
     }
 }
@@ -407,61 +359,9 @@ private fun moduleSubtitle(progress: ModuleProgress.Progress, untouched: String)
     else -> untouched
 }
 
-/** Three dots instead of a progress bar and a label. Same information, no words. */
-@Composable
-private fun ProgressDots(done: Int, total: Int) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        repeat(total) { i ->
-            Box(
-                Modifier
-                    .padding(horizontal = 5.dp)
-                    .size(if (i < done) 10.dp else 8.dp)
-                    .background(
-                        if (i < done) {
-                            riskColors.low
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
-                        CircleShape,
-                    ),
-            )
-        }
-    }
-}
-
-/** A secondary destination: one line, one icon, no card weight. */
-@Composable
-private fun QuietAction(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    artKey: String? = null,
-) {
-    val haptics = rememberAppHaptics()
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable { haptics.tick(); onClick() }
-            .padding(vertical = 16.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MicroIcon(
-            artKey = artKey ?: "",
-            fallback = icon,
-            size = 24,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(18.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-    }
-}
-
 @Composable
 private fun CloudSyncRow(message: String?, syncing: Boolean, onSync: () -> Unit) {
+    // Says plainly that the record is safe on the phone; the cloud is the extra.
     val c = riskColors
     val done = message?.startsWith("Synced") == true
     PoshanCard(onClick = onSync, container = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -897,23 +797,4 @@ fun AboutAction(onClick: () -> Unit) {
             contentDescription = "How the app calculates",
         )
     }
-}
-
-/**
- * Which home illustration matches the state of this visit.
- *
- * Order is by what the reader most needs to know, not by how far through the visit they are:
- * a referral outranks a finished checklist, because a completed visit that produced a
- * referral is not a "done" moment.
- */
-private fun homeStateArtKey(
-    doneCount: Int,
-    needsReview: Boolean,
-    offline: Boolean,
-): String = when {
-    needsReview -> "home_state_review_needed"
-    doneCount == 3 -> "home_state_all_done"
-    doneCount > 0 -> "home_state_in_progress"
-    offline -> "home_state_offline"
-    else -> "home_state_nothing_done"
 }

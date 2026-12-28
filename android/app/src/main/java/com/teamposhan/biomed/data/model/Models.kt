@@ -260,7 +260,36 @@ data class AttentionResult(
     val touchTargetsShown: Int = 0,
     val touchTargetsPopped: Int = 0,
     val meanTouchLatencyMs: Long? = null,
-)
+
+    // ---- calibrated gaze engine ---------------------------------------------
+    /**
+     * Which engine measured this. 0 is the first one, which was never calibrated: tested on
+     * photographs of real people it called nearly every look "centre", so its left and right
+     * shares must not be shown or compared.
+     */
+    val engine: Int = 0,
+    /** Looking time on people as a share of people and patterns. Null when not measured. */
+    val peopleShare: Float? = null,
+    val speakerShare: Float? = null,
+    val cuesFollowed: Int = 0,
+    val cuesSeen: Int = 0,
+    val namesAnswered: Int = 0,
+    val namesCalled: Int = 0,
+    val shiftDelayMs: Float? = null,
+    val glideMatch: Float? = null,
+    val headDegreesPerSecond: Float? = null,
+    /** NOTHING_NOTED, WATCH, ASK, NOT_ENOUGH or RECORD_ONLY; see Reading.Outcome. */
+    val outcome: String = "",
+    /** Topics that stood out: PEOPLE, TALKERS, FOLLOWING, NAME. */
+    val standsOut: List<String> = emptyList(),
+    val calibration: String = "",
+    val errorDegrees: Float? = null,
+    val framesPerSecond: Float = 0f,
+    val distanceCm: Float? = null,
+) {
+    /** Whether left and right mean anything in this record. */
+    val calibrated: Boolean get() = engine >= 1
+}
 
 @Serializable
 data class VitaminDResult(

@@ -1,4 +1,4 @@
-﻿package com.teamposhan.biomed.ui.screens
+package com.teamposhan.biomed.ui.screens
 
 import com.teamposhan.biomed.ui.components.PrefetchArt
 import com.teamposhan.biomed.ui.components.ArtCache
@@ -159,7 +159,7 @@ fun AttentionIntroScreen(childName: String, ageMonths: Float, onStart: () -> Uni
             Text(stringResource(R.string.attention_intro_title), style = MaterialTheme.typography.headlineSmall)
             Gap(4)
             Text(
-                "$childName Â· ${AgeCalculator.format(ageMonths)} Â· ${plan.band.label}",
+                "$childName · ${AgeCalculator.format(ageMonths)} · ${plan.band.label}",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -371,7 +371,7 @@ fun AttentionSessionScreen(
         }
     }
 
-    // Game clock â€” ends after 8 targets or 25 seconds.
+    // Game clock — ends after 8 targets or 25 seconds.
     LaunchedEffect(gameActive) {
         if (!gameActive) return@LaunchedEffect
         val gameStart = System.currentTimeMillis()
@@ -1238,7 +1238,7 @@ fun AttentionResultScreen(result: AttentionResult, metrics: AttentionMetrics?, o
 }
 
 // ---------------------------------------------------------------------------
-// Touch task â€” bubble popping (SenseToKnow-style motor / response-speed signal)
+// Touch task — bubble popping (SenseToKnow-style motor / response-speed signal)
 // ---------------------------------------------------------------------------
 
 @Composable
