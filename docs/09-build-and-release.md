@@ -159,6 +159,9 @@ file is the human-readable history and is currently maintained by hand.
 | 0.6.0 | `home-redesign-gps-a11y-charts` | Home rebuilt; GPS active-fix fix; enlarged accessibility type scale; growth charts hub; relationship dropdown |
 | 0.7.0 | `sync-fix-catchup-bands-probe` | Appwrite permission fix; catch-up screening; band-based schedule; plotted-value-only probe; Children tab → app bar |
 | 0.7.1 | `appwrite-muac-schema-fix` | `muac_mm` attribute added and client repointed; full client↔schema diff verified |
+| 0.34.0 | `watching-game-offline-languages` | Watching game rebuilt; one report behind page, PDF and message; Hindi and Telugu throughout; backup by choice; shared Kotlin Multiplatform module; 32-bit phones; 77 MB |
+
+The versions between are on the [releases page](https://github.com/deadhearth01/poshan-biomed/releases).
 
 ---
 
