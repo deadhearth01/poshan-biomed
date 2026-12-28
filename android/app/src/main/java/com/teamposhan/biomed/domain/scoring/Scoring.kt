@@ -109,19 +109,28 @@ object Scoring {
 
     /**
      * Developmental age is estimated from achieved milestones across the bands up to the
-     * child's age, then DQ = (developmental age ÷ chronological age) × 100.
+     * child's age, then DQ = (developmental age ÷ assessed age) × 100.
+     *
+     * Each band is worth the months from its own start to the start of the next one, and
+     * the current band only the part the child has lived through. So the months sum to
+     * exactly the child's age, and a child with every milestone scores 100. Using
+     * `maxMonths - minMonths` instead drops the month between bands (3→4, 6→7, …) and
+     * scored a perfect 12-month-old at 75.
+     *
+     * The divisor is the assessed age, which is the corrected age for a preterm child:
+     * the questions were chosen for that age, so dividing by the chronological age would
+     * mark a preterm child down for questions that were never asked.
      */
     fun developmentalQuotient(
         assessedAgeMonths: Float,
         chronologicalMonths: Float,
         answersById: Map<String, AssessmentAnswer>,
     ): DevelopmentalQuotient {
+        val age = assessedAgeMonths.coerceAtLeast(0.1f)
         var devAge = 0f
-        for (band in AgeBand.entries) {
+        for ((index, band) in AgeBand.entries.withIndex()) {
             if (band.minMonths > assessedAgeMonths) break
-            val questions = MilestoneBank.all().filter {
-                it.band == band && it.category in DEV_CATEGORIES
-            }
+            val questions = MilestoneBank.forBand(band).filter { it.category in DEV_CATEGORIES }
             if (questions.isEmpty()) continue
             val answered = questions.filter { answersById[it.id]?.response != null }
             if (answered.isEmpty()) continue
@@ -130,14 +139,14 @@ object Scoring {
             // and a binary count erased that distinction.
             val achieved = answered.sumOf { (answersById[it.id]?.response?.score ?: 0f).toDouble() }
             val ratio = (achieved / answered.size).toFloat()
-            val width = (band.maxMonths - band.minMonths).coerceAtLeast(1).toFloat()
-            devAge += ratio * width
+            val end = AgeBand.entries.getOrNull(index + 1)?.minMonths?.toFloat() ?: age
+            devAge += ratio * (minOf(end, age) - band.minMonths)
         }
-        devAge = devAge.coerceIn(0f, maxOf(chronologicalMonths, 1f))
-        val dq = if (chronologicalMonths > 0f) (devAge / chronologicalMonths) * 100f else 0f
+        val dq = (devAge / age * 100f).coerceIn(0f, 100f)
         return DevelopmentalQuotient(
             developmentalAgeMonths = devAge,
             chronologicalAgeMonths = chronologicalMonths,
+            assessedAgeMonths = assessedAgeMonths,
             dq = dq,
         )
     }

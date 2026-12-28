@@ -6,6 +6,7 @@ import com.teamposhan.biomed.data.model.CompositeRisk
 import com.teamposhan.biomed.data.model.DevelopmentalQuotient
 import com.teamposhan.biomed.data.model.DomainStatus
 import com.teamposhan.biomed.data.model.GrowthZ
+import com.teamposhan.biomed.data.model.MuacBand
 import com.teamposhan.biomed.data.model.RiskBand
 import com.teamposhan.biomed.data.model.VitaminDResult
 import com.teamposhan.biomed.domain.milestones.RedFlag
@@ -82,6 +83,7 @@ object CompositeRiskEngine {
         attention: AttentionResult?,
         vitaminD: VitaminDResult?,
         overdueFraction: Float,
+        muac: MuacBand,
     ): CompositeRisk {
         val reasons = mutableListOf<String>()
         val referrals = mutableListOf<String>()
@@ -122,13 +124,35 @@ object CompositeRiskEngine {
                 z <= -3f -> 1f
                 z <= -2f -> 0.8f
                 z < -1.5f -> 0.4f
-                z > 3f -> 0.5f
                 else -> 0f
             }
             if (z <= -2f) {
                 reasons += "Growth below -2 SD (z ${"%.1f".format(z)})"
                 referrals += "Nutrition / growth assessment at PHC"
             }
+        }
+
+        // Read separately from `worst`, which is the lowest z: a heavy child of ordinary
+        // height has a low worst z, so the overweight check could never fire from it.
+        val heaviest = listOfNotNull(growthZ?.weightForAge, growthZ?.bmiForAge).maxOrNull()
+        if (heaviest != null && heaviest > 3f) {
+            growthRisk = maxOf(growthRisk, 0.5f)
+            reasons += "Weight above +3 SD (z ${"%.1f".format(heaviest)})"
+        }
+        // MUAC is an independent criterion for acute malnutrition: a child can be below
+        // 115 mm with acceptable z-scores, so it must be able to raise the result alone.
+        when (muac) {
+            MuacBand.SAM -> {
+                growthRisk = 1f
+                reasons += "Severe acute malnutrition by arm circumference (under 115 mm)"
+                referrals += "Nutrition Rehabilitation Centre today"
+            }
+            MuacBand.MAM -> {
+                growthRisk = maxOf(growthRisk, 0.8f)
+                reasons += "Moderate acute malnutrition by arm circumference (115–125 mm)"
+                referrals += "Nutrition / growth assessment at PHC"
+            }
+            MuacBand.NORMAL, MuacBand.NOT_APPLICABLE -> Unit
         }
 
         // ---- attention (confidence gated) ----

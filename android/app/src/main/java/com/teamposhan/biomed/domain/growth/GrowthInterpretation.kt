@@ -19,11 +19,12 @@ object GrowthInterpretation {
     const val MUAC_SAM_MM = 115f
     const val MUAC_MAM_MM = 125f
     const val MUAC_MIN_AGE_MONTHS = 6f
+    /** Last completed month MUAC applies to; a child of 59.6 months is still 59 months old. */
     const val MUAC_MAX_AGE_MONTHS = 59f
 
     fun muacBand(muacMm: Float?, ageMonths: Float): MuacBand {
         if (muacMm == null) return MuacBand.NOT_APPLICABLE
-        if (ageMonths < MUAC_MIN_AGE_MONTHS || ageMonths > MUAC_MAX_AGE_MONTHS) return MuacBand.NOT_APPLICABLE
+        if (ageMonths < MUAC_MIN_AGE_MONTHS || ageMonths >= MUAC_MAX_AGE_MONTHS + 1f) return MuacBand.NOT_APPLICABLE
         return when {
             muacMm < MUAC_SAM_MM -> MuacBand.SAM
             muacMm < MUAC_MAM_MM -> MuacBand.MAM
@@ -136,6 +137,10 @@ object GrowthInterpretation {
         z?.heightForAge?.let { list += lengthForAge(it, ageMonths) }
         z?.bmiForAge?.let { list += bmiForAge(it) }
         if (muacMm != null) list += muacFinding(muacMm, ageMonths)
-        return list.sortedByDescending { it.severity.ordinal }
+        // NOT_ASSESSED is the last enum entry, so sorting on ordinal alone put "not
+        // applicable" above a severe finding.
+        return list.sortedByDescending {
+            if (it.severity == DomainStatus.NOT_ASSESSED) -1 else it.severity.ordinal
+        }
     }
 }

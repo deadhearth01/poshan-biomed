@@ -19,6 +19,7 @@ import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.attention.AttentionMetrics
+import com.teamposhan.biomed.domain.growth.GrowthInterpretation
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.immunization.ImmunizationSchedule
 import com.teamposhan.biomed.domain.milestones.AgeBand
@@ -300,16 +301,17 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
 
     /** A brand-new session for this child, persisted and made current. */
     private fun mintSession(child: ChildProfile): AssessmentSession {
-        val chrono = chronologicalMonths(child)
         val corrected = correctedMonths(child)
+        // Doses already recorded are still given at the next visit. Starting empty reported
+        // every earlier vaccine as overdue again.
+        val given = repo.sessionsForChild(child.id)
+            .firstOrNull { it.givenVaccines.isNotEmpty() }?.givenVaccines.orEmpty()
         val session = repo.newSession(child.id).copy(
+            givenVaccines = given,
             ageMonthsAtAssessment = AgeCalculator.assessmentMonths(child),
             correctedAgeMonths = corrected,
             assessorRole = _role.value,
         )
-        if (corrected != null && corrected != chrono) {
-            // keep chrono via ageMonthsAtAssessment already corrected; store chrono in dq later
-        }
         repo.upsertSession(session)
         _session.value = session
         return session
@@ -335,7 +337,10 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         child: ChildProfile?,
         module: Module,
     ): ModuleProgress.Progress {
-        val age = child?.let { ageMonths(it) } ?: session?.ageMonthsAtAssessment ?: 12f
+        // The session's own age first: that is what chose its questions. Using today's age
+        // made a finished visit look unfinished once the child grew into the next band.
+        val age = session?.ageMonthsAtAssessment?.takeIf { it > 0f }
+            ?: child?.let { ageMonths(it) } ?: 12f
         return ModuleProgress.of(session, age, module.toDomain())
     }
 
@@ -422,9 +427,11 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
      * an assessment in progress, and marking it complete is still an explicit act.
      */
     private fun rescored(session: AssessmentSession): AssessmentSession {
+        // Once a composite exists it must follow the answers, or the home screen keeps
+        // showing a band worked out from answers that have since changed.
+        if (session.composite != null) return withComposite(session)
         if (session.answers.isEmpty()) return session
-        val chrono = chronologicalMonthsOf(session)
-        val scoring = Scoring.evaluate(session.ageMonthsAtAssessment, chrono, session.answers)
+        val scoring = Scoring.evaluate(session.ageMonthsAtAssessment, chronologicalMonthsOf(session), session.answers)
         return session.copy(
             categoryResults = scoring.categories,
             dq = scoring.dq,
@@ -598,20 +605,25 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
      * home screen and the child profile reflects what has actually been measured so far.
      */
     private fun withComposite(session: AssessmentSession): AssessmentSession {
-        val scored = rescored(session)
-        val chrono = chronologicalMonthsOf(scored)
-        val scoring = Scoring.evaluate(scored.ageMonthsAtAssessment, chrono, scored.answers)
-        val ageDays = (scored.ageMonthsAtAssessment * 30.4375f).toInt()
-        val overdue = ImmunizationSchedule.overdueFraction(ageDays, scored.givenVaccines.toSet())
-        return scored.copy(
+        val chrono = chronologicalMonthsOf(session)
+        val scoring = Scoring.evaluate(session.ageMonthsAtAssessment, chrono, session.answers)
+        // Vaccines are due by actual age, also for a child born early.
+        val overdue = ImmunizationSchedule.overdueFraction(
+            (chrono * 30.4375f).toInt(), session.givenVaccines.toSet(),
+        )
+        val answered = session.answers.isNotEmpty()
+        return session.copy(
+            categoryResults = if (answered) scoring.categories else session.categoryResults,
+            dq = if (answered) scoring.dq else session.dq,
             composite = CompositeRiskEngine.compute(
                 categories = scoring.categories,
                 redFlags = scoring.redFlags,
                 dq = scoring.dq,
-                growthZ = scored.growthZ,
-                attention = scored.attention,
-                vitaminD = scored.vitaminD,
+                growthZ = session.growthZ,
+                attention = session.attention,
+                vitaminD = session.vitaminD,
                 overdueFraction = overdue,
+                muac = GrowthInterpretation.muacBand(session.growth?.muacMm, session.ageMonthsAtAssessment),
             ),
         )
     }
@@ -620,7 +632,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         val current = _session.value ?: return
         val given = current.givenVaccines.toMutableList()
         if (given.contains(id)) given.remove(id) else given.add(id)
-        persist(current.copy(givenVaccines = given))
+        persist(rescored(current.copy(givenVaccines = given)))
     }
 
     fun scoredCategories(): List<com.teamposhan.biomed.data.model.CategoryResult> {
@@ -634,27 +646,8 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
 
     fun finalize(): AssessmentSession {
         val current = _session.value ?: return AssessmentSession(id = "empty", childId = "")
-        val chrono = chronologicalMonthsOf(current)
-        val scoring = Scoring.evaluate(current.ageMonthsAtAssessment, chrono, current.answers)
-        val child = repo.child(current.childId)
-        val ageDays = (current.ageMonthsAtAssessment * 30.4375f).toInt()
-        val overdue = ImmunizationSchedule.overdueFraction(ageDays, current.givenVaccines.toSet())
-
-        val composite = CompositeRiskEngine.compute(
-            categories = scoring.categories,
-            redFlags = scoring.redFlags,
-            dq = scoring.dq,
-            growthZ = current.growthZ,
-            attention = current.attention,
-            vitaminD = current.vitaminD,
-            overdueFraction = overdue,
-        )
-
-        val finalized = current.copy(
+        val finalized = withComposite(current).copy(
             completedAt = System.currentTimeMillis(),
-            categoryResults = scoring.categories,
-            dq = scoring.dq,
-            composite = composite,
             status = SessionStatus.COMPLETED,
         )
         repo.upsertSession(finalized)
@@ -666,7 +659,11 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
 
     private fun chronologicalMonthsOf(session: AssessmentSession): Float {
         val child = repo.child(session.childId) ?: return session.ageMonthsAtAssessment
-        return AgeCalculator.chronologicalMonths(child)
+        // The child's age on the day of the visit, not today: a session resumed or edited
+        // later was still answered for the age they were then.
+        val visitDay = java.time.Instant.ofEpochMilli(session.startedAt)
+            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        return AgeCalculator.chronologicalMonths(child, visitDay)
     }
 
     private fun persist(session: AssessmentSession) {

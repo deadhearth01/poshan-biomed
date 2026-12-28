@@ -103,10 +103,10 @@ Four responses, scored:
 **Developmental quotient:**
 
 ```
-DQ = (developmental age ÷ chronological age) × 100
+DQ = (developmental age ÷ assessed age) × 100
 ```
 
-Developmental age accumulates band by band: the fraction of credit earned in each band multiplied by that band's width in months.
+Developmental age accumulates band by band: the fraction of credit earned in each band multiplied by the months of that band the child has lived through. A child with every milestone therefore scores 100 at any age. The assessed age is the chronological age, corrected for children born before 37 weeks until 24 months — the same age that chose the questions.
 
 **Domain status**, in precedence order:
 

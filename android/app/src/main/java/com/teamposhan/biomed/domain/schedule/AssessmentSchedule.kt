@@ -71,19 +71,17 @@ object AssessmentSchedule {
             .sortedBy { it.startedAt }
         val drafts = sessions.filter { it.status == SessionStatus.DRAFT }
 
-        val usedSessions = mutableSetOf<String>()
-
         return contacts.map { contact ->
             val band = AgeBand.forAge(contact.ageMonths.toFloat())
 
             // A contact counts as done when a completed session screened this band at or
             // after the contact age (so a 6-month contact is satisfied by a 6-month screen,
-            // not by the 4-month one).
+            // not by the 4-month one). One session may satisfy two contacts in the same
+            // band: a first visit at 6 months asks everything the 4-month one would have,
+            // and claiming it for only the 4-month contact left the 6-month one overdue.
             val match = completed
-                .filter { it.id !in usedSessions }
                 .filter { AgeBand.forAge(it.ageMonthsAtAssessment) == band }
                 .firstOrNull { it.ageMonthsAtAssessment >= contact.ageMonths - 0.5f }
-            if (match != null) usedSessions += match.id
 
             val draftInBand = drafts
                 .filter { AgeBand.forAge(it.ageMonthsAtAssessment) == band }

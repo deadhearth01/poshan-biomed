@@ -31,6 +31,7 @@ object MuacTrigger {
 
     /** WHO age window for MUAC-based screening. */
     const val MIN_AGE_MONTHS = 6f
+    /** Last completed month, inclusive: the window closes at 60. */
     const val MAX_AGE_MONTHS = 59f
 
     /** Z-score at or below which the arm measurement is prompted. */
@@ -60,7 +61,7 @@ object MuacTrigger {
         weightKg: Float?,
         heightCm: Float?,
     ): Decision {
-        if (ageMonths < MIN_AGE_MONTHS || ageMonths > MAX_AGE_MONTHS) {
+        if (ageMonths < MIN_AGE_MONTHS || ageMonths >= MAX_AGE_MONTHS + 1f) {
             return Decision.OutOfAgeRange
         }
 

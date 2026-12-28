@@ -448,7 +448,7 @@ it when Appwrite returns `collection_not_found`, `user_unauthorized` or
      per-category `CategoryResult` (status from red flags → missed-earlier milestones →
      `currentConcerns >= max(2, ceil(0.5 × currentBandQuestions))` → ≥1 concern), triggered
      `RedFlag`s from the AIIMS chart, and a `DevelopmentalQuotient`
-     (dev age accumulated band-by-band, `DQ = devAge / chronoAge × 100`; ≥85 on track,
+     (dev age accumulated band-by-band, `DQ = devAge / assessedAge × 100`; ≥85 on track,
      ≥70 concern, else delayed).
    * `ImmunizationSchedule.overdueFraction(ageDays, given)`.
    * `CompositeRiskEngine.compute(...)` — weighted 0.40 dev / 0.20 growth / 0.20 attention /
@@ -584,9 +584,9 @@ Things that will otherwise cost a new developer an afternoon.
 1. **Git LFS is required.** Images, PDFs and the ML models are LFS objects; run
    `git lfs pull` after cloning. Build with the committed wrapper — see
    `docs/09-build-and-release.md`.
-2. **No tests at all.** No `src/test`, no `src/androidTest`, no test dependencies in
-   `build.gradle.kts` — despite `testInstrumentationRunner` being configured. The domain
-   layer (scoring, WHO LMS, immunisation, risk engines) is pure and would be cheap to cover.
+2. **Domain tests only.** `src/test` covers scoring, WHO LMS, immunisation, scheduling and
+   the risk engines; run `./gradlew testDebugUnitTest`. There is no `src/androidTest`, so
+   screens, camera and sync are untested.
 3. **Adding a non-defaulted field to any model silently wipes local data** — see §4.5.
    `JsonFileStore.read()` swallows every decode exception and returns the empty fallback.
    There is no corrupted-file backup and no logging.

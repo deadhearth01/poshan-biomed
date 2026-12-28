@@ -310,7 +310,10 @@ object VitaminDRiskModel {
         if (hasSkinType) max += SkinType.VI.riskPoints + 2 // type + interaction
         max += 2 + 2 + 1 + 2                               // indoors, covered, pollution, no window
         if (ProphylaxisAdvice.forAge(ageMonths).universal) max += 3 + 2 // drops, breastfed
-        max += 1 + 2 + 1 + 1                               // preterm, maternal, calcium, intake
+        max += 2 + 1 + 1                                   // maternal, calcium, intake
+        // Only asked in infancy; counting it later held older children to a ceiling they
+        // could not reach.
+        if (VitaminDCounselling.PREMATURE in VitaminDCounselling.forAge(ageMonths)) max += 1
         return max
     }
 }

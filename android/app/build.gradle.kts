@@ -88,6 +88,11 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        // android.util.Log and friends return defaults instead of throwing in JVM tests.
+        unitTests.isReturnDefaultValues = true
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -127,4 +132,6 @@ dependencies {
     implementation(libs.mlkit.face)
     implementation(libs.mediapipe.tasks)
     implementation(libs.androidx.work.runtime)
+
+    testImplementation(libs.junit)
 }

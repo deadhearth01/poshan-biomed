@@ -171,6 +171,9 @@ object ReportBuilder {
                 "${AgeCalculator.format(it.developmentalAgeMonths)} " +
                     "(chronological ${AgeCalculator.format(it.chronologicalAgeMonths)})",
             )
+            session.correctedAgeMonths?.let { c ->
+                row("Corrected age", "${AgeCalculator.format(c)} (used for scoring)")
+            }
             appendLine()
         }
         session.categoryResults.forEach { c ->

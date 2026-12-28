@@ -68,8 +68,9 @@ object ModuleProgress {
         // Every band up to this child's age, which is what the questionnaire actually asks.
         val questions = MilestoneBank.upTo(ageMonths)
         val nutrition = NutritionQuestionBank.forAge(ageMonths)
+        val questionIds = questions.mapTo(HashSet()) { it.id }
         val answeredMilestones = session?.answers
-            ?.count { it.response != null && questions.any { q -> q.id == it.questionId } }
+            ?.count { it.response != null && it.questionId in questionIds }
             ?: 0
         val answeredNutrition = session?.nutritionAnswers
             ?.count { entry -> nutrition.any { it.id == entry.key } }

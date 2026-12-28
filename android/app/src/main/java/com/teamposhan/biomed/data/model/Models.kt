@@ -292,7 +292,13 @@ data class DevelopmentalQuotient(
     val developmentalAgeMonths: Float = 0f,
     val chronologicalAgeMonths: Float = 0f,
     val dq: Float = 0f,
-)
+    /** Age the questions were chosen for: corrected for preterm children. 0 in older records. */
+    val assessedAgeMonths: Float = 0f,
+) {
+    /** The age the quotient compares against. */
+    val referenceAgeMonths: Float
+        get() = if (assessedAgeMonths > 0f) assessedAgeMonths else chronologicalAgeMonths
+}
 
 @Serializable
 data class CompositeRisk(

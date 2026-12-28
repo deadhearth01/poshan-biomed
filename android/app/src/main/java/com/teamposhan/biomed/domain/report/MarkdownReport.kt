@@ -91,6 +91,7 @@ object MarkdownReport {
             row("Score out of 100", "${dq.dq.toInt()}")
             row("Skill age", AgeCalculator.format(dq.developmentalAgeMonths))
             row("Actual age", AgeCalculator.format(dq.chronologicalAgeMonths))
+            session.correctedAgeMonths?.let { row("Age corrected for early birth", AgeCalculator.format(it)) }
             appendLine()
         }
         if (session.categoryResults.isNotEmpty()) {

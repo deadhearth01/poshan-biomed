@@ -374,7 +374,7 @@ data class EarlyMarkerResult(
             questions: List<EarlyMarkerQuestion>,
             answers: Map<String, ResponseType>,
         ): EarlyMarkerResult {
-            if (questions.isEmpty() || answers.isEmpty()) {
+            if (questions.none { answers[it.id] != null }) {
                 return EarlyMarkerResult(0, questions.size, 0f, emptyList(), false, Signal.NOT_ASSESSED)
             }
 

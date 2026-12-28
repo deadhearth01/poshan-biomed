@@ -38,7 +38,7 @@ Output APK: `android/app/build/outputs/apk/debug/app-debug.apk` (~83 MB debug).
 | `compileSdk` / `targetSdk` | 36 |
 | `minSdk` | 24 |
 | `versionCode` / `versionName` | 8 / `0.7.1` (bumped by `tools/save-apk.ps1`) |
-| `testInstrumentationRunner` | declared, but **no `src/test` or `src/androidTest` exists** |
+| Tests | `./gradlew testDebugUnitTest` (domain layer); no `src/androidTest` |
 | debug `isMinifyEnabled` | `false` |
 
 There is **no release signing configuration**. Every APK in `apks/` is a debug build,

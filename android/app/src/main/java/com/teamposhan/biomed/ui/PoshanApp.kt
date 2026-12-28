@@ -229,8 +229,8 @@ fun PoshanApp(container: PoshanContainer) {
                             if (child == null) {
                                 nav.navigate(Routes.CHILD_FORM)
                             } else {
-                                vm.startSession(child)
-                                val progress = vm.progressOf(session, child, module)
+                                val current = vm.startSession(child)
+                                val progress = vm.progressOf(current, child, module)
                                 val done = vm.lastCompleted(child.id, module)
                                 when {
                                     // Half-finished: resume silently. Everything is already
@@ -839,7 +839,8 @@ fun PoshanApp(container: PoshanContainer) {
                     androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
                         if (child != null) {
                             ImmunizationScreen(
-                                ageMonths = vm.ageMonths(child),
+                                // Vaccines follow actual age, not age corrected for early birth.
+                                ageMonths = vm.chronologicalMonths(child),
                                 given = session?.givenVaccines?.toSet() ?: emptySet(),
                                 onToggle = { vm.toggleVaccine(it) },
                             )

@@ -290,10 +290,13 @@ object MilestoneBank {
             "Can your child manage simple daily routines with minimal assistance?"))
     }
 
-    fun forAge(months: Float): List<MilestoneQuestion> {
-        val band = AgeBand.forAge(months)
-        return questions.filter { it.band == band }
-    }
+    // Looked up on every answer and every recomposition, so indexed once.
+    private val byBand: Map<AgeBand, List<MilestoneQuestion>> = questions.groupBy { it.band }
+    private val byId: Map<String, MilestoneQuestion> = questions.associateBy { it.id }
+
+    fun forBand(band: AgeBand): List<MilestoneQuestion> = byBand[band].orEmpty()
+
+    fun forAge(months: Float): List<MilestoneQuestion> = forBand(AgeBand.forAge(months))
 
     /** Questions for a category within the child's band. */
     fun forAgeAndCategory(months: Float, category: AssessmentCategory): List<MilestoneQuestion> =
@@ -309,7 +312,7 @@ object MilestoneBank {
     fun upTo(months: Float): List<MilestoneQuestion> =
         questions.filter { it.band.minMonths <= months }
 
-    fun byId(id: String): MilestoneQuestion? = questions.firstOrNull { it.id == id }
+    fun byId(id: String): MilestoneQuestion? = byId[id]
 
     fun all(): List<MilestoneQuestion> = questions
 }

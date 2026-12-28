@@ -338,7 +338,7 @@ private fun MilestoneDetail(
     )
     Gap(14)
 
-    if (dq != null && dq.chronologicalAgeMonths > 0f) {
+    if (dq != null && dq.referenceAgeMonths > 0f) {
         BigNumber(
             value = "${dq.dq.roundToInt()}",
             caption = "out of 100",
@@ -352,7 +352,7 @@ private fun MilestoneDetail(
         Gap(8)
         Text(
             "This compares the skills your child shows now with what is usual at " +
-                "${AgeCalculator.format(dq.chronologicalAgeMonths)}. A child doing the " +
+                "${AgeCalculator.format(dq.referenceAgeMonths)}. A child doing the " +
                 "skills usual for their age lands around 100.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

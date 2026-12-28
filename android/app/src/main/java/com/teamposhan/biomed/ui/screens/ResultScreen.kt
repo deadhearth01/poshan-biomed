@@ -895,7 +895,7 @@ private fun ReportModuleSections(
                         Text("Developmental quotient", style = MaterialTheme.typography.titleSmall)
                         Text(
                             "Developmental age ${AgeCalculator.format(dq.developmentalAgeMonths)} " +
-                                "against ${AgeCalculator.format(dq.chronologicalAgeMonths)}",
+                                "against ${AgeCalculator.format(dq.referenceAgeMonths)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
