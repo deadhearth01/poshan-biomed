@@ -14,7 +14,7 @@ Unable to hold or grasp a rattle	झुनझुना पकड़ नहीं
 No sitting without support	सहारे के बिना बैठ नहीं पाता
 Physiotherapy / developmental review	फ़िज़ियोथेरेपी / विकास की जाँच
 No standing with assistance	सहारे से भी खड़ा नहीं होता
-Physiotherapy referral	फ़िज़ियोथेरेपी के लिए भेजें
+Physiotherapy referral	फ़िज़ियोथेरेपी के लिए दिखाएँ
 No pincer grasp	अँगूठे और उँगली से चीज़ नहीं उठाता
 No babbling / vocal imitation	तुतलाता या आवाज़ों की नकल नहीं करता
 Speech & hearing review	बोलने और सुनने की जाँच
@@ -982,8 +982,6 @@ The x-axis is age in completed months and years; the y-axis is {0}. The dot is t
 The WHO publishes this indicator as two sheets, split at 24 months, because the child stops being measured lying down and starts being measured standing. There is a small, expected step in the curves at that point.	WHO इसे 24 महीने पर दो चार्ट में बाँटता है, क्योंकि तब बच्चे को लिटाकर नहीं, खड़ा करके नापा जाता है। उस जगह रेखा में हल्का सा फ़र्क आना सामान्य है।
 below the 1st percentile	100 में सबसे नीचे के 1 से भी कम
 above the 99th percentile	100 में सबसे ऊपर के 1 से भी ज़्यादा
-{0}th percentile	100 में {0}वें स्थान पर
-Not specified	नहीं बताया
 Tracking steadily along the same z-curve since the first visit.	पहली जाँच से अब तक एक ही रेखा पर ठीक चल रहा है।
 Down by {0} SD since the first visit. Growth is falling behind: look at feeding and illness.	पहली जाँच से {0} SD नीचे आया है। बढ़त पीछे छूट रही है: खान-पान और बीमारी पर ध्यान दें।
 Down a little, {0} SD, since the first visit. Look again at the next visit.	पहली जाँच से थोड़ा, {0} SD, नीचे आया है। अगली बार फिर देखें।
@@ -1189,3 +1187,95 @@ right	दाएँ
 middle	बीच
 within {0}°	{0}° के अंदर
 learning	सीख रहा है
+Speech & hearing assessment	बोलने और सुनने की जाँच
+Developmental / behavioural review	विकास और व्यवहार की जाँच
+Nutrition counselling	पोषण की सलाह
+Nutrition / growth assessment at PHC	प्राथमिक स्वास्थ्य केंद्र में पोषण और बढ़त की जाँच
+Nutrition Rehabilitation Centre today	आज ही पोषण पुनर्वास केंद्र
+Developmental / vision review	विकास और आँखों की जाँच
+Consider serum 25(OH)D test	विटामिन डी की खून की जाँच, सीरम 25(OH)D, पर विचार करें
+weight for age	उम्र के हिसाब से वज़न
+height for age	उम्र के हिसाब से लंबाई
+Very light	बहुत हल्का
+Light	हल्का
+Intermediate	मध्यम
+Tan	गेहुँआ
+Brown	साँवला
+Dark	गहरा
+Burns easily, rarely tans	धूप में जल्दी जलती है, कम ही साँवली होती है
+Burns easily, tans a little	धूप में जल्दी जलती है, थोड़ी साँवली होती है
+Sometimes burns, tans gradually	कभी-कभी जलती है, धीरे-धीरे साँवली होती है
+Rarely burns, tans easily	कम ही जलती है, आसानी से साँवली होती है
+Very rarely burns, tans deeply	बहुत कम जलती है, गहरी साँवली होती है
+Never burns, deeply pigmented	कभी नहीं जलती, बहुत गहरी
+pictures	तस्वीरें
+size	आकार
+eyes clear	आँखें साफ़
+eyes	आँखें
+distance	दूरी
+head	सिर
+light	रोशनी
+pupil size	पुतली का आकार
+showing	दिख रहा है
+looking	नज़र
+calibration	आँखों का मिलान
+up	ऊपर
+down	नीचे
+talking: {0}	बोल रहा है: {0}
+nobody	कोई नहीं
+{0} to {1}	{0} से {1}
+Below {0} SD	{0} SD से नीचे
+Above {0} SD	{0} SD से ऊपर
+{0} to {1} SD	{0} से {1} SD
+{0} of 100 children measure less	100 में से {0} बच्चों की नाप इससे कम है
+Severe acute malnutrition (SAM)	गंभीर कुपोषण (SAM)
+Moderate acute malnutrition (MAM)	मध्यम कुपोषण (MAM)
+Birth to 2 years	जन्म से 2 साल
+2 to 5 years	2 से 5 साल
+Birth to 5 years	जन्म से 5 साल
+Breastfeeding	माँ का दूध
+Mixed	दूध और खाना दोनों
+Family food	घर का खाना
+Grains	अनाज
+Dal/Legumes	दालें
+Milk	दूध
+Eggs	अंडे
+Meat/Fish	मांस/मछली
+Vegetables	सब्ज़ियाँ
+Fruits	फल
+Fats/Oil	घी/तेल
+BCG	बी.सी.जी. (BCG)
+bOPV-0	पोलियो की बूँदें (bOPV-0)
+bOPV-1	पोलियो की बूँदें (bOPV-1)
+bOPV-2	पोलियो की बूँदें (bOPV-2)
+bOPV-3	पोलियो की बूँदें (bOPV-3)
+Pentavalent-1	पेंटावैलेंट-1
+Pentavalent-2	पेंटावैलेंट-2
+Pentavalent-3	पेंटावैलेंट-3
+fIPV-1	पोलियो का टीका (fIPV-1)
+fIPV-2	पोलियो का टीका (fIPV-2)
+fIPV-3	पोलियो का टीका (fIPV-3)
+RVV-1	रोटावायरस की बूँदें (RVV-1)
+RVV-2	रोटावायरस की बूँदें (RVV-2)
+RVV-3	रोटावायरस की बूँदें (RVV-3)
+PCV-1	निमोनिया का टीका (PCV-1)
+PCV-2	निमोनिया का टीका (PCV-2)
+MR-1	खसरा-रूबेला (MR-1)
+MR-2	खसरा-रूबेला (MR-2)
+Td	टिटनेस-डिप्थीरिया (Td)
+IPV (IAP)	IPV (IAP)
+IAP	IAP
+middle of the boys' and girls' charts	लड़कों और लड़कियों के चार्ट के बीच में
+Question	सवाल
+Answer	जवाब
+Skin makes vitamin D quickly. Short spells outside are enough, and burning is the greater risk.	त्वचा जल्दी विटामिन डी बना लेती है। थोड़ी देर बाहर रहना काफ़ी है; त्वचा जलने का खतरा ज़्यादा है।
+A short spell outside near midday is enough.	दोपहर के आसपास थोड़ी देर बाहर रहना काफ़ी है।
+A little longer outside than lighter skin needs for the same benefit.	उतने ही फ़ायदे के लिए हल्की त्वचा से थोड़ी ज़्यादा देर बाहर रहना चाहिए।
+Around twice as long outside as lighter skin, for the same vitamin D.	उतने ही विटामिन डी के लिए हल्की त्वचा से करीब दोगुनी देर बाहर रहना चाहिए।
+Melanin filters sunlight well, so noticeably longer outside is needed. This is protection against burning, not a problem with the skin.	त्वचा का रंग धूप को अच्छी तरह रोकता है, इसलिए काफ़ी ज़्यादा देर बाहर रहना चाहिए। यह जलने से बचाव है, त्वचा में कोई कमी नहीं।
+Melanin filters sunlight strongly. Considerably longer outside is needed for the same vitamin D.	त्वचा का रंग धूप को बहुत रोकता है। उतने ही विटामिन डी के लिए बहुत ज़्यादा देर बाहर रहना चाहिए।
+Put the grey card in the right-hand box. Without it the light in the room changes the answer.	दाएँ खाने में स्लेटी कार्ड रखें। इसके बिना कमरे की रोशनी से नतीजा बदल जाता है।
+Most of that box was not skin. Fill it with bare skin from the inner arm, and move out of direct sun.	उस खाने में ज़्यादातर त्वचा नहीं थी। उसे बाँह के अंदर की खुली त्वचा से भरें, और सीधी धूप से हट जाएँ।
+Fill the left box with bare skin	बाएँ खाने को खुली त्वचा से भरें
+Move into better light	बेहतर रोशनी में आएँ
+Saved on this phone. Backed up when you are online.	इसी फ़ोन में सहेजा गया। इंटरनेट मिलने पर बैकअप हो जाएगा।

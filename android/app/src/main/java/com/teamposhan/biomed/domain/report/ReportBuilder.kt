@@ -215,10 +215,11 @@ object ReportBuilder {
         val signs = RicketsScreenResult.evaluate(session.vitaminDAnswers)
         add(Heading(tr("Signs of weak bones")))
         when {
-            session.vitaminDAnswers.isEmpty() -> add(Say(tr("Not checked at this visit.")))
-            signs.signsPresent.isEmpty() -> add(Say(tr("None were seen.")))
+            !signs.checked -> add(Say(tr("Not checked at this visit.")))
+            signs.signsPresent.isEmpty() && signs.unsure.isEmpty() -> add(Say(tr("None were seen.")))
             else -> {
                 signs.signsPresent.forEach { add(Point(tr(it.question) + " " + tr("Yes"), worry = true)) }
+                signs.unsure.forEach { add(Point(tr(it.question) + " " + tr("Not sure"), worry = true)) }
                 add(Say(if (signs.urgent) tr("This needs to be seen today.") else tr("A doctor should check this.")))
             }
         }
@@ -237,9 +238,9 @@ object ReportBuilder {
         }
         val day = Instant.ofEpochMilli(session.startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
         val states = ImmunizationSchedule.statusFor((AgeCalculator.chronologicalMonths(child, day) * 30.4375f).toInt(), session.givenVaccines.toSet(), includeIap = false)
-        add(Row(tr("Given"), states.filter { it.status == DoseStatus.GIVEN }.joinToString { it.dose.name }.ifEmpty { tr("none") }))
+        add(Row(tr("Given"), states.filter { it.status == DoseStatus.GIVEN }.joinToString { tr(it.dose.name) }.ifEmpty { tr("none") }))
         val late = states.filter { it.status == DoseStatus.OVERDUE }
-        if (late.isNotEmpty()) add(Row(tr("Overdue"), late.joinToString { it.dose.name }, worry = true))
+        if (late.isNotEmpty()) add(Row(tr("Overdue"), late.joinToString { tr(it.dose.name) }, worry = true))
     }
 
     private fun statusName(status: DomainStatus): String = when (status) {

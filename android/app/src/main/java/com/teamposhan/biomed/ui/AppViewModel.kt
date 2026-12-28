@@ -1,7 +1,5 @@
 package com.teamposhan.biomed.ui
 
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.stateIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -37,6 +35,7 @@ import com.teamposhan.biomed.domain.risk.CompositeRiskEngine
 import com.teamposhan.biomed.domain.risk.ProphylaxisAdvice
 import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
 import com.teamposhan.biomed.domain.risk.RicketsScreenResult
+import com.teamposhan.biomed.domain.risk.SunWindow
 import com.teamposhan.biomed.domain.risk.VitaminDCounselling
 import com.teamposhan.biomed.domain.risk.VitaminDRiskModel
 import com.teamposhan.biomed.domain.scoring.Scoring
@@ -47,9 +46,11 @@ import com.teamposhan.biomed.text.tr
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class AppViewModel(private val container: PoshanContainer) : ViewModel() {
@@ -186,7 +187,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         if (_syncing.value || !canBackUp) return
         if (!network.isOnline()) {
             _syncState.value = com.teamposhan.biomed.data.remote.AppwriteSyncRepository.SyncReport(
-                message = tr(OFFLINE_MESSAGE), retryable = true,
+                message = tr("Saved on this phone. Backed up when you are online."), retryable = true,
             )
             return
         }
@@ -203,7 +204,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
             }.getOrElse {
                 com.teamposhan.biomed.data.remote.AppwriteSyncRepository.SyncReport(
                     failed = 1,
-                    message = tr(OFFLINE_MESSAGE),
+                    message = tr("Saved on this phone. Backed up when you are online."),
                 )
             }
             if (report.failed == 0) syncedState = sending
@@ -630,13 +631,15 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
             answers = current.vitaminDAnswers,
             ageMonths = current.ageMonthsAtAssessment,
             prophylaxis = status,
-            sunWindowAvailable = null,
+            // The page shows this same sum. Without the place here, the saved result could be
+            // milder than the one the family had just been shown.
+            sunWindowAvailable = SunWindow.reachable(lastKnownLatitude(), LocalDate.now().dayOfYear),
         )
         val band = when {
             screen.urgent -> RiskBand.PRIORITY
             screen.refer -> RiskBand.REVIEW
             risk.tier == VitaminDRiskModel.Tier.HIGH -> RiskBand.REVIEW
-            adherence.needsFollowUp -> RiskBand.MONITOR
+            adherence.needsFollowUp || screen.unsure.isNotEmpty() -> RiskBand.MONITOR
             risk.tier == VitaminDRiskModel.Tier.MODERATE -> RiskBand.MONITOR
             else -> RiskBand.ON_TRACK
         }
@@ -744,8 +747,6 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
     private companion object {
         /** Wait after a failed automatic sync before trying again. */
         const val SYNC_RETRY_MS = 30_000L
-
-        const val OFFLINE_MESSAGE = "Saved on this phone. Backed up when you are online."
     }
 
     private fun persist(session: AssessmentSession) {

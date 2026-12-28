@@ -612,7 +612,7 @@ private fun LockCard(state: SkinReadingLock.State, locked: Boolean) {
         when (state) {
             is SkinReadingLock.State.Waiting -> {
                 Text(
-                    state.reason,
+                    tr(state.reason),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.error,

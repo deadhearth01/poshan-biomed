@@ -1,9 +1,7 @@
 package com.teamposhan.biomed.domain.risk
 
 import com.teamposhan.biomed.data.model.ResponseType
-import com.teamposhan.biomed.domain.milestones.AgeBand
-import kotlin.math.abs
-import kotlin.math.acos
+import com.teamposhan.biomed.text.tr
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -242,6 +240,10 @@ data class RicketsScreenResult(
     val signsPresent: List<RicketsSign>,
     val urgent: Boolean,
     val refer: Boolean,
+    /** Signs nobody could say yes or no to. Not a sign, but not "none were seen" either. */
+    val unsure: List<RicketsSign> = emptyList(),
+    /** False when the sign questions were left alone, even if others of this part were answered. */
+    val checked: Boolean = true,
 ) {
     companion object {
         fun evaluate(answers: Map<String, ResponseType>): RicketsScreenResult {
@@ -252,6 +254,8 @@ data class RicketsScreenResult(
                 signsPresent = present,
                 urgent = present.contains(RicketsSign.SEIZURE),
                 refer = present.isNotEmpty(),
+                unsure = RicketsSign.entries.filter { answers[it.id] == ResponseType.NOT_SURE || answers[it.id] == ResponseType.MAYBE },
+                checked = RicketsSign.entries.any { it.id in answers },
             )
         }
     }
@@ -283,9 +287,9 @@ object SunWindow {
         val available: Boolean get() = startHour >= 0
 
         fun format(): String = if (!available) {
-            "The sun does not get high enough today for the skin to make vitamin D."
+            tr("The sun does not get high enough today for the skin to make vitamin D.")
         } else {
-            "%02d:%02d to %02d:%02d".format(startHour, startMinute, endHour, endMinute)
+            tr("{0} to {1}", "%02d:%02d".format(startHour, startMinute), "%02d:%02d".format(endHour, endMinute))
         }
 
         companion object {
@@ -308,6 +312,9 @@ object SunWindow {
         val sinAltitude = sin(latRad) * sin(decRad) + cos(latRad) * cos(decRad) * cos(haRad)
         return Math.toDegrees(kotlin.math.asin(sinAltitude.coerceIn(-1.0, 1.0)))
     }
+
+    /** Whether the sun gets high enough at this place on this day; null when the place is unknown. */
+    fun reachable(latitudeDeg: Double?, dayOfYear: Int): Boolean? = latitudeDeg?.let { todayWindow(it, dayOfYear).available }
 
     /** The band of local time today during which solar altitude stays above the threshold. */
     fun todayWindow(latitudeDeg: Double, dayOfYear: Int): Window {

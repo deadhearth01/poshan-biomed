@@ -446,7 +446,7 @@ fun ChildListScreen(
                         Column(Modifier.weight(1f)) {
                             Text(child.name, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "${AgeCalculator.format(AgeCalculator.assessmentMonths(child))} · ${when (child.sex) { Sex.FEMALE -> "Girl"; Sex.MALE -> "Boy"; Sex.OTHER -> "Child" }}",
+                                "${AgeCalculator.format(AgeCalculator.assessmentMonths(child))} · ${when (child.sex) { Sex.FEMALE -> tr("Girl"); Sex.MALE -> tr("Boy"); Sex.OTHER -> tr("Child") }}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

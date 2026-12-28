@@ -364,16 +364,19 @@ private const val READY_MS = 2_200L
 private fun isShortOfMemory(context: Context) =
     (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).let { it.isLowRamDevice || it.memoryClass < 192 }
 
+/** "left" or "right", in the language on screen. */
+private fun side(name: String) = tr(name.lowercase())
+
 /** What is on the screen, for the advanced view. */
 private fun sceneLines(scene: Scene?, tMs: Long): List<Line> {
     val name = when (scene) {
         null -> "-"
         is Scene.Point, is Scene.Glide -> tr("learning this child's eyes")
         is Scene.Getter -> tr("waiting for the child to look")
-        is Scene.Choice -> tr("children {0}, patterns {1}", scene.peopleOn.name.lowercase(), scene.peopleOn.other.name.lowercase())
-        is Scene.Talk -> "talking: ${scene.speakerAt(tMs)?.name?.lowercase() ?: "nobody"}"
-        is Scene.Cue -> if (tMs < Scene.Cue.TURN_AT_MS) tr("looking at the child") else tr("looks to the {0}", scene.towards.name.lowercase())
-        is Scene.Shift -> if (tMs < Scene.Shift.APPEARS_AT_MS) tr("middle only") else tr("something new, {0}", scene.to.name.lowercase())
+        is Scene.Choice -> tr("children {0}, patterns {1}", side(scene.peopleOn.name), side(scene.peopleOn.other.name))
+        is Scene.Talk -> tr("talking: {0}", scene.speakerAt(tMs)?.let { side(it.name) } ?: tr("nobody"))
+        is Scene.Cue -> if (tMs < Scene.Cue.TURN_AT_MS) tr("looking at the child") else tr("looks to the {0}", side(scene.towards.name))
+        is Scene.Shift -> if (tMs < Scene.Shift.APPEARS_AT_MS) tr("middle only") else tr("something new, {0}", side(scene.to.name))
         is Scene.NameCall -> tr("calling the name")
         is Scene.Dance -> tr("a rest")
     }

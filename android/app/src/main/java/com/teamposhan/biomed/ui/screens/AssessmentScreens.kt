@@ -481,6 +481,7 @@ fun NutritionScreen(
                             tr("This child's {0} is {1} SD, below the normal range. The arm shows whether they are dangerously thin and need care today.", tr(d.trigger), "%+.1f".format(d.worstZ)),
                             style = MaterialTheme.typography.bodyMedium,
                         )
+                        WhyButton(WhyLibrary.muacCutoffs)
                     }
                     Spacer(Modifier.height(10.dp))
                     MeasurementGuideCard(MeasurementHowTo.muac)

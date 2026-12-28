@@ -119,6 +119,13 @@ object GrowthStandards {
 
     /** The interpolated LMS row at an arbitrary age. */
     fun lmsAt(metric: Metric, sex: Sex, ageMonths: Float): Lms {
+        // The WHO publishes a table for boys and one for girls. A child recorded as neither is
+        // measured against the middle of the two, where this used to say "boy" without a word.
+        if (sex == Sex.OTHER) {
+            val boy = lmsAt(metric, Sex.MALE, ageMonths)
+            val girl = lmsAt(metric, Sex.FEMALE, ageMonths)
+            return Lms(ageMonths, (boy.l + girl.l) / 2, (boy.m + girl.m) / 2, (boy.s + girl.s) / 2)
+        }
         val rows = table(metric, sex)
         if (rows.isEmpty()) return Lms(ageMonths, 1f, 0f, 1f)
         if (ageMonths <= rows.first().month) return rows.first().copy(month = ageMonths)

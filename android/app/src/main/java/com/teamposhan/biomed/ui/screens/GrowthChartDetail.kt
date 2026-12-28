@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.data.model.ChildProfile
+import com.teamposhan.biomed.data.model.GrowthFinding
 import com.teamposhan.biomed.data.model.Sex
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.growth.GrowthInterpretation
@@ -178,9 +179,11 @@ fun GrowthChartDetailScreen(
             }
 
             // ---- cut-offs -------------------------------------------------------
-            Gap(18)
-            SectionLabel(tr("SD cut-offs used"))
-            CutoffTable(metric = metric, ageMonths = ageMonths, currentZ = z)
+            if (metric != GrowthStandards.Metric.MUAC_FOR_AGE) {
+                Gap(18)
+                SectionLabel(tr("SD cut-offs used"))
+                CutoffTable(metric, currentZ = z)
+            }
 
             // MUAC is a fixed-threshold screen, not a z-score one — show it alongside
             // weight so the worker sees both acute and chronic indicators together.
@@ -197,9 +200,9 @@ fun GrowthChartDetailScreen(
                         com.teamposhan.biomed.ui.components.DomainChip(muacFinding.severity)
                     }
                     Gap(8)
-                    CutoffRow("< 115 mm", "Severe acute malnutrition (SAM)", riskColors.priority, muacMm < 115f)
-                    CutoffRow("115 – 125 mm", "Moderate acute malnutrition (MAM)", riskColors.review, muacMm >= 115f && muacMm < 125f)
-                    CutoffRow("≥ 125 mm", "Normal", riskColors.low, muacMm >= 125f)
+                    CutoffRow("< 115 mm", tr("Severe acute malnutrition (SAM)"), riskColors.priority, muacMm < 115f)
+                    CutoffRow("115 – 125 mm", tr("Moderate acute malnutrition (MAM)"), riskColors.review, muacMm >= 115f && muacMm < 125f)
+                    CutoffRow("≥ 125 mm", tr("Normal"), riskColors.low, muacMm >= 125f)
                 }
             }
 
@@ -290,63 +293,45 @@ private fun ReadingRow(label: String, value: String) {
     }
 }
 
+/** One row of the cut-off table. The names are the ones the results use, so the two always agree. */
+private class Cutoff(val from: Float?, val to: Float?, val finding: GrowthFinding, val color: Color)
+
 @Composable
-private fun CutoffTable(metric: GrowthStandards.Metric, ageMonths: Float, currentZ: Float?) {
+private fun CutoffTable(metric: GrowthStandards.Metric, currentZ: Float?) {
     val c = riskColors
-    val rows: List<Triple<String, String, Color>> = when (metric) {
+    val rows = when (metric) {
         GrowthStandards.Metric.WEIGHT_FOR_AGE -> listOf(
-            Triple("Below -3 SD", "Severely underweight (severe malnutrition)", c.priority),
-            Triple("-3 to -2 SD", "Underweight (moderate undernutrition)", c.review),
-            Triple("-2 to +2 SD", "Normal weight range", c.low),
-            Triple("Above +2 SD", "High weight-for-age — possible overweight", c.review),
-        )
+            null to -3f to c.priority, -3f to -2f to c.review, -2f to 2f to c.low, 2f to null to c.review,
+        ).map { (range, color) -> Cutoff(range.first, range.second, GrowthInterpretation.weightForAge(inside(range)), color) }
         GrowthStandards.Metric.LENGTH_FOR_AGE -> listOf(
-            Triple("Below -3 SD", "Severe stunting — urgent medical and nutritional care", c.priority),
-            Triple("-3 to -2 SD", "Stunting / short stature for age", c.review),
-            Triple("-2 to -1 SD", "Mildly low, worth watching", c.monitor),
-            Triple("-1 to +2 SD", "Normal — about 95% of children", c.low),
-            Triple("Above +2 SD", "Very tall for age (~2.3%)", c.monitor),
-        )
+            null to -3f to c.priority, -3f to -2f to c.review, -2f to -1f to c.monitor, -1f to 2f to c.low, 2f to null to c.monitor,
+        ).map { (range, color) -> Cutoff(range.first, range.second, GrowthInterpretation.lengthForAge(inside(range)), color) }
         GrowthStandards.Metric.BMI_FOR_AGE -> listOf(
-            Triple("Below -3 SD", "Severe wasting (SAM)", c.priority),
-            Triple("-3 to -2 SD", "Wasting (MAM)", c.review),
-            Triple("-2 to +1 SD", "Normal", c.low),
-            Triple("+1 to +2 SD", "Slightly heavy, not overweight", c.monitor),
-            Triple("+2 to +3 SD", "Overweight", c.review),
-            Triple("Above +3 SD", "Obesity", c.priority),
-        )
-        // MUAC is screened on the fixed field cut-offs; the z-curve is the reference behind them.
-        GrowthStandards.Metric.MUAC_FOR_AGE -> listOf(
-            Triple("Below -3 SD", "Severe acute malnutrition by arm circumference", c.priority),
-            Triple("-3 to -2 SD", "Moderate acute malnutrition", c.review),
-            Triple("-2 to +2 SD", "Normal arm circumference for age", c.low),
-            Triple("Above +2 SD", "Above the reference range", c.monitor),
-        )
+            null to -3f to c.priority, -3f to -2f to c.review, -2f to 1f to c.low, 1f to 2f to c.monitor, 2f to 3f to c.review, 3f to null to c.priority,
+        ).map { (range, color) -> Cutoff(range.first, range.second, GrowthInterpretation.bmiForAge(inside(range)), color) }
+        // The arm is judged on fixed cut-offs in millimetres, shown on their own.
+        GrowthStandards.Metric.MUAC_FOR_AGE -> return
     }
     PoshanCard(contentPadding = PaddingValues(16.dp)) {
-        rows.forEach { (range, meaning, color) ->
-            CutoffRow(range, meaning, color, isActive(metric, range, currentZ))
+        rows.forEach { row ->
+            val range = when {
+                row.from == null -> tr("Below {0} SD", "%+.0f".format(row.to))
+                row.to == null -> tr("Above {0} SD", "%+.0f".format(row.from))
+                else -> tr("{0} to {1} SD", "%+.0f".format(row.from), "%+.0f".format(row.to))
+            }
+            val active = currentZ != null && when {
+                row.from == null -> currentZ < row.to!!
+                row.to == null -> currentZ > row.from
+                else -> currentZ >= row.from && currentZ < row.to
+            }
+            CutoffRow(range, tr(row.finding.label), row.color, active)
         }
     }
 }
 
-/** Highlights the band the child actually falls in, so the table is not just reference. */
-private fun isActive(metric: GrowthStandards.Metric, range: String, z: Float?): Boolean {
-    if (z == null) return false
-    return when (range) {
-        "Below -3 SD" -> z < -3f
-        "-3 to -2 SD" -> z >= -3f && z < -2f
-        "-2 to +2 SD" -> z >= -2f && z <= 2f
-        "-2 to -1 SD" -> z >= -2f && z < -1f
-        "-1 to +2 SD" -> z >= -1f && z <= 2f
-        "-2 to +1 SD" -> z >= -2f && z <= 1f
-        "Above +2 SD" -> z > 2f
-        "+1 to +2 SD" -> z > 1f && z <= 2f
-        "+2 to +3 SD" -> z > 2f && z <= 3f
-        "Above +3 SD" -> z > 3f
-        else -> false
-    }
-}
+/** A value in the middle of a range, to ask what that range is called. */
+private fun inside(range: Pair<Float?, Float?>): Float =
+    range.first?.let { low -> range.second?.let { (low + it) / 2 } ?: (low + 0.5f) } ?: (range.second!! - 0.5f)
 
 @Composable
 private fun CutoffRow(range: String, meaning: String, color: Color, active: Boolean) {
@@ -359,14 +344,14 @@ private fun CutoffRow(range: String, meaning: String, color: Color, active: Bool
         Box(Modifier.size(8.dp).background(color, CircleShape))
         Spacer(Modifier.width(10.dp))
         Text(
-            tr(range),
+            range,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
             color = if (active) color else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.width(104.dp),
         )
         Text(
-            tr(meaning),
+            meaning,
             style = MaterialTheme.typography.bodySmall,
             color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
@@ -388,13 +373,13 @@ private fun LegendRow(color: Color, sd: String, text: String) {
 private fun percentileLabel(p: Float): String = when {
     p < 0.5f -> tr("below the 1st percentile")
     p > 99.5f -> tr("above the 99th percentile")
-    else -> tr("{0}th percentile", p.toInt())
+    else -> tr("{0} of 100 children measure less", p.toInt())
 }
 
 private fun sexLabel(sex: Sex): String = when (sex) {
     Sex.MALE -> tr("Boy")
     Sex.FEMALE -> tr("Girl")
-    Sex.OTHER -> tr("Not specified")
+    Sex.OTHER -> tr("middle of the boys' and girls' charts")
 }
 
 /** Growth faltering shows up as a falling z, even while the raw measurement rises. */

@@ -300,9 +300,7 @@ fun VitaminDScreen(
                         answers = answers,
                         ageMonths = ageMonths,
                         prophylaxis = prophylaxisStatus,
-                        sunWindowAvailable = latitude?.let {
-                            SunWindow.todayWindow(it, LocalDate.now().dayOfYear).available
-                        },
+                        sunWindowAvailable = SunWindow.reachable(latitude, LocalDate.now().dayOfYear),
                     )
                 },
             )

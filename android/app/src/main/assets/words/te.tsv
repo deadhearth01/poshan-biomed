@@ -14,7 +14,7 @@ Unable to hold or grasp a rattle	గిలక్కాయ పట్టుకో�
 No sitting without support	ఆసరా లేకుండా కూర్చోలేకపోతోంది
 Physiotherapy / developmental review	ఫిజియోథెరపీ / అభివృద్ధి పరీక్ష
 No standing with assistance	పట్టుకున్నా నిలబడలేకపోతోంది
-Physiotherapy referral	ఫిజియోథెరపీకి పంపండి
+Physiotherapy referral	ఫిజియోథెరపీకి చూపించాలి
 No pincer grasp	బొటనవేలు, చూపుడు వేలితో వస్తువులు తీయలేకపోతోంది
 No babbling / vocal imitation	ముద్దు పలుకులు పలకడం, శబ్దాలు అనుకరించడం లేదు
 Speech & hearing review	మాట, వినికిడి పరీక్ష
@@ -359,7 +359,7 @@ You will answer questions about what your child already does at home. There is n
 Sit where your child can play near you	బిడ్డ మీ దగ్గర ఆడుకునేలా కూర్చోండి
 Do not do this while the child is crying or hungry	బిడ్డ ఏడుస్తున్నప్పుడు, ఆకలిగా ఉన్నప్పుడు చేయకండి
 Answer what you have really seen	మీరు నిజంగా చూసిందే చెప్పండి
-Think about the last few days. If you have seen your child do it, say Yes. If they are starting to, say Maybe. If not yet, say No.	గత కొన్ని రోజులు గుర్తుచేసుకోండి. బిడ్డ చేయడం చూసి ఉంటే "అవును". ఇప్పుడిప్పుడే మొదలుపెడితే "కావచ్చు". ఇంకా చేయకపోతే "కాదు".
+Think about the last few days. If you have seen your child do it, say Yes. If they are starting to, say Maybe. If not yet, say No.	గత కొన్ని రోజులు గుర్తుచేసుకోండి. బిడ్డ చేయడం చూసి ఉంటే "అవును". ఇప్పుడిప్పుడే మొదలుపెడితే "కావచ్చు". ఇంకా చేయకపోతే "లేదు".
 Answer from what you have actually seen	మీరు స్వయంగా చూసినదాన్ని బట్టి జవాబు ఇవ్వండి
 Do not guess to make the answer look better	జవాబు బాగుండాలని ఊహించి చెప్పకండి
 "Not sure" is a real answer	"తెలియదు" కూడా సరైన జవాబే
@@ -377,7 +377,7 @@ It all works without internet	అన్నీ ఇంటర్నెట్ లే
 Everything is saved on this phone straight away. You never have to wait for a network.	అన్నీ వెంటనే ఈ ఫోన్‌లోనే భద్రమవుతాయి. నెట్‌వర్క్ కోసం ఎప్పుడూ ఆగనక్కర్లేదు.
 Why these questions?	ఈ ప్రశ్నలు ఎందుకు?
 Children pick up new skills in roughly the same order — lifting the head, sitting, babbling, walking, talking. Asking what a child does now, and comparing it with what most children do at that age, is the earliest and cheapest way to spot a child who could use extra help.	పిల్లలు కొత్త విషయాలను దాదాపు ఒకే వరుసలో నేర్చుకుంటారు: తల ఎత్తడం, కూర్చోవడం, ముద్దు పలుకులు, నడవడం, మాట్లాడటం. బిడ్డ ఇప్పుడు ఏం చేస్తోందో అడిగి, ఆ వయసులో చాలామంది పిల్లలు చేసేదానితో పోల్చడం, సాయం అవసరమైన బిడ్డను త్వరగా, తక్కువ ఖర్చుతో గుర్తించే దారి.
-Answers are scored Yes = 1, Maybe = 0.5, No = 0, Not sure = 0 plus a flag. Each age band up to the child's age is asked, not only their own band, because a skill missed from an earlier band is already late rather than merely approaching. Growth uses the WHO Child Growth Standards.	జవాబుల మార్కులు: అవును = 1, కావచ్చు = 0.5, కాదు = 0, తెలియదు = 0, పైగా ఒక గుర్తు. బిడ్డ వయసు వరకు ఉన్న అన్ని వయసుల ప్రశ్నలూ అడుగుతాం, ఎందుకంటే ముందు వయసులో రావాల్సిన నైపుణ్యం రాకపోతే అప్పటికే ఆలస్యమైనట్టు. ఎదుగుదలకు ప్రపంచ ఆరోగ్య సంస్థ ప్రమాణాలు వాడతాం.
+Answers are scored Yes = 1, Maybe = 0.5, No = 0, Not sure = 0 plus a flag. Each age band up to the child's age is asked, not only their own band, because a skill missed from an earlier band is already late rather than merely approaching. Growth uses the WHO Child Growth Standards.	జవాబుల మార్కులు: అవును = 1, కావచ్చు = 0.5, లేదు = 0, తెలియదు = 0, పైగా ఒక గుర్తు. బిడ్డ వయసు వరకు ఉన్న అన్ని వయసుల ప్రశ్నలూ అడుగుతాం, ఎందుకంటే ముందు వయసులో రావాల్సిన నైపుణ్యం రాకపోతే అప్పటికే ఆలస్యమైనట్టు. ఎదుగుదలకు ప్రపంచ ఆరోగ్య సంస్థ ప్రమాణాలు వాడతాం.
 AIIMS Delhi developmental milestones chart; WHO Child Growth Standards 2006.	ఎయిమ్స్ ఢిల్లీ అభివృద్ధి పట్టిక; ప్రపంచ ఆరోగ్య సంస్థ పిల్లల ఎదుగుదల ప్రమాణాలు 2006.
 This is a check, not a diagnosis. A result that says look closer means exactly that — see a doctor, who has tests this app does not.	ఇది పరీక్షించడమే, రోగ నిర్ధారణ కాదు. "దగ్గరగా చూడాలి" అంటే అదే అర్థం: డాక్టర్‌ను కలవండి, ఈ యాప్‌లో లేని పరీక్షలు వారి దగ్గర ఉంటాయి.
 This is about sunlight and drops	ఇది ఎండ, చుక్కల గురించి
@@ -455,7 +455,7 @@ Little vitamin D in the diet	ఆహారంలో విటమిన్ డి 
 Egg yolk, fish and fortified milk or oil add some. For babies they do not replace the drops.	గుడ్డు పచ్చసొన, చేపలు, విటమిన్ కలిపిన పాలు లేదా నూనె కొంత ఇస్తాయి. చిన్న పిల్లల్లో చుక్కలకు ఇవి బదులు కావు.
 Why does "Not sure" count as a concern?	"తెలియదు"ను ఎందుకు గమనించాల్సినదిగా లెక్కిస్తారు?
 These are everyday things a parent usually notices. If you genuinely cannot say whether your child does one, that is worth looking into — so the app marks it for follow-up rather than guessing on your behalf.	ఇవి తల్లిదండ్రులు సాధారణంగా గమనించే రోజువారీ విషయాలు. బిడ్డ చేస్తోందో లేదో మీరు నిజంగా చెప్పలేకపోతే, దాన్ని చూడటం మంచిది. అందుకే యాప్ ఊహించకుండా మళ్లీ చూడమని గుర్తు పెడుతుంది.
-"Not sure" scores 0 like "No", and additionally raises a flag. It is never averaged away into a middle value.	"తెలియదు"కు "కాదు" లాగే 0, పైగా ఒక గుర్తు. దాన్ని మధ్యస్థ విలువగా ఎప్పుడూ మార్చరు.
+"Not sure" scores 0 like "No", and additionally raises a flag. It is never averaged away into a middle value.	"తెలియదు"కు "లేదు" లాగే 0, పైగా ఒక గుర్తు. దాన్ని మధ్యస్థ విలువగా ఎప్పుడూ మార్చరు.
 A flag is not a diagnosis. It means this question is worth revisiting with the health worker at the next visit.	గుర్తు అంటే రోగ నిర్ధారణ కాదు. తర్వాతిసారి ఆరోగ్య కార్యకర్తతో ఈ ప్రశ్నను మళ్లీ చూడాలని అర్థం.
 Why am I being asked about younger ages?	చిన్న వయసు ప్రశ్నలు ఎందుకు అడుగుతున్నారు?
 If your child is being screened for the first time at 11 months, we still ask about the 4-month and 7-month skills. Skills a child should already have are exactly what tells us whether they are on track.	బిడ్డను మొదటిసారి 11 నెలల వయసులో పరీక్షిస్తున్నా, 4, 7 నెలల నైపుణ్యాల గురించీ అడుగుతాం. ఇప్పటికే రావాల్సిన నైపుణ్యాలే ఎదుగుదల సరిగ్గా ఉందో లేదో చెబుతాయి.
@@ -671,7 +671,7 @@ This cannot be right for a child. Check the number and that it is in {0}.	ఒక
 Very unusual for this age. Please measure once more to be sure.	ఈ వయసుకు ఇది చాలా అసాధారణం. నిర్ధారణకు మరోసారి కొలవండి.
 Yes	అవును
 Maybe	కావచ్చు
-No	కాదు
+No	లేదు
 Not sure	తెలియదు
 Not answered	జవాబు ఇవ్వలేదు
 Feeding	ఆహారం
@@ -841,8 +841,8 @@ Growth	ఎదుగుదల
 Zero means exactly average for children of this age. Between −2 and +2 is the normal range that most healthy children sit in.	సున్నా అంటే ఈ వయసుకు సరిగ్గా సగటు. −2, +2 మధ్య మామూలు హద్దు, ఆరోగ్యవంతులైన పిల్లలు ఎక్కువగా ఇక్కడే ఉంటారు.
 How this was worked out	దీన్ని ఎలా లెక్కించాం
 Scoring each answer	ప్రతి జవాబుకు మార్కులు
-Yes = 1    Maybe = 0.5    No = 0    Not sure = 0 and flagged	అవును = 1    కావచ్చు = 0.5    కాదు = 0    తెలియదు = 0, గుర్తు
-"Not sure" scores the same as "No" and also raises a flag. A caregiver who cannot say whether their child does an everyday thing has, in effect, not seen it.	"తెలియదు"కు "కాదు"తో సమానమైన మార్కులు, పైగా ఒక గుర్తు. రోజువారీ విషయం బిడ్డ చేస్తోందో లేదో చెప్పలేనివారు నిజానికి దాన్ని చూడలేదనే అర్థం.
+Yes = 1    Maybe = 0.5    No = 0    Not sure = 0 and flagged	అవును = 1    కావచ్చు = 0.5    లేదు = 0    తెలియదు = 0, గుర్తు
+"Not sure" scores the same as "No" and also raises a flag. A caregiver who cannot say whether their child does an everyday thing has, in effect, not seen it.	"తెలియదు"కు "లేదు"తో సమానమైన మార్కులు, పైగా ఒక గుర్తు. రోజువారీ విషయం బిడ్డ చేస్తోందో లేదో చెప్పలేనివారు నిజానికి దాన్ని చూడలేదనే అర్థం.
 The number out of 100	100కు వచ్చిన అంకె
 score = (skill age ÷ real age) × 100	స్కోరు = (నైపుణ్యాల వయసు ÷ అసలు వయసు) × 100
 Skill age is built up band by band: for each age band, the share of credit earned is multiplied by how many months that band covers, and those are added together.	నైపుణ్యాల వయసు ఒక్కో వయసు గుంపు నుంచి కూడుతుంది: ప్రతి గుంపులో వచ్చిన మార్కుల వాటాను ఆ గుంపులోని నెలలతో గుణించి కలుపుతాం.
@@ -982,8 +982,6 @@ The x-axis is age in completed months and years; the y-axis is {0}. The dot is t
 The WHO publishes this indicator as two sheets, split at 24 months, because the child stops being measured lying down and starts being measured standing. There is a small, expected step in the curves at that point.	24 నెలల దగ్గర WHO దీన్ని రెండు చార్టులుగా విడదీస్తుంది, ఎందుకంటే అప్పటి నుంచి బిడ్డను పడుకోబెట్టి కాకుండా నిలబెట్టి కొలుస్తారు. అక్కడ గీతలో చిన్న మార్పు మామూలే.
 below the 1st percentile	100 మందిలో అట్టడుగు ఒకరి కంటే తక్కువ
 above the 99th percentile	100 మందిలో పై ఒకరి కంటే ఎక్కువ
-{0}th percentile	100లో {0}వ స్థానం
-Not specified	చెప్పలేదు
 Tracking steadily along the same z-curve since the first visit.	మొదటి పరీక్ష నుంచి ఒకే గీత వెంట నిలకడగా ఉంది.
 Down by {0} SD since the first visit. Growth is falling behind: look at feeding and illness.	మొదటి పరీక్ష నుంచి {0} SD తగ్గింది. ఎదుగుదల వెనుకబడుతోంది: ఆహారం, జబ్బులు చూడండి.
 Down a little, {0} SD, since the first visit. Look again at the next visit.	మొదటి పరీక్ష నుంచి కొంచెం, {0} SD, తగ్గింది. తర్వాతిసారి మళ్లీ చూడండి.
@@ -1189,3 +1187,95 @@ right	కుడి
 middle	మధ్య
 within {0}°	{0}° లోపు
 learning	నేర్చుకుంటోంది
+Speech & hearing assessment	మాట, వినికిడి పరీక్ష
+Developmental / behavioural review	అభివృద్ధి, ప్రవర్తన పరీక్ష
+Nutrition counselling	పోషణ సలహా
+Nutrition / growth assessment at PHC	ప్రాథమిక ఆరోగ్య కేంద్రంలో పోషణ, ఎదుగుదల పరీక్ష
+Nutrition Rehabilitation Centre today	ఈ రోజే పోషకాహార పునరావాస కేంద్రం
+Developmental / vision review	అభివృద్ధి, కంటి చూపు పరీక్ష
+Consider serum 25(OH)D test	విటమిన్ డి రక్త పరీక్ష, సీరమ్ 25(OH)D, గురించి ఆలోచించండి
+weight for age	వయసుకు బరువు
+height for age	వయసుకు ఎత్తు
+Very light	చాలా లేత
+Light	లేత
+Intermediate	మధ్యస్థం
+Tan	గోధుమ ఛాయ
+Brown	చామనఛాయ
+Dark	ముదురు
+Burns easily, rarely tans	ఎండకు త్వరగా కమిలిపోతుంది, రంగు మారడం అరుదు
+Burns easily, tans a little	ఎండకు త్వరగా కమిలిపోతుంది, కొంచెం రంగు మారుతుంది
+Sometimes burns, tans gradually	కొన్నిసార్లు కమిలిపోతుంది, నెమ్మదిగా రంగు మారుతుంది
+Rarely burns, tans easily	అరుదుగా కమిలిపోతుంది, తేలిగ్గా రంగు మారుతుంది
+Very rarely burns, tans deeply	చాలా అరుదుగా కమిలిపోతుంది, బాగా రంగు మారుతుంది
+Never burns, deeply pigmented	ఎప్పుడూ కమిలిపోదు, బాగా ముదురు
+pictures	చిత్రాలు
+size	పరిమాణం
+eyes clear	కళ్లు స్పష్టం
+eyes	కళ్లు
+distance	దూరం
+head	తల
+light	వెలుతురు
+pupil size	కనుపాప పరిమాణం
+showing	చూపిస్తోంది
+looking	చూపు
+calibration	కళ్ల సరిపోలిక
+up	పైకి
+down	కిందికి
+talking: {0}	మాట్లాడుతున్నది: {0}
+nobody	ఎవరూ కాదు
+{0} to {1}	{0} నుంచి {1}
+Below {0} SD	{0} SD కంటే తక్కువ
+Above {0} SD	{0} SD కంటే ఎక్కువ
+{0} to {1} SD	{0} నుంచి {1} SD
+{0} of 100 children measure less	100 మందిలో {0} మంది పిల్లల కొలత దీనికంటే తక్కువ
+Severe acute malnutrition (SAM)	తీవ్ర పోషకాహార లోపం (SAM)
+Moderate acute malnutrition (MAM)	మధ్యస్థ పోషకాహార లోపం (MAM)
+Birth to 2 years	పుట్టుక నుంచి 2 ఏళ్లు
+2 to 5 years	2 నుంచి 5 ఏళ్లు
+Birth to 5 years	పుట్టుక నుంచి 5 ఏళ్లు
+Breastfeeding	తల్లిపాలు
+Mixed	పాలు, ఆహారం రెండూ
+Family food	ఇంటి భోజనం
+Grains	ధాన్యాలు
+Dal/Legumes	పప్పులు
+Milk	పాలు
+Eggs	గుడ్లు
+Meat/Fish	మాంసం/చేపలు
+Vegetables	కూరగాయలు
+Fruits	పండ్లు
+Fats/Oil	నెయ్యి/నూనె
+BCG	బీసీజీ (BCG)
+bOPV-0	పోలియో చుక్కలు (bOPV-0)
+bOPV-1	పోలియో చుక్కలు (bOPV-1)
+bOPV-2	పోలియో చుక్కలు (bOPV-2)
+bOPV-3	పోలియో చుక్కలు (bOPV-3)
+Pentavalent-1	పెంటావాలెంట్-1
+Pentavalent-2	పెంటావాలెంట్-2
+Pentavalent-3	పెంటావాలెంట్-3
+fIPV-1	పోలియో ఇంజెక్షన్ (fIPV-1)
+fIPV-2	పోలియో ఇంజెక్షన్ (fIPV-2)
+fIPV-3	పోలియో ఇంజెక్షన్ (fIPV-3)
+RVV-1	రోటావైరస్ చుక్కలు (RVV-1)
+RVV-2	రోటావైరస్ చుక్కలు (RVV-2)
+RVV-3	రోటావైరస్ చుక్కలు (RVV-3)
+PCV-1	న్యుమోనియా టీకా (PCV-1)
+PCV-2	న్యుమోనియా టీకా (PCV-2)
+MR-1	తట్టు-రుబెల్లా (MR-1)
+MR-2	తట్టు-రుబెల్లా (MR-2)
+Td	ధనుర్వాతం-డిఫ్తీరియా (Td)
+IPV (IAP)	IPV (IAP)
+IAP	IAP
+middle of the boys' and girls' charts	అబ్బాయిల, అమ్మాయిల చార్టుల మధ్య
+Question	ప్రశ్న
+Answer	జవాబు
+Skin makes vitamin D quickly. Short spells outside are enough, and burning is the greater risk.	చర్మం త్వరగా విటమిన్ డి తయారు చేస్తుంది. కొద్దిసేపు బయట ఉంటే చాలు, కమిలిపోయే ప్రమాదమే ఎక్కువ.
+A short spell outside near midday is enough.	మధ్యాహ్నం సమయంలో కొద్దిసేపు బయట ఉంటే చాలు.
+A little longer outside than lighter skin needs for the same benefit.	అంతే మేలుకు లేత చర్మం కంటే కొంచెం ఎక్కువ సేపు బయట ఉండాలి.
+Around twice as long outside as lighter skin, for the same vitamin D.	అంతే విటమిన్ డి కోసం లేత చర్మం కంటే సుమారు రెట్టింపు సమయం బయట ఉండాలి.
+Melanin filters sunlight well, so noticeably longer outside is needed. This is protection against burning, not a problem with the skin.	చర్మం రంగు ఎండను బాగా అడ్డుకుంటుంది, అందుకే బాగా ఎక్కువ సేపు బయట ఉండాలి. ఇది కమిలిపోకుండా రక్షణ, చర్మంలో సమస్య కాదు.
+Melanin filters sunlight strongly. Considerably longer outside is needed for the same vitamin D.	చర్మం రంగు ఎండను గట్టిగా అడ్డుకుంటుంది. అంతే విటమిన్ డి కోసం చాలా ఎక్కువ సేపు బయట ఉండాలి.
+Put the grey card in the right-hand box. Without it the light in the room changes the answer.	కుడి పెట్టెలో బూడిదరంగు కార్డు పెట్టండి. అది లేకపోతే గది వెలుతురును బట్టి ఫలితం మారిపోతుంది.
+Most of that box was not skin. Fill it with bare skin from the inner arm, and move out of direct sun.	ఆ పెట్టెలో ఎక్కువ భాగం చర్మం కాదు. చేతి లోపలి వైపు కప్పని చర్మంతో నింపండి, నేరుగా పడే ఎండ నుంచి జరగండి.
+Fill the left box with bare skin	ఎడమ పెట్టెను కప్పని చర్మంతో నింపండి
+Move into better light	మంచి వెలుతురులోకి రండి
+Saved on this phone. Backed up when you are online.	ఈ ఫోన్‌లో భద్రపరిచాం. ఇంటర్నెట్ వచ్చాక బ్యాకప్ అవుతుంది.

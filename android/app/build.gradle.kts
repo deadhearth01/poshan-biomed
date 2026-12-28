@@ -105,6 +105,8 @@ android {
         unitTests.isReturnDefaultValues = true
         // Robolectric screens tests need the real drawables and strings.
         unitTests.isIncludeAndroidResources = true
+        // The page tests are slow; test classes do not share anything, so run them side by side.
+        unitTests.all { it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 3) }
     }
 
     packaging {
