@@ -84,8 +84,8 @@ object AnswerTranscript {
         val answers = session.answers.associateBy { it.questionId }
         return MilestoneBank.upTo(ageMonths)
             .groupBy { it.band }
-            .toSortedMap(compareBy { it.minMonths })
-            .map { (band: AgeBand, questions) ->
+            .entries.sortedBy { it.key.minMonths }
+            .map { (band, questions) ->
                 Section(
                     title = tr(band.label),
                     subtitle = null,

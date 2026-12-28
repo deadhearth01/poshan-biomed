@@ -22,9 +22,9 @@ object MeasurementInput {
     fun number(text: String): Float? {
         val ascii = buildString {
             text.trim().forEach { c ->
-                val digit = Character.digit(c, 10)
+                val digit = c.digitToIntOrNull()
                 when {
-                    digit >= 0 -> append(digit)
+                    digit != null -> append(digit)
                     c == ',' || c == '.' -> append('.')
                     else -> return null
                 }

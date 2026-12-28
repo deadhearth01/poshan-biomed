@@ -6,7 +6,6 @@ import platform.Foundation.NSLocale
 import platform.Foundation.NSTimeZone
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.localTimeZone
-import platform.Foundation.secondsFromGMTForDate
 import platform.Foundation.timeZoneForSecondsFromGMT
 
 actual fun localOffsetMillis(atMillis: Long): Long =
