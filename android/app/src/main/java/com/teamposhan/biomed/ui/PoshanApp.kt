@@ -73,6 +73,7 @@ import com.teamposhan.biomed.ui.screens.ChildFormScreen
 import com.teamposhan.biomed.ui.screens.ChildListScreen
 import com.teamposhan.biomed.ui.screens.ChildSwitcherAction
 import com.teamposhan.biomed.ui.screens.ChildTimelineScreen
+import com.teamposhan.biomed.ui.screens.CodeScreen
 import com.teamposhan.biomed.ui.screens.ConsentScreen
 import com.teamposhan.biomed.ui.screens.EarlyMarkerIntroScreen
 import com.teamposhan.biomed.ui.screens.EarlyMarkerQuestionScreen
@@ -84,9 +85,10 @@ import com.teamposhan.biomed.ui.screens.GuideScreen
 import com.teamposhan.biomed.ui.screens.HomeScreen
 import com.teamposhan.biomed.ui.screens.ImmunizationScreen
 import com.teamposhan.biomed.ui.screens.LanguageScreen
-import com.teamposhan.biomed.ui.screens.LoginScreen
+import com.teamposhan.biomed.ui.screens.LoginReminder
 import com.teamposhan.biomed.ui.screens.ModuleDetail
 import com.teamposhan.biomed.ui.screens.ModuleDetailScreen
+import com.teamposhan.biomed.ui.screens.NumberScreen
 import com.teamposhan.biomed.ui.screens.NutritionBackgroundScreen
 import com.teamposhan.biomed.ui.screens.NutritionQuestionScreen
 import com.teamposhan.biomed.ui.screens.NutritionResultScreen
@@ -179,24 +181,54 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
             }
         }
         composable(Routes.GUIDE) { GuideScreen(onBack = { nav.popBackStack() }) { nav.navigate(Routes.LOGIN) } }
+        // Also opened from Home and the profile, by somebody who went on without a number.
+        val later = start == Routes.HOME || vm.onboarded.value == true
         composable(Routes.LOGIN) {
-            LoginScreen(onPhoneLogin = { phone = it; nav.navigate(Routes.CONSENT) }, onGuest = { nav.navigate(Routes.CONSENT) })
+            val login by vm.login.collectAsState()
+            val online by vm.online.collectAsState()
+            fun on(number: String) {
+                phone = number
+                if (login.loggedIn == null) vm.keepNumberForLater(number)
+                if (later) nav.popBackStack() else nav.navigate(Routes.CONSENT)
+            }
+            // The code page follows the SMS, not the button.
+            var asked by remember { mutableStateOf(false) }
+            LaunchedEffect(login.busy, asked) {
+                if (asked && !login.busy) { asked = false; if (login.problem == null && login.ticket != null) nav.navigate(Routes.LOGIN_CODE) }
+            }
+            NumberScreen(
+                login, online = online, canLogIn = vm.canLogIn, later = later, onBack = { nav.popBackStack() },
+                onSend = { vm.sendCode(it); asked = true }, onTyping = vm::clearLoginProblem, onWithout = ::on,
+            )
+        }
+        composable(Routes.LOGIN_CODE) {
+            val login by vm.login.collectAsState()
+            CodeScreen(
+                login, onBack = { vm.clearLoginProblem(); nav.popBackStack() }, onCode = vm::confirmCode, onAgain = { vm.sendCode(login.phone) },
+                onTyping = vm::clearLoginProblem,
+                onLater = { phone = login.phone; vm.clearLoginProblem(); if (later) home() else nav.navigate(Routes.CONSENT) },
+                onDone = {
+                    phone = login.phone
+                    // Whether a copy may be kept is a question of its own, asked after the login.
+                    if (later && vm.backup.value) home() else nav.navigate(Routes.CONSENT) { popUpTo(Routes.LOGIN) { inclusive = true } }
+                },
+            )
         }
         composable(Routes.CONSENT) {
-            ConsentScreen(vm.canBackUp) { backup ->
+            ConsentScreen(vm.canBackUp, onBack = { nav.popBackStack() }) { backup ->
                 vm.setBackup(backup)
-                nav.navigate(Routes.PERMISSIONS)
+                if (later) home() else nav.navigate(Routes.PERMISSIONS)
             }
         }
-        composable(Routes.PERMISSIONS) { PermissionsScreen { nav.navigate(Routes.USER_TYPE) } }
+        composable(Routes.PERMISSIONS) { PermissionsScreen(onBack = { nav.popBackStack() }) { nav.navigate(Routes.USER_TYPE) } }
         composable(Routes.USER_TYPE) {
-            UserTypeScreen { picked ->
+            UserTypeScreen(onBack = { nav.popBackStack() }) { picked ->
                 vm.setRoleHint(picked)
                 nav.navigate(Routes.PROFILE_SETUP)
             }
         }
         composable(Routes.PROFILE_SETUP) {
-            ProfileSetupScreen(role = role, initialPhone = phone) { profile ->
+            ProfileSetupScreen(role = role, initialPhone = phone, onBack = { nav.popBackStack() }) { profile ->
                 vm.completeOnboarding(role, profile)
                 nav.navigate(Routes.HOME) { popUpTo(Routes.LANGUAGE) { inclusive = true } }
             }
@@ -205,6 +237,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
         // ---- the two tabs -----------------------------------------------------
 
         composable(Routes.HOME) {
+            val remind by vm.remindOfLogin.collectAsState()
             val syncState by vm.syncState.collectAsState()
             val syncing by vm.syncing.collectAsState()
             val backup by vm.backup.collectAsState()
@@ -261,6 +294,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
                     child = child,
                     latest = latest,
                     sessions = mine,
+                    login = if (remind) LoginReminder({ nav.navigate(Routes.LOGIN) }, vm::remindLater) else null,
                     backup = if (vm.canBackUp) Backup(backup, syncing, syncState?.message, syncState?.failed == 0) else null,
                     onBackup = vm::setBackup,
                     onSync = { vm.syncNow() },
@@ -371,8 +405,9 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
 
         composable(Routes.PROFILE) {
             val profile by vm.profile.collectAsState()
+            val login by vm.login.collectAsState()
             Page(nav, tr("Your profile")) {
-                ProfileScreen(profile = profile, language = AppLocale.current(), onLanguage = vm::setLanguage, onSave = { vm.updateProfile(it) }, onDone = { nav.popBackStack() })
+                ProfileScreen(profile = profile, loggedIn = login.loggedIn, onLogIn = if (vm.canLogIn) ({ nav.navigate(Routes.LOGIN) }) else null, language = AppLocale.current(), onLanguage = vm::setLanguage, onSave = { vm.updateProfile(it) }, onDone = { nav.popBackStack() })
             }
         }
 

@@ -66,7 +66,8 @@ already active, re-reads `account.get()` rather than reporting a bogus failure. 
 failures surface the Appwrite message and code plus an actionable hint (anonymous sign-in
 disabled, project not found, rate limited, server unreachable).
 
-No user credentials are collected or stored. Documents are owned by the anonymous session
+Since 0.37.0 a person can log in with a mobile number and an SMS code instead; see
+[10](10-login-and-offline-codes.md). No password is collected or stored. Documents are owned by the anonymous session
 user id, which is persisted so the same device keeps access to its own records.
 
 ---

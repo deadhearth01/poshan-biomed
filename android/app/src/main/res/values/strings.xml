@@ -62,15 +62,15 @@
     <string name="phone_login">Your mobile number</string>
     <string name="guest_login">Continue without a number</string>
     <string name="consent_privacy">Your consent and privacy</string>
-    <string name="consent_body">This app helps you check a child\'s development, growth and nutrition. It is a screening tool, not a diagnosis. You can use it without internet. Your data stays on this phone unless you turn on backup.</string>
+    <string name="consent_body">This app helps you check how your child is growing, learning and eating. It does not replace a doctor. It works without internet. Your records stay on this phone, unless you choose to keep a safe copy with Poshan.</string>
     <string name="i_agree">I agree</string>
     <string name="user_type">Who are you?</string>
     <string name="user_type_parent">Parent</string>
-    <string name="user_type_parent_desc">Screening at home for my child</string>
+    <string name="user_type_parent_desc">I look after my own child</string>
     <string name="user_type_anganwadi">Anganwadi centre</string>
-    <string name="user_type_anganwadi_desc">Checking the children of my area</string>
-    <string name="user_type_healthcare">Healthcare facility</string>
-    <string name="user_type_healthcare_desc">Seeing children who were sent for a check</string>
+    <string name="user_type_anganwadi_desc">I look after the children of my area</string>
+    <string name="user_type_healthcare">Hospital or clinic</string>
+    <string name="user_type_healthcare_desc">I see children who are sent for a check</string>
 
     <!-- Profiles -->
     <string name="parent_profile">About you</string>
@@ -89,7 +89,7 @@
     <string name="specify_other">Please say who</string>
     <string name="mobile_number">Mobile number</string>
     <string name="location">Place</string>
-    <string name="use_gps">Fill in from where I am (GPS)</string>
+    <string name="use_gps">Find my place for me</string>
     <string name="enter_manually">Enter manually</string>
     <string name="worker_name">Your name</string>
     <string name="anganwadi_centre_name">Anganwadi centre name</string>

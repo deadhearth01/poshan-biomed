@@ -5,6 +5,10 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * Watches connectivity and kicks a sync the moment the device comes back online.
@@ -35,12 +39,25 @@ class NetworkMonitor(private val context: Context) {
         runCatching { connectivityManager.unregisterNetworkCallback(callback) }
     }
 
+    /** Whether there is internet, now and whenever that changes. */
+    fun online(): Flow<Boolean> = callbackFlow {
+        val watch = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { trySend(caps.reachesTheInternet()) }
+            override fun onLost(network: Network) { trySend(false) }
+        }
+        trySend(isOnline())
+        val watching = runCatching { connectivityManager.registerDefaultNetworkCallback(watch) }.isSuccess
+        awaitClose { if (watching) runCatching { connectivityManager.unregisterNetworkCallback(watch) } }
+    }.distinctUntilChanged()
+
     fun isOnline(): Boolean {
         val caps = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
             ?: return false
-        // VALIDATED as well: joined to a Wi-Fi with no internet behind it, every request would
-        // hang until it timed out.
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        return caps.reachesTheInternet()
     }
+
+    // VALIDATED as well: joined to a Wi-Fi with no internet behind it, every request would
+    // hang until it timed out.
+    private fun NetworkCapabilities.reachesTheInternet() =
+        hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 }

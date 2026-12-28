@@ -91,7 +91,7 @@ class AppTourTest {
             Routes.ATTENTION_INTRO, Routes.ATTENTION_RESULT, Routes.EARLY_MARKERS_INTRO, Routes.EARLY_MARKERS_QUESTIONS, Routes.EARLY_MARKERS_RESULT,
             Routes.VITAMIN_D, Routes.IMMUNIZATION, Routes.RESULT, Routes.sessionReport(visit.id), Routes.ABOUT, Routes.REPORT, Routes.GROWTH, Routes.growthChart("WEIGHT"),
             Routes.moduleDetail("MILESTONES"), Routes.moduleDetail("ATTENTION"),
-            Routes.LANGUAGE, Routes.GUIDE, Routes.LOGIN, Routes.CONSENT, Routes.PERMISSIONS, Routes.USER_TYPE, Routes.PROFILE_SETUP,
+            Routes.LANGUAGE, Routes.GUIDE, Routes.LOGIN, Routes.LOGIN_CODE, Routes.CONSENT, Routes.PERMISSIONS, Routes.USER_TYPE, Routes.PROFILE_SETUP,
         )
         pages.forEachIndexed { i, route ->
             if (route != Routes.HOME) rule.runOnUiThread { nav.navigate(route) }

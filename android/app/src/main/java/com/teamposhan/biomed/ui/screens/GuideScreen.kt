@@ -4,6 +4,7 @@ package com.teamposhan.biomed.ui.screens
 
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -11,6 +12,9 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +35,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -69,8 +74,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,12 +88,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import com.teamposhan.biomed.R
@@ -120,8 +128,6 @@ private const val READING_MS = 6_000
 @Composable
 private fun slides(): List<Slide> {
     val c = MaterialTheme.colorScheme
-    val dark = c.background.luminance() < 0.5f
-    fun ground(light: Long, night: Long) = Color(if (dark) night else light)
     return listOf(
         Slide(
             R.drawable.guide_skills, stringResource(R.string.guide_categories_title), stringResource(R.string.guide_categories_body),
@@ -180,37 +186,50 @@ private fun slides(): List<Slide> {
 @Composable
 fun GuideScreen(onBack: () -> Unit = {}, onContinue: () -> Unit) {
     val slides = slides()
-    PrefetchArt(*GUIDE_ART)
+    PrefetchArt(*GUIDE_ART, R.drawable.login_number)
     val pages = rememberPagerState { slides.size }
     val scope = rememberCoroutineScope()
     fun turn(to: Int) = scope.launch { pages.animateScrollToPage(to, animationSpec = tween(620, easing = FastOutSlowInEasing)) }
-    val read = readingTime(pages) { turn(it) }
+    // Once somebody turns the pages by hand they are looking for something: no more pushing on.
+    var byHand by rememberSaveable { mutableStateOf(false) }
+    val touch = remember { MutableInteractionSource() }
+    val held = pages.interactionSource.collectIsDraggedAsState().value or touch.collectIsDraggedAsState().value
+    LaunchedEffect(held) { if (held) byHand = true }
+    val read = readingTime(pages, still = byHand) { turn(it) }
+    fun back() { if (pages.currentPage > 0) { byHand = true; turn(pages.currentPage - 1) } else onBack() }
+    BackHandler(pages.currentPage > 0) { back() }
     val at = { pages.currentPage + pages.currentPageOffsetFraction }
     val last = pages.currentPage == slides.lastIndex
 
+    // The words can be swiped as well as the picture. Not the buttons: while a page turns, whatever
+    // can be swiped takes the first touch for itself.
+    val swipe = Modifier.scrollable(
+        pages, Orientation.Horizontal, interactionSource = touch, flingBehavior = PagerDefaults.flingBehavior(pages),
+        reverseDirection = LocalLayoutDirection.current == LayoutDirection.Ltr,
+    )
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val half = maxHeight * 0.5f
             val button = @Composable {
                 PoshanPrimaryButton(if (last) tr("Get started") else tr("Next"), icon = if (last) Icons.Filled.Check else Icons.AutoMirrored.Filled.ArrowForward) {
-                    if (last) onContinue() else turn(pages.currentPage + 1)
+                    if (last) onContinue() else turn((pages.targetPage + 1).coerceAtMost(slides.lastIndex))
                 }
             }
             if (maxWidth > maxHeight) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 Pictures(slides, pages, at, Modifier.weight(1f).fillMaxHeight())
                 Column(Modifier.weight(1f).fillMaxHeight().padding(end = 24.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    TopRow(onBack, onContinue.takeUnless { last })
-                    Words(slides, pages, at, Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                    TopRow(::back, onContinue.takeUnless { last })
+                    Words(slides, pages, at, Modifier.weight(1f).then(swipe).verticalScroll(rememberScrollState()))
                     Progress(slides.size, pages.currentPage, read)
                     Spacer(Modifier.height(12.dp))
                     button()
                 }
             } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                TopRow(onBack, onContinue.takeUnless { last })
+                TopRow(::back, onContinue.takeUnless { last })
                 Pictures(slides, pages, at, Modifier.weight(1f).fillMaxWidth())
                 Spacer(Modifier.height(12.dp))
                 // Never more than half the page, however large the letters are set.
-                Words(slides, pages, at, Modifier.heightIn(max = half).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp))
+                Words(slides, pages, at, Modifier.heightIn(max = half).then(swipe).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp))
                 Spacer(Modifier.height(20.dp))
                 Progress(slides.size, pages.currentPage, read)
                 Box(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 20.dp)) { button() }
@@ -221,20 +240,18 @@ fun GuideScreen(onBack: () -> Unit = {}, onContinue: () -> Unit) {
 
 /**
  * How much of the reading time of the page in front has gone, 0 to 1; [onTurn] is called when it
- * is up. It waits while a finger is on the page, and leaves the pages alone for somebody who has
- * them read aloud or has turned movement off on the phone.
+ * is up. It leaves the pages alone when they are turned by hand ([still]), read aloud, or when
+ * movement is turned off on the phone.
  */
 @Composable
-private fun readingTime(pages: PagerState, onTurn: (Int) -> Unit): () -> Float {
-    val held by pages.interactionSource.collectIsDraggedAsState()
+private fun readingTime(pages: PagerState, still: Boolean, onTurn: (Int) -> Unit): () -> Float {
     val context = LocalContext.current
     var gone by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(pages.targetPage, held) {
+    LaunchedEffect(pages.targetPage, still) {
         gone = 0f
-        if (held) return@LaunchedEffect
         val access = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-        val still = coroutineContext[MotionDurationScale]?.scaleFactor == 0f || access?.isTouchExplorationEnabled == true
-        if (still || pages.targetPage == pages.pageCount - 1) { gone = 1f; return@LaunchedEffect }
+        val quiet = still || coroutineContext[MotionDurationScale]?.scaleFactor == 0f || access?.isTouchExplorationEnabled == true
+        if (quiet || pages.targetPage == pages.pageCount - 1) { gone = 1f; return@LaunchedEffect }
         var from = -1L
         while (gone < 1f) withInfiniteAnimationFrameMillis { now ->
             if (from < 0) from = now
@@ -246,7 +263,7 @@ private fun readingTime(pages: PagerState, onTurn: (Int) -> Unit): () -> Float {
 }
 
 @Composable
-private fun TopRow(onBack: () -> Unit, onSkip: (() -> Unit)?) {
+internal fun TopRow(onBack: () -> Unit, onSkip: (() -> Unit)?) {
     val haptics = rememberAppHaptics()
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         FilledTonalIconButton(onClick = { haptics.tick(); onBack() }, Modifier.size(48.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back")) }

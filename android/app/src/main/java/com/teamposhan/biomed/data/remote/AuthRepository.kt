@@ -4,10 +4,10 @@ import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
 import io.appwrite.ID
 import io.appwrite.exceptions.AppwriteException
-import io.appwrite.models.Session
 import io.appwrite.models.User
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.util.UUID
 
 /**
@@ -72,34 +72,54 @@ class AuthRepository {
         runCatching { AppwriteService.account.get() }.getOrNull()
     }
 
-    suspend fun requestPhoneToken(phone: String): Result<String> = withContext(Dispatchers.IO) {
-        if (!AppwriteService.isConfigured) {
-            return@withContext Result.failure(IllegalStateException("Appwrite not configured"))
+    /**
+     * The mobile number as the way in.
+     *
+     * @param leaving called before an anonymous session is given up, with its id: what that
+     * session stored on the server can be reached by nobody afterwards
+     */
+    fun phoneLogin(leaving: suspend (ownerId: String) -> Unit): PhoneLogin = object : PhoneLogin {
+        override suspend fun send(phone: String): String = asking {
+            // The id that comes back stands for the SMS, not for the person.
+            AppwriteService.account.createPhoneToken(ID.unique(), phone).userId
         }
-        runCatching {
-            val token = AppwriteService.account.createPhoneToken(ID.unique(), phone)
-            token.userId
+
+        override suspend fun confirm(ticket: String, code: String): Unit = asking {
+            // The server allows one session at a time on a phone.
+            val before = try {
+                AppwriteService.account.get()
+            } catch (e: AppwriteException) {
+                if (e.code == 401) null else throw e
+            }
+            if (before != null) {
+                if (before.phone.isBlank() && before.email.isBlank()) leaving(before.id)
+                AppwriteService.account.deleteSession("current")
+            }
+            AppwriteService.account.createSession(ticket, code)
         }
     }
 
-    suspend fun confirmPhoneToken(userId: String, secret: String): Result<Session> =
-        withContext(Dispatchers.IO) {
-            if (!AppwriteService.isConfigured) {
-                return@withContext Result.failure(IllegalStateException("Appwrite not configured"))
-            }
-            runCatching { AppwriteService.account.createSession(userId, secret) }
+    private suspend fun <T> asking(what: suspend () -> T): T = withContext(Dispatchers.IO) {
+        if (!AppwriteService.isConfigured) throw LoginException(LoginProblem.NOT_POSSIBLE)
+        try {
+            what()
+        } catch (e: AppwriteException) {
+            throw LoginException(problemOf(e.code, e.type), e)
+        } catch (e: IOException) {
+            throw LoginException(LoginProblem.NO_INTERNET, e)
         }
-
-    suspend fun signInEmail(email: String, password: String): Result<Session> =
-        withContext(Dispatchers.IO) {
-            if (!AppwriteService.isConfigured) {
-                return@withContext Result.failure(IllegalStateException("Appwrite not configured"))
-            }
-            runCatching { AppwriteService.account.createEmailPasswordSession(email, password) }
-        }
+    }
 
     suspend fun signOut(): Unit = withContext(Dispatchers.IO) {
         if (!AppwriteService.isConfigured) return@withContext
         runCatching { AppwriteService.account.deleteSession("current") }
     }
+}
+
+/** The server's answer as something a page can say. */
+internal fun problemOf(code: Int?, type: String?): LoginProblem = when {
+    type == "user_invalid_token" || type == "user_not_found" || code == 401 || code == 404 -> LoginProblem.WRONG_CODE
+    code == 429 -> LoginProblem.TOO_MANY
+    code == null || code == 0 -> LoginProblem.NO_INTERNET
+    else -> LoginProblem.NOT_POSSIBLE
 }

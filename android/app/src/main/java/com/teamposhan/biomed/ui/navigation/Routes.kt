@@ -4,6 +4,7 @@ object Routes {
     const val LANGUAGE = "language"
     const val GUIDE = "guide"
     const val LOGIN = "login"
+    const val LOGIN_CODE = "login_code"
     const val CONSENT = "consent"
     const val PERMISSIONS = "permissions"
     const val USER_TYPE = "user_type"

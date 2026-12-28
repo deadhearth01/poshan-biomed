@@ -1,48 +1,26 @@
 package com.teamposhan.biomed.ui.screens
 
 import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,345 +29,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.teamposhan.biomed.R
 import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
 import com.teamposhan.biomed.text.tr
-import com.teamposhan.biomed.ui.components.Actions
 import com.teamposhan.biomed.ui.components.Gap
-import com.teamposhan.biomed.ui.components.InfoBanner
-import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanDropdownField
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
-import com.teamposhan.biomed.ui.components.PoshanSurface
 import com.teamposhan.biomed.ui.components.PoshanTextField
-import com.teamposhan.biomed.ui.components.PoshanTonalButton
-import com.teamposhan.biomed.ui.components.StatusChip
-import com.teamposhan.biomed.ui.components.findActivity
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
-import com.teamposhan.biomed.ui.theme.accentColors
-import com.teamposhan.biomed.ui.theme.riskColors
 import java.util.UUID
 import kotlinx.coroutines.launch
-
-// ---------------------------------------------------------------------------
-// Login
-// ---------------------------------------------------------------------------
-
-@Composable
-fun LoginScreen(onPhoneLogin: (String) -> Unit, onGuest: () -> Unit) {
-    var phone by remember { mutableStateOf("") }
-    PoshanSurface {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-            Spacer(Modifier.height(20.dp))
-            Text(stringResource(R.string.phone_login), style = MaterialTheme.typography.headlineSmall)
-            Gap(8)
-            Text(
-                stringResource(R.string.login_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(28.dp))
-            PoshanTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = stringResource(R.string.mobile_number),
-                prefix = "+91 ",
-                keyboardType = KeyboardType.Phone,
-                filter = { input -> input.filter { it.isDigit() }.take(10) },
-            )
-            Spacer(Modifier.height(20.dp))
-            PoshanPrimaryButton(
-                stringResource(R.string.continue_label),
-                enabled = phone.length == 10,
-            ) { onPhoneLogin(phone) }
-            Gap(10)
-            PoshanTonalButton(stringResource(R.string.guest_login), onClick = onGuest)
-            Spacer(Modifier.height(16.dp))
-            InfoBanner(stringResource(R.string.guest_mode_note), icon = Icons.Filled.Shield)
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Consent
-// ---------------------------------------------------------------------------
-
-/**
- * @param canBackUp whether this build has a server at all; without one there is nothing to choose
- * @param onAgree with the person's choice about a copy of the records on that server
- */
-@Composable
-fun ConsentScreen(canBackUp: Boolean, onAgree: (backup: Boolean) -> Unit) {
-    var agreed by rememberSaveable { mutableStateOf(false) }
-    var backup by rememberSaveable { mutableStateOf(false) }
-    PoshanSurface {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp)) {
-            Text(stringResource(R.string.consent_privacy), style = MaterialTheme.typography.headlineMedium)
-            Gap(16)
-            PoshanCard {
-                Text(stringResource(R.string.consent_body), style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.height(12.dp))
-                BulletLine(stringResource(R.string.consent_bullet_device))
-                BulletLine(stringResource(R.string.consent_bullet_no_upload))
-                BulletLine(stringResource(R.string.consent_bullet_offline))
-                BulletLine(stringResource(R.string.consent_bullet_permissions))
-            }
-            if (canBackUp) {
-                Gap(16)
-                Tick(
-                    backup, tr("Also keep a copy on the Poshan server"),
-                    tr("Optional. Names, answers and measurements are copied there and the Poshan team can see them. You can turn it off at any time."),
-                ) { backup = it }
-            }
-        }
-        // Beside the button it unlocks. In the text it was below the edge of a small phone, and all
-        // that could be seen was a grey button.
-        Actions {
-            Tick(agreed, stringResource(R.string.i_agree), null) { agreed = it }
-            PoshanPrimaryButton(stringResource(R.string.continue_label), enabled = agreed) { onAgree(backup) }
-        }
-    }
-}
-
-@Composable
-private fun Tick(checked: Boolean, label: String, detail: String?, onChange: (Boolean) -> Unit) =
-    PoshanCard(onClick = { onChange(!checked) }, contentPadding = PaddingValues(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = checked, onCheckedChange = onChange)
-            Spacer(Modifier.width(8.dp))
-            Column {
-                Text(label, style = MaterialTheme.typography.titleMedium)
-                if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-
-@Composable
-private fun BulletLine(text: String) {
-    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
-        Text("•", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.width(10.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Permission primer — explains every permission visually and where it is used
-// ---------------------------------------------------------------------------
-
-private data class PermissionItem(
-    val icon: ImageVector,
-    val title: String,
-    val why: String,
-    val usage: String,
-    val permission: String,
-    val optional: Boolean = false,
-)
-
-@Composable
-fun PermissionsScreen(onContinue: () -> Unit) {
-    val context = LocalContext.current
-    val haptics = rememberAppHaptics()
-
-    val items = listOf(
-        PermissionItem(
-            Icons.Filled.CameraAlt,
-            stringResource(R.string.permissions_camera),
-            stringResource(R.string.permissions_camera_why),
-            stringResource(R.string.permissions_camera_use),
-            Manifest.permission.CAMERA,
-        ),
-        PermissionItem(
-            Icons.Filled.Notifications,
-            stringResource(R.string.permissions_notifications),
-            stringResource(R.string.permissions_notifications_why),
-            stringResource(R.string.permissions_notifications_use),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.POST_NOTIFICATIONS else Manifest.permission.INTERNET,
-        ),
-        PermissionItem(
-            Icons.Filled.LocationOn,
-            stringResource(R.string.permissions_location),
-            stringResource(R.string.permissions_location_why),
-            stringResource(R.string.permissions_location_use),
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-            optional = true,
-        ),
-    )
-
-    var granted by remember { mutableStateOf(items.associate { it.permission to isGranted(context, it.permission) }) }
-    var refused by remember { mutableStateOf(emptySet<String>()) }
-
-    // Ask the system for the permissions, rather than sending the user to the app settings
-    // page and hoping they find the right toggle. Dropping people into Settings is what the
-    // previous version did, and it is why almost nobody arrived at the camera module with
-    // camera access already granted.
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { result ->
-        granted = granted + result.mapValues { (permission, ok) ->
-            // A denied request may still be granted from a previous session, so re-read
-            // rather than trusting the dialog result alone.
-            ok || isGranted(context, permission)
-        }
-        // A second refusal is final on Android: the dialog never appears again and the button
-        // would do nothing. From then on it leads to the settings page.
-        val activity = context.findActivity()
-        refused = refused + result.keys.filter { granted[it] != true && activity?.shouldShowRequestPermissionRationale(it) == false }
-    }
-
-    // Coming back from the settings page.
-    LifecycleResumeEffect(Unit) {
-        granted = items.associate { it.permission to isGranted(context, it.permission) }
-        onPauseOrDispose { }
-    }
-
-    /** Requests everything not yet granted, in one dialog sequence. */
-    fun requestAll() {
-        val missing = items
-            .map { it.permission }
-            .filter { !isGranted(context, it) }
-            .toTypedArray()
-        if (missing.isEmpty()) {
-            granted = items.associate { it.permission to true }
-        } else {
-            launcher.launch(missing)
-        }
-    }
-
-    // Ask as soon as the screen appears: this screen exists to collect permissions, and
-    // making the caregiver tap each card first is friction with no benefit.
-    LaunchedEffect(Unit) { requestAll() }
-
-    val allRequired = items.filterNot { it.optional }.all { granted[it.permission] == true }
-
-    PoshanSurface {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Text(stringResource(R.string.permissions_title), style = MaterialTheme.typography.headlineSmall)
-            Gap(6)
-            Text(
-                stringResource(R.string.permissions_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(18.dp))
-
-            items.forEach { item ->
-                val ok = granted[item.permission] == true
-                PermissionCard(
-                    item = item,
-                    granted = ok,
-                    refused = item.permission in refused,
-                    onRequest = {
-                        haptics.click()
-                        if (item.permission in refused) openAppSettings(context) else launcher.launch(arrayOf(item.permission))
-                    },
-                )
-                Gap(12)
-            }
-
-            InfoBanner(
-                stringResource(R.string.permissions_settings_hint),
-                icon = Icons.Filled.Shield,
-            )
-        }
-        Actions {
-            // Permissions still missing: offer the dialog again rather than letting the caregiver
-            // walk into a part that cannot work.
-            if (!allRequired) {
-                PoshanPrimaryButton(stringResource(R.string.permissions_allow_all)) { haptics.click(); requestAll() }
-                PoshanTonalButton(stringResource(R.string.continue_label), onClick = onContinue)
-            } else PoshanPrimaryButton(stringResource(R.string.continue_label), onClick = onContinue)
-        }
-    }
-}
-
-/** One permission: what it is for, and a button that really asks for it. */
-@Composable
-private fun PermissionCard(item: PermissionItem, granted: Boolean, refused: Boolean, onRequest: () -> Unit) {
-    val tint by animateColorAsState(if (granted) riskColors.low else MaterialTheme.colorScheme.primary, label = "perm")
-    PoshanCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).background(tint.copy(alpha = 0.14f), CircleShape), Alignment.Center) {
-                Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (item.optional) item.title + " · " + stringResource(R.string.permissions_optional) else item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(item.why, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Gap(8)
-        Text(item.usage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Gap(10)
-        if (granted) StatusChip(tr("Allowed"), riskColors.low)
-        else FilledTonalButton(onClick = onRequest) { Text(if (refused) stringResource(R.string.permissions_open_settings) else tr("Allow")) }
-    }
-}
-
-private fun isGranted(context: Context, permission: String): Boolean =
-    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-
-/** The page where a permission refused for good can still be given. */
-fun openAppSettings(context: Context) {
-    runCatching {
-        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-    }
-}
-
-// ---------------------------------------------------------------------------
-// User type
-// ---------------------------------------------------------------------------
-
-@Composable
-fun UserTypeScreen(onPick: (UserRole) -> Unit) {
-    PoshanSurface {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-            Text(stringResource(R.string.user_type), style = MaterialTheme.typography.headlineMedium)
-            Gap(18)
-            RoleCard(Icons.Filled.Person, stringResource(R.string.user_type_parent), stringResource(R.string.user_type_parent_desc)) { onPick(UserRole.PARENT) }
-            Gap(12)
-            RoleCard(Icons.Filled.Home, stringResource(R.string.user_type_anganwadi), stringResource(R.string.user_type_anganwadi_desc)) { onPick(UserRole.ANGANWADI_WORKER) }
-            Gap(12)
-            RoleCard(Icons.Filled.LocalHospital, stringResource(R.string.user_type_healthcare), stringResource(R.string.user_type_healthcare_desc)) { onPick(UserRole.HEALTHCARE_FACILITY) }
-        }
-    }
-}
-
-@Composable
-private fun RoleCard(icon: ImageVector, title: String, desc: String, onClick: () -> Unit) {
-    val accents = accentColors
-    PoshanCard(onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(52.dp).background(accents.mint, RoundedCornerShape(18.dp)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
 
 // ---------------------------------------------------------------------------
 // Profile setup
 // ---------------------------------------------------------------------------
 
 @Composable
-fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onSave: (UserProfile) -> Unit) {
+fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onBack: () -> Unit = {}, onSave: (UserProfile) -> Unit) {
     val context = LocalContext.current
     val haptics = rememberAppHaptics()
     var name by rememberSaveable { mutableStateOf("") }
@@ -405,6 +66,12 @@ fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onSave: (UserP
     var facilityName by rememberSaveable { mutableStateOf("") }
     var hfrId by rememberSaveable { mutableStateOf("") }
     var employeeId by rememberSaveable { mutableStateOf("") }
+    // A health facility has no "your name" field, so requiring one left that role unable
+    // to finish signing up at all.
+    val isFacility = role != UserRole.PARENT && role != UserRole.ANGANWADI_WORKER
+    val displayName = if (isFacility) employeeId.ifBlank { facilityName } else name
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val nameError = if (asked && displayName.isBlank()) tr("Please write this in first.") else null
 
     val title = when (role) {
         UserRole.PARENT -> stringResource(R.string.parent_profile)
@@ -412,13 +79,38 @@ fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onSave: (UserP
         else -> stringResource(R.string.facility_profile)
     }
 
-    PoshanSurface {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
-            Gap(18)
+    FormPage(
+        onBack,
+        footer = {
+            PoshanPrimaryButton(stringResource(R.string.create_profile), icon = Icons.Filled.Check) {
+                asked = true
+                if (displayName.isNotBlank()) onSave(
+                    UserProfile(
+                        id = UUID.randomUUID().toString(),
+                        role = role,
+                        displayName = displayName.trim(),
+                        phone = phone,
+                        relationship = relationship,
+                        location = location,
+                        latitude = latitude,
+                        longitude = longitude,
+                        anganwadiName = centreName,
+                        anganwadiCode = centreCode,
+                        facilityName = facilityName,
+                        hfrId = hfrId,
+                        employeeId = employeeId,
+                        isGuest = true,
+                    ),
+                )
+            }
+        },
+    ) {
+        Column {
+            RoleHeader(role, title)
+            Gap(22)
             when (role) {
                 UserRole.PARENT -> {
-                    PoshanTextField(name, { name = it }, stringResource(R.string.parent_name))
+                    PoshanTextField(name, { name = it }, stringResource(R.string.parent_name), isError = nameError != null, supportingText = nameError)
                     Gap(14)
                     PoshanDropdownField(
                         value = relationship,
@@ -437,10 +129,12 @@ fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onSave: (UserP
                         allowOther = true,
                     )
                     Gap(14)
-                    PoshanTextField(phone, { phone = it }, stringResource(R.string.mobile_number), keyboardType = KeyboardType.Phone)
+                    PoshanTextField(
+                        phone, { phone = it }, stringResource(R.string.mobile_number), prefix = "+91 ", keyboardType = KeyboardType.Phone, filter = ::digitsOfNumber,
+                    )
                 }
                 UserRole.ANGANWADI_WORKER -> {
-                    PoshanTextField(name, { name = it }, stringResource(R.string.worker_name))
+                    PoshanTextField(name, { name = it }, stringResource(R.string.worker_name), isError = nameError != null, supportingText = nameError)
                     Gap(14)
                     PoshanTextField(centreName, { centreName = it }, stringResource(R.string.anganwadi_centre_name))
                     Gap(14)
@@ -451,16 +145,20 @@ fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onSave: (UserP
                         filter = { input -> input.filter { c -> c.isDigit() }.take(11) },
                     )
                     Gap(14)
-                    PoshanTextField(phone, { phone = it }, stringResource(R.string.mobile_number), keyboardType = KeyboardType.Phone)
+                    PoshanTextField(
+                        phone, { phone = it }, stringResource(R.string.mobile_number), prefix = "+91 ", keyboardType = KeyboardType.Phone, filter = ::digitsOfNumber,
+                    )
                 }
                 else -> {
-                    PoshanTextField(facilityName, { facilityName = it }, stringResource(R.string.facility_name))
+                    PoshanTextField(facilityName, { facilityName = it }, stringResource(R.string.facility_name), isError = nameError != null, supportingText = nameError)
                     Gap(14)
                     PoshanTextField(hfrId, { hfrId = it }, stringResource(R.string.hfr_id))
                     Gap(14)
                     PoshanTextField(employeeId, { employeeId = it }, stringResource(R.string.employee_id_and_name))
                     Gap(14)
-                    PoshanTextField(phone, { phone = it }, stringResource(R.string.mobile_number), keyboardType = KeyboardType.Phone)
+                    PoshanTextField(
+                        phone, { phone = it }, stringResource(R.string.mobile_number), prefix = "+91 ", keyboardType = KeyboardType.Phone, filter = ::digitsOfNumber,
+                    )
                 }
             }
             Gap(14)
@@ -485,11 +183,11 @@ fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onSave: (UserP
                     is com.teamposhan.biomed.domain.location.LocationHelper.Outcome.Failed -> {
                         locationError = when (outcome.reason) {
                             com.teamposhan.biomed.domain.location.LocationHelper.Failure.NO_PERMISSION ->
-                                tr("Location permission is needed to fill this in.")
+                                tr("Please allow the app to see your place, or type it in.")
                             com.teamposhan.biomed.domain.location.LocationHelper.Failure.LOCATION_OFF ->
-                                tr("Turn on Location in your phone settings, then tap again.")
+                                tr("Turn on Location on your phone, then tap again.")
                             com.teamposhan.biomed.domain.location.LocationHelper.Failure.NO_FIX ->
-                                tr("No GPS fix yet. Step outside or near a window and tap again.")
+                                tr("Your place was not found yet. Go outside or to a window and tap again.")
                         }
                     }
                 }
@@ -502,7 +200,7 @@ fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onSave: (UserP
                 if (granted.values.any { it }) {
                     scope.launch { capture() }
                 } else {
-                    locationError = tr("Location permission is needed to fill this in.")
+                    locationError = tr("Please allow the app to see your place, or type it in.")
                 }
             }
             Row(
@@ -547,33 +245,6 @@ fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onSave: (UserP
                     it,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-        }
-        Box(Modifier.padding(20.dp)) {
-            // A health facility has no "your name" field, so requiring one left that role unable
-            // to finish signing up at all.
-            val isFacility = role != UserRole.PARENT && role != UserRole.ANGANWADI_WORKER
-            val displayName = if (isFacility) employeeId.ifBlank { facilityName } else name
-            PoshanPrimaryButton(stringResource(R.string.create_profile), enabled = displayName.isNotBlank()) {
-                onSave(
-                    UserProfile(
-                        id = UUID.randomUUID().toString(),
-                        role = role,
-                        displayName = displayName.trim(),
-                        phone = phone,
-                        relationship = relationship,
-                        location = location,
-                        latitude = latitude,
-                        longitude = longitude,
-                        anganwadiName = centreName,
-                        anganwadiCode = centreCode,
-                        facilityName = facilityName,
-                        hfrId = hfrId,
-                        employeeId = employeeId,
-                        isGuest = true,
-                    ),
                 )
             }
         }

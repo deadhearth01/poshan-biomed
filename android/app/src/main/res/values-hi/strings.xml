@@ -45,7 +45,7 @@
     <string name="user_type">आप कौन हैं?</string>
     <string name="user_type_parent">माता-पिता</string>
     <string name="user_type_anganwadi">आँगनवाड़ी केंद्र</string>
-    <string name="user_type_healthcare">स्वास्थ्य केंद्र</string>
+    <string name="user_type_healthcare">अस्पताल या क्लिनिक</string>
     <string name="parent_name">आपका नाम</string>
     <string name="relationship_with_child">बच्चे से आपका रिश्ता</string>
     <string name="relationship_mother">माँ</string>
@@ -59,7 +59,7 @@
     <string name="specify_other">कृपया बताएँ</string>
     <string name="mobile_number">मोबाइल नंबर</string>
     <string name="location">जगह</string>
-    <string name="use_gps">मेरी जगह से भरें (GPS)</string>
+    <string name="use_gps">मेरी जगह अपने आप ढूँढें</string>
     <string name="enter_manually">स्वयं भरें</string>
     <string name="worker_name">आपका नाम</string>
     <string name="anganwadi_centre_name">आँगनवाड़ी केंद्र का नाम</string>
@@ -240,10 +240,10 @@
     <string name="loading">लोड हो रहा है…</string>
     <string name="optional">वैकल्पिक</string>
     <string name="required">आवश्यक</string>
-    <string name="consent_body">यह ऐप बच्चे के विकास, बढ़त और पोषण की जाँच में मदद करता है। यह जाँच का साधन है, बीमारी की पहचान का नहीं। इसे बिना इंटरनेट के इस्तेमाल कर सकते हैं। आपकी जानकारी इसी फ़ोन में रहती है, जब तक आप बैकअप चालू न करें।</string>
-    <string name="user_type_parent_desc">घर पर मेरे बच्चे की जाँच</string>
-    <string name="user_type_anganwadi_desc">मेरे इलाके के बच्चों की जाँच</string>
-    <string name="user_type_healthcare_desc">जाँच के लिए भेजे गए बच्चों को देखना</string>
+    <string name="consent_body">यह ऐप देखने में मदद करता है कि आपका बच्चा कैसे बढ़, सीख और खा रहा है। यह डॉक्टर की जगह नहीं लेता। यह बिना इंटरनेट चलता है। आपके रिकॉर्ड इसी फ़ोन में रहते हैं, जब तक आप पोषण के पास सुरक्षित कॉपी रखना न चुनें।</string>
+    <string name="user_type_parent_desc">मैं अपने बच्चे की देखभाल करता/करती हूँ</string>
+    <string name="user_type_anganwadi_desc">मैं अपने इलाके के बच्चों को देखता/देखती हूँ</string>
+    <string name="user_type_healthcare_desc">जाँच के लिए भेजे गए बच्चों को मैं देखता/देखती हूँ</string>
     <string name="parent_profile">आपके बारे में</string>
     <string name="worker_profile">आप और आपका केंद्र</string>
     <string name="facility_profile">आप और आपका स्वास्थ्य केंद्र</string>

@@ -39,6 +39,8 @@ import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiPeople
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Vaccines
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WbSunny
@@ -93,10 +95,10 @@ import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.text.shortDate
 import com.teamposhan.biomed.text.today
 import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.components.Badge
 import com.teamposhan.biomed.ui.components.ChildAvatarImage
 import com.teamposhan.biomed.ui.components.Choices
 import com.teamposhan.biomed.ui.components.Gap
-import com.teamposhan.biomed.ui.components.GuideArt
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.LinkGroup
 import com.teamposhan.biomed.ui.components.LinkRow
@@ -119,6 +121,7 @@ fun HomeScreen(
     child: ChildProfile?,
     latest: AssessmentSession?,
     sessions: List<AssessmentSession>,
+    login: LoginReminder? = null,
     backup: Backup?,
     onBackup: (Boolean) -> Unit,
     onSync: () -> Unit,
@@ -154,6 +157,10 @@ fun HomeScreen(
         val ageMonths = AgeCalculator.assessmentMonths(child)
 
         // ---- who ------------------------------------------------------------
+        if (login != null) {
+            LoginCard(login)
+            Spacer(Modifier.height(16.dp))
+        }
         ChildHeader(child, ageMonths, band = latest?.composite?.band.takeIf { it != RiskBand.ON_TRACK || allDone(latest, ageMonths) }, onClick = onOpenChild)
 
         Spacer(Modifier.height(24.dp))
@@ -228,28 +235,20 @@ fun HomeScreen(
 }
 
 @Composable
-private fun EmptyHome(onAddChild: () -> Unit) {
-    Column {
-        Spacer(Modifier.height(24.dp))
-        GuideArt("micro_no_child_yet", ratio = 1.5f)
-        Spacer(Modifier.height(28.dp))
-        Text(
-            stringResource(R.string.no_children_yet),
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            stringResource(R.string.home_add_hint),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(28.dp))
-        PoshanPrimaryButton(
-            stringResource(R.string.add_child),
-            onClick = onAddChild,
-            icon = Icons.Filled.Add,
-        )
-    }
+private fun EmptyHome(onAddChild: () -> Unit) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val c = MaterialTheme.colorScheme
+    val badges = listOf(
+        Badge(Icons.Filled.Star, 0.05f, 0.12f, 50.dp, MaterialShapes.Sunny, Marigold, MarigoldInk),
+        Badge(Icons.Filled.Favorite, 0.94f, 0.10f, 52.dp, MaterialShapes.Cookie7Sided, Coral, Color.White),
+        Badge(Icons.Filled.EmojiPeople, 0.98f, 0.50f, 46.dp, MaterialShapes.Cookie9Sided, c.primary, c.onPrimary),
+    )
+    People(R.drawable.home_empty, ground(0xFFFFE2B0, 0xFF4A3510), badges, Modifier.fillMaxWidth().height(340.dp))
+    Spacer(Modifier.height(12.dp))
+    Title(tr("Let us begin with your child"))
+    Under(tr("Write in the name and the birthday. It takes one minute."))
+    Spacer(Modifier.height(24.dp))
+    PoshanPrimaryButton(stringResource(R.string.add_child), onClick = onAddChild, icon = Icons.Filled.Add)
+    Spacer(Modifier.height(24.dp))
 }
 
 /** "On track" is only said of a child in whom every part was checked. */
@@ -365,6 +364,22 @@ private fun moduleSubtitle(progress: ModuleProgress.Progress, untouched: String)
     progress.complete -> tr("Completed")
     progress.started -> tr("{0} of {1} done", progress.answered, progress.total)
     else -> untouched
+}
+
+/** There is internet, and nobody has logged in on this phone yet. */
+class LoginReminder(val onLogIn: () -> Unit, val onLater: () -> Unit)
+
+@Composable
+private fun LoginCard(login: LoginReminder) = PoshanCard(container = MaterialTheme.colorScheme.tertiaryContainer, contentPadding = PaddingValues(18.dp)) {
+    val ink = MaterialTheme.colorScheme.onTertiaryContainer
+    Text(tr("You have internet now"), style = MaterialTheme.typography.titleLarge, color = ink)
+    Gap(4)
+    Text(tr("Log in with your mobile number, so that your records can be kept safe."), style = MaterialTheme.typography.bodyLarge, color = ink)
+    Gap(14)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        PoshanPrimaryButton(tr("Log in"), Modifier.weight(1f), onClick = login.onLogIn)
+        TextButton(onClick = login.onLater) { Text(tr("Later"), style = MaterialTheme.typography.titleMedium, color = ink) }
+    }
 }
 
 /** Where the copy on the server stands. */

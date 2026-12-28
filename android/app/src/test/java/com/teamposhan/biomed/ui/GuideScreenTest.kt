@@ -4,11 +4,16 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import com.teamposhan.biomed.ui.screens.GuideScreen
 import com.teamposhan.biomed.ui.theme.PoshanTheme
 import org.junit.Assert.assertEquals
@@ -84,5 +89,28 @@ class GuideScreenTest {
         rule.onNodeWithText("Skip").performClick()
         pass(300)
         assertEquals(1, done)
+    }
+
+    /** From the last page back to the first: on the picture, on the words, and with the arrow. */
+    @Test fun `one can go back, and is not pushed on again`() {
+        var left = 0
+        rule.mainClock.autoAdvance = false
+        rule.setContent { PoshanTheme(darkTheme = false) { GuideScreen(onBack = { left++ }) { } } }
+        pass(1_000)
+        repeat(4) { rule.onNodeWithText("Next").performClick(); pass(1_000) }
+        rule.onNodeWithText(titles[4]).assertIsDisplayed()
+        rule.onRoot().performTouchInput { swipe(Offset(width * 0.2f, height * 0.4f), Offset(width * 0.85f, height * 0.4f), 200) }
+        pass(1_200)
+        rule.onNodeWithText(titles[3]).assertIsDisplayed()
+        rule.onNodeWithText(titles[3]).performTouchInput { swipe(center, center.copy(x = center.x + width * 0.9f), 200) }
+        pass(1_200)
+        rule.onNodeWithText(titles[2]).assertIsDisplayed()
+        pass(9_000)
+        rule.onNodeWithText(titles[2]).assertIsDisplayed()
+        repeat(2) { rule.onNodeWithContentDescription("Back").performClick(); pass(1_200) }
+        rule.onNodeWithText(titles[0]).assertIsDisplayed()
+        assertEquals(0, left)
+        rule.onNodeWithContentDescription("Back").performClick(); pass(300)
+        assertEquals(1, left)
     }
 }

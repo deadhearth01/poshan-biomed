@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +40,7 @@ import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanTextField
+import com.teamposhan.biomed.ui.components.PoshanTonalButton
 import com.teamposhan.biomed.ui.components.SectionLabel
 import com.teamposhan.biomed.ui.components.pageScroll
 
@@ -51,6 +54,8 @@ import com.teamposhan.biomed.ui.components.pageScroll
 @Composable
 fun ProfileScreen(
     profile: UserProfile?,
+    loggedIn: String?,
+    onLogIn: (() -> Unit)?,
     language: String,
     onLanguage: (String) -> Unit,
     onSave: (UserProfile) -> Unit,
@@ -106,10 +111,19 @@ fun ProfileScreen(
             Gap(8)
             PoshanTextField(displayName, { displayName = it }, tr("Your name"))
             Gap(12)
-            PoshanTextField(
-                phone, { phone = it }, tr("Your mobile number"),
-                keyboardType = KeyboardType.Phone,
-            )
+            if (loggedIn != null) PoshanTextField(
+                spaced(loggedIn), {}, tr("Your mobile number"), prefix = "+91 ", enabled = false, leadingIcon = Icons.Filled.CheckCircle,
+                supportingText = tr("You are logged in with this number."),
+            ) else {
+                PoshanTextField(
+                    phone, { phone = it }, tr("Your mobile number"), prefix = "+91 ", keyboardType = KeyboardType.Phone,
+                    filter = { input -> input.filter { it.isDigit() }.take(10) },
+                )
+                if (onLogIn != null) {
+                    Gap(8)
+                    PoshanTonalButton(tr("Log in with your number"), icon = Icons.AutoMirrored.Filled.Login, onClick = onLogIn)
+                }
+            }
             Gap(12)
             PoshanTextField(location, { location = it }, tr("Village or area"))
 

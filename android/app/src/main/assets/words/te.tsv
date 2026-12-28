@@ -801,7 +801,7 @@ Skip	వదిలేయండి
 This phone has no voice for this language yet	ఈ ఫోన్‌లో ఇంకా ఈ భాష గొంతు లేదు
 Download it once while you have internet. After that, reading aloud works offline too.	ఇంటర్నెట్ ఉన్నప్పుడు ఒక్కసారి డౌన్‌లోడ్ చేయండి. తర్వాత ఇంటర్నెట్ లేకున్నా చదివి వినిపిస్తుంది.
 Get the voice	గొంతును తెచ్చుకోండి
-Not now	ఇప్పుడు వద్దు
+Not now	ఇప్పుడు కాదు
 Stop reading	చదవడం ఆపండి
 Read aloud	చదివి వినిపించండి
 Already done	ఇది అయిపోయింది
@@ -1029,10 +1029,10 @@ Save	భద్రపరచండి
 Talk about these with the health worker	వీటి గురించి ఆరోగ్య కార్యకర్తతో మాట్లాడండి
 Weight, height and the arm say how this child is growing. These answers say what to talk about.	బిడ్డ ఎలా ఎదుగుతోందో బరువు, ఎత్తు, చేతి కొలత చెబుతాయి. ఏ విషయాలు మాట్లాడాలో ఈ జవాబులు చెబుతాయి.
 Measure weight and height	బరువు, ఎత్తు కొలవండి
-Later	తర్వాత చేస్తాను
+Later	తర్వాత
 Also keep a copy on the Poshan server	పోషణ్ సర్వర్‌లో కూడా ఒక కాపీ ఉంచండి
 Optional. Names, answers and measurements are copied there and the Poshan team can see them. You can turn it off at any time.	తప్పనిసరి కాదు. పేర్లు, జవాబులు, కొలతలు అక్కడికి వెళ్తాయి, పోషణ్ బృందం వాటిని చూడగలదు. ఎప్పుడైనా ఆపేయవచ్చు.
-Allowed	అనుమతించారు
+Allowed	అనుమతి ఉంది
 Allow	అనుమతించండి
 {0}/11 digits	{0}/11 అంకెలు
 Location permission is needed to fill this in.	దీన్ని నింపడానికి లొకేషన్ అనుమతి కావాలి.
@@ -1296,3 +1296,56 @@ Please write this in first.	దయచేసి ముందు ఇది రా�
 Growth, food and vaccines	ఎదుగుదల, ఆహారం, టీకాలు
 Your child watches short cartoons. The camera sees where they look. No photo or video is kept.	బిడ్డ చిన్న కార్టూన్లు చూస్తుంది. చూపు ఎటు వెళ్తుందో కెమెరా గమనిస్తుంది. ఫోటో, వీడియో ఏదీ ఉంచం.
 Weight, height, food, vitamin D drops and vaccine dates, all in one place.	బరువు, ఎత్తు, ఆహారం, విటమిన్ డి చుక్కలు, టీకాల తేదీలు, అన్నీ ఒకే చోట.
+Please type your mobile number.	దయచేసి మీ మొబైల్ నంబర్ రాయండి.
+A mobile number has 10 digits. Please look again.	మొబైల్ నంబర్‌లో 10 అంకెలు ఉంటాయి. దయచేసి మళ్లీ చూడండి.
+This does not look like a mobile number. Please look again.	ఇది మొబైల్ నంబర్‌లా లేదు. దయచేసి మళ్లీ చూడండి.
+Too many tries. Please wait a little, or go on without a number.	చాలా సార్లు ప్రయత్నించారు. కాసేపు ఆగండి, లేదా నంబర్ లేకుండా కొనసాగండి.
+The internet is too weak just now. Try again, or go on without a number.	ఇప్పుడు ఇంటర్నెట్ సరిగా లేదు. మళ్లీ ప్రయత్నించండి, లేదా నంబర్ లేకుండా కొనసాగండి.
+The SMS could not be sent. Go on without a number and log in later.	SMS పంపలేకపోయాం. ఇప్పుడు నంబర్ లేకుండా కొనసాగి, తర్వాత లాగిన్ అవ్వండి.
+We send you an SMS to check that it is yours.	ఈ నంబర్ మీదే అని చూడటానికి ఒక SMS పంపుతాం.
+There is no internet right now. You can use everything, and log in later.	ఇప్పుడు ఇంటర్నెట్ లేదు. మీరు అన్నీ వాడవచ్చు, తర్వాత లాగిన్ అవ్వవచ్చు.
+It stays on this phone. You can leave it out.	ఇది ఈ ఫోన్‌లోనే ఉంటుంది. రాయకపోయినా పర్వాలేదు.
+Sending…	పంపుతున్నాం…
+Send SMS	SMS పంపండి
+Continue	కొనసాగండి
+Continue without a number	నంబర్ లేకుండా కొనసాగండి
+Mobile number	మొబైల్ నంబర్
+You can log in later	మీరు తర్వాత లాగిన్ అవ్వవచ్చు
+Everything works without internet.	అన్నీ ఇంటర్నెట్ లేకుండా పనిచేస్తాయి.
+When you have internet, log in with your mobile number.	ఇంటర్నెట్ ఉన్నప్పుడు మీ మొబైల్ నంబర్‌తో లాగిన్ అవ్వండి.
+All that you have written until then stays, and can be kept safe with your number.	అప్పటి వరకు రాసినవన్నీ ఉంటాయి, మీ నంబర్‌తో భద్రంగా దాచుకోవచ్చు.
+OK, continue	సరే, కొనసాగండి
+Go back	వెనక్కి వెళ్లండి
+Type the 6 numbers	6 అంకెలు రాయండి
+We sent them by SMS to {0}.	{0} కు SMS లో పంపాం.
+The 6 numbers from the SMS	SMS లోని 6 అంకెలు
+These numbers are not right. Please look again.	ఈ అంకెలు సరిగ్గా లేవు. దయచేసి మళ్లీ చూడండి.
+Too many tries. Please wait a little, or log in later.	చాలా సార్లు ప్రయత్నించారు. కాసేపు ఆగండి, లేదా తర్వాత లాగిన్ అవ్వండి.
+The internet is too weak just now. Please try again.	ఇప్పుడు ఇంటర్నెట్ సరిగా లేదు. దయచేసి మళ్లీ ప్రయత్నించండి.
+This did not work. Please try again, or log in later.	ఇది పని చేయలేదు. మళ్లీ ప్రయత్నించండి, లేదా తర్వాత లాగిన్ అవ్వండి.
+Checking…	చూస్తున్నాం…
+Send again	మళ్లీ పంపండి
+Send again in {0}	మళ్లీ పంపండి: {0}
+Log in later	తర్వాత లాగిన్ అవుతాను
+You have internet now	ఇప్పుడు ఇంటర్నెట్ ఉంది
+Log in with your mobile number, so that your records can be kept safe.	మీ రికార్డులను భద్రంగా ఉంచడానికి మీ మొబైల్ నంబర్‌తో లాగిన్ అవ్వండి.
+Log in	లాగిన్ అవ్వండి
+You are logged in with this number.	మీరు ఈ నంబర్‌తో లాగిన్ అయ్యారు.
+Log in with your number	మీ నంబర్‌తో లాగిన్ అవ్వండి
+They stay on this phone, unless you say yes below.	మీరు కింద అవును అనకపోతే, అవి ఈ ఫోన్‌లోనే ఉంటాయి.
+They stay on this phone.	అవి ఈ ఫోన్‌లోనే ఉంటాయి.
+No photo or video is ever kept.	ఫోటో, వీడియో ఎప్పుడూ ఉంచం.
+The app does not replace a doctor.	ఈ యాప్ డాక్టర్‌కు బదులు కాదు.
+Keep a safe copy with Poshan	పోషణ్ దగ్గర భద్రమైన కాపీ ఉంచండి
+Names, answers and measurements. The Poshan team can see them. You can turn it off at any time.	పేర్లు, జవాబులు, కొలతలు. పోషణ్ బృందం వీటిని చూడగలదు. ఎప్పుడైనా ఆపవచ్చు.
+To see where your child looks in the watching game.	చూసే ఆటలో బిడ్డ ఎటు చూస్తోందో తెలుసుకోవడానికి.
+Your place	మీ ఊరు
+To fill in your village, and to know how strong the sun is there.	మీ ఊరు పేరు రాయడానికి, అక్కడ ఎండ ఎంత ఉందో తెలుసుకోవడానికి.
+Poshan asks for three things	పోషణ్ మూడు విషయాలు అడుగుతుంది
+You decide. You can also say no.	నిర్ణయం మీదే. వద్దని కూడా అనవచ్చు.
+The app then asks only what fits you.	అప్పుడు యాప్ మీకు తగినవే అడుగుతుంది.
+Please allow the app to see your place, or type it in.	మీ ఊరు చూడటానికి యాప్‌ను అనుమతించండి, లేదా మీరే రాయండి.
+Your place was not found yet. Go outside or to a window and tap again.	మీ ఊరు ఇంకా దొరకలేదు. బయటికి లేదా కిటికీ దగ్గరికి వెళ్లి మళ్లీ నొక్కండి.
+Turn on Location on your phone, then tap again.	మీ ఫోన్‌లో లొకేషన్ ఆన్ చేసి, మళ్లీ నొక్కండి.
+Let us begin with your child	మీ బిడ్డతో మొదలుపెడదాం
+Write in the name and the birthday. It takes one minute.	పేరు, పుట్టిన రోజు రాయండి. ఒక్క నిమిషం పడుతుంది.

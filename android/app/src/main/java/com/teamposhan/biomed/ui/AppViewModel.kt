@@ -21,6 +21,8 @@ import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
 import com.teamposhan.biomed.data.model.VitaminDResult
 import com.teamposhan.biomed.data.remote.AppwriteService
+import com.teamposhan.biomed.data.remote.Login
+import com.teamposhan.biomed.data.remote.LoginState
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.domain.attention.SessionReplay
@@ -51,6 +53,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -184,6 +187,45 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         }
     }
 
+    // ---- logging in ------------------------------------------------------
+
+    /** Whether this build has a server to log in to. Without one the number is only kept here. */
+    val canLogIn: Boolean get() = AppwriteService.isConfigured
+
+    val online: StateFlow<Boolean> = network.online().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), network.isOnline())
+
+    private val logins = Login(
+        server = auth.phoneLogin { owner -> sync.withdraw(owner, repo.children.value.map { it.id }, repo.sessions.value.map { it.id }) },
+        online = network::isOnline, memory = container.loginMemory, scope = viewModelScope,
+    )
+    val login: StateFlow<LoginState> = logins.state
+
+    fun sendCode(phone: String) { logins.send(phone) }
+
+    fun confirmCode(code: String) {
+        viewModelScope.launch {
+            logins.confirm(code).join()
+            val number = login.value.loggedIn ?: return@launch
+            repo.profile.value?.let { repo.setProfile(it.copy(phone = number, isGuest = false)) }
+            // The server knows this phone under another name now, so everything is sent again.
+            syncedState = null
+            if (backup.value) syncNow()
+        }
+    }
+
+    fun keepNumberForLater(phone: String) = logins.keepForLater(phone)
+
+    fun clearLoginProblem() = logins.clearProblem()
+
+    /** Whether Home should remind of logging in. */
+    val remindOfLogin: StateFlow<Boolean> = combine(online, login, prefs.askLoginAfter) { online, login, after ->
+        canLogIn && online && login.loggedIn == null && System.currentTimeMillis() >= after
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun remindLater() {
+        viewModelScope.launch { prefs.setAskLoginAfter(System.currentTimeMillis() + 3 * 86_400_000L) }
+    }
+
     /** Push the local screening data to Appwrite. Safe to call offline. */
     fun syncNow() {
         if (_syncing.value || !canBackUp) return
@@ -226,7 +268,8 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
 
     fun completeOnboarding(role: UserRole, profile: UserProfile) {
         _role.value = role
-        repo.setProfile(profile)
+        val number = login.value.loggedIn
+        repo.setProfile(if (number == null) profile else profile.copy(phone = number, isGuest = false))
         _onboarded.value = true
         viewModelScope.launch {
             prefs.setRole(role.name)
@@ -260,6 +303,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
             _session.value = null
             _lastGaze.value = null
             repo.clearProfile()
+            logins.forget()
             prefs.setOnboarded(false)
             prefs.setRole("")
             auth.signOut()

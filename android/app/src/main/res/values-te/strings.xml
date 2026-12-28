@@ -45,7 +45,7 @@
     <string name="user_type">మీరు ఎవరు?</string>
     <string name="user_type_parent">తల్లిదండ్రులు</string>
     <string name="user_type_anganwadi">అంగన్‌వాడీ కేంద్రం</string>
-    <string name="user_type_healthcare">ఆరోగ్య కేంద్రం</string>
+    <string name="user_type_healthcare">ఆసుపత్రి లేదా క్లినిక్</string>
     <string name="parent_name">మీ పేరు</string>
     <string name="relationship_with_child">బిడ్డకు మీరు ఏమవుతారు</string>
     <string name="relationship_mother">తల్లి</string>
@@ -59,7 +59,7 @@
     <string name="specify_other">దయచేసి చెప్పండి</string>
     <string name="mobile_number">మొబైల్ నంబర్</string>
     <string name="location">ప్రాంతం</string>
-    <string name="use_gps">నేను ఉన్న చోటును నింపండి (GPS)</string>
+    <string name="use_gps">నా ఊరును వెతికి పెట్టు</string>
     <string name="enter_manually">మాన్యువల్గా నమోదు చేయండి</string>
     <string name="worker_name">మీ పేరు</string>
     <string name="anganwadi_centre_name">అంగన్‌వాడీ కేంద్రం పేరు</string>
@@ -240,10 +240,10 @@
     <string name="loading">లోడ్ అవుతోంది…</string>
     <string name="optional">ఐచ్ఛికం</string>
     <string name="required">తప్పనిసరి</string>
-    <string name="consent_body">ఈ యాప్ పిల్లల అభివృద్ధి, ఎదుగుదల, పోషణను పరీక్షించడంలో సహాయపడుతుంది. ఇది పరీక్షించే సాధనం మాత్రమే, రోగ నిర్ధారణ కాదు. దీన్ని ఇంటర్నెట్ లేకుండా వాడవచ్చు. మీరు బ్యాకప్ ఆన్ చేస్తే తప్ప మీ సమాచారం ఈ ఫోన్‌లోనే ఉంటుంది.</string>
-    <string name="user_type_parent_desc">ఇంట్లో నా బిడ్డ కోసం పరీక్ష</string>
-    <string name="user_type_anganwadi_desc">మా ప్రాంతంలోని పిల్లల పరీక్ష</string>
-    <string name="user_type_healthcare_desc">పరీక్షకు పంపిన పిల్లలను చూడటం</string>
+    <string name="consent_body">మీ బిడ్డ ఎలా ఎదుగుతోందో, నేర్చుకుంటోందో, తింటోందో చూడటానికి ఈ యాప్ సాయపడుతుంది. ఇది డాక్టర్‌కు బదులు కాదు. ఇంటర్నెట్ లేకుండా పనిచేస్తుంది. పోషణ్ దగ్గర భద్రమైన కాపీ ఉంచాలని మీరు ఎంచుకుంటే తప్ప, మీ రికార్డులు ఈ ఫోన్‌లోనే ఉంటాయి.</string>
+    <string name="user_type_parent_desc">నేను నా బిడ్డను చూసుకుంటాను</string>
+    <string name="user_type_anganwadi_desc">నేను మా ప్రాంతంలోని పిల్లలను చూసుకుంటాను</string>
+    <string name="user_type_healthcare_desc">పరీక్షకు పంపిన పిల్లలను నేను చూస్తాను</string>
     <string name="parent_profile">మీ గురించి</string>
     <string name="worker_profile">మీరు, మీ కేంద్రం</string>
     <string name="facility_profile">మీరు, మీ ఆరోగ్య కేంద్రం</string>

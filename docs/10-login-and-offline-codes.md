@@ -1,8 +1,10 @@
 # 10 — Login, with and without internet
 
-> **Status: design, not built yet.** Today the app stores the number without checking it and
-> backs up through an anonymous session ([07](07-data-and-sync.md) §2.1). This page says what
-> replaces that, and is updated as each part is built.
+> **Status.** Part 1 of §9 is in the app since 0.37.0: the number, the SMS code, going on
+> without either, and the reminder (`data/remote/Login.kt`, `ui/screens/LoginScreens.kt`).
+> Parts 2 and 3, the offline codes and fetching records on a new phone, are design only.
+> Somebody who has not logged in is still backed up, if they agreed, through an unnamed session
+> ([07](07-data-and-sync.md) §2.1).
 
 ---
 
@@ -173,9 +175,11 @@ working at the server at once. With no other phone: log in by SMS on a new one, 
 
 ### 4.6 Phones that already use Poshan
 
-They have an anonymous session that owns their backup. After the first SMS login the app shows
-the function both sessions, and the function moves those records to the account. If that fails
-nothing is lost: the phone still has everything and sends it again.
+They have an unnamed session that owns their backup, and nobody can reach its records once it
+ends. So before the login the app takes back what it sent and still has itself, ends that
+session, logs in, and sends everything again under the number
+(`AppwriteSyncRepository.withdraw`). A record the phone no longer has is left alone: the
+server's copy is then the only one. If anything fails the phone still has everything.
 
 ---
 
@@ -198,7 +202,6 @@ nothing is lost: the phone still has everything and sends it again.
 | `POST /enrol` | a session proven by SMS or token | stores the phone's public key and its wrapped `K` |
 | `POST /code` | number, code | checks the code, returns a one-time token |
 | `POST /challenge`, `POST /phone` | device id, signature | silent login of a known phone |
-| `POST /adopt` | new session and the old anonymous one | moves the old backup |
 | `POST /phones/remove` | a session | removes a phone and its sessions |
 
 Tokens come from `users.createToken` (long secret, one minute) and are exchanged by the app with
@@ -253,9 +256,9 @@ Hindi and Telugu are written with the screens, not translated afterwards.
 
 ## 9. Order of work
 
-1. **Number and SMS** (L1–L5, L7): login, continuing without internet, the reminder.
+1. **Number and SMS** (L1–L5, L7): login, continuing without internet, the reminder. *Built.*
 2. **Keys and codes** (L6, L10–L12): function, `phones`, silent login, second phone.
-3. **Records on a new phone** (L8, L9): fetching, moving the old backup.
+3. **Records on a new phone** (L8, L9): fetching.
 
 Each part is complete by itself. After the first, the app can be shown with a real login.
 

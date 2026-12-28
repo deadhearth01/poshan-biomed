@@ -81,10 +81,12 @@ class AppwriteSyncRepository(
      * Only ever from someone pressing delete. Working it out from what is missing here would
      * wipe the backup on the day the phone's own file is lost, which is the day it is for.
      */
-    fun forget(childId: String, sessionIds: List<String>) {
+    fun forget(childId: String, sessionIds: List<String>) = forgetOnServer(listOf(childId), sessionIds)
+
+    private fun forgetOnServer(childIds: List<String>, sessionIds: List<String>) {
         if (memory.getString(OWNER, null) == null) return
         memory.edit().apply {
-            putString("$DELETE${AppwriteService.Collections.CHILDREN}/$childId", "")
+            for (childId in childIds) putString("$DELETE${AppwriteService.Collections.CHILDREN}/$childId", "")
             for (id in sessionIds) {
                 putString("$DELETE${AppwriteService.Collections.ASSESSMENTS}/$id", "")
                 putString("$DELETE${AppwriteService.Collections.ATTENTION}/${subDocumentId(id, "attn")}", "")
@@ -92,6 +94,22 @@ class AppwriteSyncRepository(
                 putString("$DELETE${AppwriteService.Collections.GROWTH}/${subDocumentId(id, "growth")}", "")
             }
         }.apply()
+    }
+
+    /**
+     * Takes back from the server what this phone sent as [ownerId] and still has itself.
+     *
+     * For the move from an unnamed session to a mobile number: the copies belong to the session,
+     * which ends, and are sent again under the number. What the phone no longer has stays where
+     * it is, since the server's copy is then the only one.
+     */
+    suspend fun withdraw(ownerId: String, childIds: List<String>, sessionIds: List<String>) = withContext(Dispatchers.IO) {
+        if (memory.getString(OWNER, null) != ownerId) return@withContext
+        forgetOnServer(childIds, sessionIds)
+        sendDeletes()
+        if (waitingDeletes().isNotEmpty()) throw IOException("Not everything could be taken back yet")
+        memory.edit().clear().apply()
+        accepted.clear()
     }
 
     private suspend fun sendDeletes() {

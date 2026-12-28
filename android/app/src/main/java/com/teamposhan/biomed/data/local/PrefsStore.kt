@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,7 @@ class PrefsStore(private val context: Context) {
         val role = stringPreferencesKey("role")
         val activeChildId = stringPreferencesKey("active_child_id")
         val backup = booleanPreferencesKey("backup")
+        val askLoginAfter = longPreferencesKey("ask_login_after")
     }
 
     val language: Flow<String> = context.dataStore.data.map { it[Keys.language] ?: "en" }
@@ -37,6 +39,10 @@ class PrefsStore(private val context: Context) {
      */
     val backup: Flow<Boolean> = context.dataStore.data.map { it[Keys.backup] ?: (it[Keys.consented] ?: false) }
 
+
+    /** "Later" on the reminder to log in: it comes back after this time. */
+    val askLoginAfter: Flow<Long> = context.dataStore.data.map { it[Keys.askLoginAfter] ?: 0L }
+    suspend fun setAskLoginAfter(at: Long) = context.dataStore.edit { it[Keys.askLoginAfter] = at }
 
     /** Empty until one was chosen: then the phone's own language is used, if the app has it. */
     suspend fun currentLanguage(): String = context.dataStore.data.first()[Keys.language].orEmpty()
