@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -22,6 +23,9 @@ import com.teamposhan.biomed.R
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.immunization.DoseStatus
 import com.teamposhan.biomed.domain.immunization.ImmunizationSchedule
+import com.teamposhan.biomed.locale.Phrases
+import com.teamposhan.biomed.text.tr
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -48,10 +52,12 @@ class VaccineReminderWorker(
 
         // Before Android 13 only activities get the chosen language, so a worker has to apply
         // it itself or a Telugu speaker is notified in English.
-        val locale = java.util.Locale.forLanguageTag(container.prefs.currentLanguage().ifBlank { "en" })
-        val localized = applicationContext.createConfigurationContext(
-            android.content.res.Configuration(applicationContext.resources.configuration).apply { setLocale(locale) },
+        // Nothing chosen means the phone's own language, which the resources pick by themselves.
+        val chosen = container.prefs.currentLanguage()
+        val localized = if (chosen.isBlank()) applicationContext else applicationContext.createConfigurationContext(
+            Configuration(applicationContext.resources.configuration).apply { setLocale(Locale.forLanguageTag(chosen)) },
         )
+        Phrases.load(localized)
         val memory = applicationContext.getSharedPreferences("vaccine-reminders", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val notifier = VaccineNotifier(localized)
@@ -79,8 +85,8 @@ class VaccineReminderWorker(
             memory.edit().putString(key, signature).putLong("$key-at", now).apply()
 
             when {
-                overdue.isNotEmpty() -> notifier.notifyOverdue(child.id, child.name, overdue.map { it.dose.name })
-                dueSoon.isNotEmpty() -> notifier.notifyDueSoon(child.id, child.name, dueSoon.map { it.dose.name })
+                overdue.isNotEmpty() -> notifier.notifyOverdue(child.id, child.name, overdue.map { tr(it.dose.name) })
+                dueSoon.isNotEmpty() -> notifier.notifyDueSoon(child.id, child.name, dueSoon.map { tr(it.dose.name) })
             }
         }
         return Result.success()
@@ -189,7 +195,7 @@ class VaccineNotifier(private val context: Context) {
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

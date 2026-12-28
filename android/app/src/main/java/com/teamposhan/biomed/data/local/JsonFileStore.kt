@@ -66,6 +66,7 @@ class JsonFileStore<T>(
         // losing one update is far better than losing the record.
         decode(backup)?.let {
             Log.w(TAG, "$fileName unreadable; recovered from backup")
+            setAside(file)
             // Put the recovered copy back so the next write has something to back up.
             runCatching { backup.copyTo(file, overwrite = true) }
             return it
@@ -75,8 +76,15 @@ class JsonFileStore<T>(
             // Both present and both unreadable is worth shouting about: returning empty here
             // is what previously led to the emptiness being written back permanently.
             Log.e(TAG, "$fileName and its backup are both unreadable; starting empty")
+            setAside(file)
+            setAside(backup)
         }
         return fallback()
+    }
+
+    /** Keeps what could not be read under another name. The next save would write over it for good. */
+    private fun setAside(f: File) {
+        if (f.exists() && f.length() > 0L) runCatching { f.copyTo(File(f.parentFile, "${f.name}.unreadable"), overwrite = true) }
     }
 
     private fun decode(f: File): T? {

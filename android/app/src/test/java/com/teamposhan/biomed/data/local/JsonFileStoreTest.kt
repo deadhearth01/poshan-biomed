@@ -35,4 +35,14 @@ class JsonFileStoreTest {
         File(dir.root, "t.json").writeText("{broken")
         assertEquals(listOf(1), store().read())
     }
+
+    /** The next save would write over it, and with it the last chance of rescuing the record. */
+    @Test fun `a file nobody can read is kept under another name`() {
+        File(dir.root, "t.json").writeText("[1,2")
+        val s = store()
+        assertEquals(emptyList<Int>(), s.read())
+        s.write(listOf(9)); s.write(listOf(10))
+        assertEquals("[1,2", File(dir.root, "t.json.unreadable").readText())
+        assertEquals(listOf(10), store().read())
+    }
 }

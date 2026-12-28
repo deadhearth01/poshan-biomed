@@ -13,6 +13,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -111,7 +112,8 @@ fun LanguageScreen(current: String, onSelect: (String) -> Unit) {
                 painter = rememberArtPainter(R.drawable.illus_splash),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth(0.8f).aspectRatio(1.26f),
+                // Small enough that all three languages are on a small phone without scrolling.
+                modifier = Modifier.fillMaxWidth(0.6f).aspectRatio(1.26f),
             )
             Spacer(Modifier.height(16.dp))
             Text(
@@ -126,7 +128,7 @@ fun LanguageScreen(current: String, onSelect: (String) -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(16.dp))
             SectionLabel(stringResource(R.string.select_language), Modifier.fillMaxWidth())
             Gap(8)
             LanguageOption("English", "English", "A", current.startsWith("en")) { haptics.click(); onSelect("en") }
@@ -275,17 +277,18 @@ fun ConsentScreen(canBackUp: Boolean, onAgree: (backup: Boolean) -> Unit) {
                 BulletLine(stringResource(R.string.consent_bullet_offline))
                 BulletLine(stringResource(R.string.consent_bullet_permissions))
             }
-            Gap(16)
-            Tick(agreed, stringResource(R.string.i_agree), null) { agreed = it }
             if (canBackUp) {
-                Gap(10)
+                Gap(16)
                 Tick(
                     backup, tr("Also keep a copy on the Poshan server"),
                     tr("Optional. Names, answers and measurements are copied there and the Poshan team can see them. You can turn it off at any time."),
                 ) { backup = it }
             }
         }
-        Box(Modifier.padding(20.dp)) {
+        // Beside the button it unlocks. In the text it was below the edge of a small phone, and all
+        // that could be seen was a grey button.
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tick(agreed, stringResource(R.string.i_agree), null) { agreed = it }
             PoshanPrimaryButton(stringResource(R.string.continue_label), enabled = agreed) { onAgree(backup) }
         }
     }

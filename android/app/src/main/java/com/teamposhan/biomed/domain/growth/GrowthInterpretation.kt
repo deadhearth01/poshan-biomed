@@ -47,7 +47,7 @@ object GrowthInterpretation {
     fun lengthForAge(z: Float): GrowthFinding = when {
         z < -3f -> GrowthFinding("Severe stunting", "Height for age is below -3 SD, from poor growth over a long time. Needs nutrition and medical care without delay.", DomainStatus.DELAYED)
         z < -2f -> GrowthFinding("Stunting", "Height for age is below -2 SD: growth held back over a long time by too little food or repeated illness. Refer for a nutrition check.", DomainStatus.CONCERN)
-        z < -1f -> GrowthFinding("A little short for age", "Between -1 and -2 SD. Not stunted. Look again at the next visit.", DomainStatus.CONCERN)
+        z < -1f -> GrowthFinding("A little short for age", "Between -1 and -2 SD. Not stunted. Look again at the next visit.", DomainStatus.ON_TRACK)
         z > 2f -> GrowthFinding("Tall for age", "Above +2 SD, as about 2 in 100 children are. Usually normal.", DomainStatus.ON_TRACK)
         else -> GrowthFinding("Height normal", "Height for age is within the normal range.", DomainStatus.ON_TRACK)
     }

@@ -1,15 +1,21 @@
 package com.teamposhan.biomed.domain.report
 
 import com.teamposhan.biomed.data.model.AssessmentSession
+import com.teamposhan.biomed.data.model.AttentionResult
 import com.teamposhan.biomed.data.model.ChildProfile
+import com.teamposhan.biomed.data.model.DevelopmentalQuotient
 import com.teamposhan.biomed.data.model.GrowthMeasurement
 import com.teamposhan.biomed.data.model.ResponseType
+import com.teamposhan.biomed.data.model.RiskBand
 import com.teamposhan.biomed.data.model.Sex
+import com.teamposhan.biomed.data.model.VitaminDResult
+import com.teamposhan.biomed.domain.growth.GrowthInterpretation
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
 import com.teamposhan.biomed.domain.markers.Polarity
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
 import com.teamposhan.biomed.domain.nutrition.RiskPolarity
+import com.teamposhan.biomed.domain.risk.CompositeRiskEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -81,5 +87,38 @@ class ReportTest {
         val odd = child.copy(name = "A | B\nC")
         ReportBuilder.report(odd, visit).asMarkdown(AnswerTranscript.all(odd, visit)).lines().filter { it.startsWith("|") && "---" !in it }
             .forEach { row -> assertTrue(row, row.endsWith("|")) }
+    }
+
+    /**
+     * Whatever the visit holds, the first line and what follows it have to agree. Every kind of
+     * finding is tried on its own, since that is where one was forgotten.
+     */
+    @Test fun `see a health worker is always followed by why`() {
+        val vm = Judge
+        val visits = mapOf(
+            "thin" to visit.copy(growth = GrowthMeasurement(weightKg = 6.4f), growthZ = GrowthStandards.z(Sex.FEMALE, age, 6.4f, null)),
+            "arm" to visit.copy(growth = GrowthMeasurement(muacMm = 120f)),
+            "game" to visit.copy(attention = AttentionResult(engine = 1, inconclusive = false, band = RiskBand.REVIEW, outcome = "ASK", standsOut = listOf("PEOPLE", "NAME"))),
+            "sun" to visit.copy(vitaminD = VitaminDResult(9, RiskBand.REVIEW)),
+        )
+        for ((name, v) in visits) {
+            val judged = vm.judged(child, v)
+            assertTrue("$name: ${judged.composite!!.band}", judged.composite!!.band >= RiskBand.REVIEW)
+            val summary = ReportBuilder.report(child, judged).sections.first().lines
+            assertTrue("$name says nothing of why", summary.any { it is Report.Point && it.worry })
+            assertFalse(name, summary.any { it is Report.Say && "Nothing" in it.text })
+        }
+        val fine = vm.judged(child, visit.copy(growth = GrowthMeasurement(weightKg = 9.4f, heightCm = 77f), growthZ = GrowthStandards.z(Sex.FEMALE, age, 9.4f, 77f)))
+        assertEquals(RiskBand.ON_TRACK, fine.composite!!.band)
+        assertTrue(ReportBuilder.report(child, fine).sections.first().lines.any { it is Report.Say && "Nothing" in it.text })
+    }
+
+    private object Judge {
+        fun judged(child: ChildProfile, v: AssessmentSession) = v.copy(
+            composite = CompositeRiskEngine.compute(
+                emptyList(), emptyList(), DevelopmentalQuotient(), v.growthZ, v.attention, v.vitaminD, 0f,
+                GrowthInterpretation.muacBand(v.growth?.muacMm, v.ageMonthsAtAssessment),
+            ),
+        )
     }
 }

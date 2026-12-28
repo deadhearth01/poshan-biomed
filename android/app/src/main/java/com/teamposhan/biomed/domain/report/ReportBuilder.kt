@@ -11,6 +11,7 @@ import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.domain.growth.GrowthInterpretation
 import com.teamposhan.biomed.domain.growth.GrowthStandards
+import com.teamposhan.biomed.domain.immunization.DoseState
 import com.teamposhan.biomed.domain.immunization.DoseStatus
 import com.teamposhan.biomed.domain.immunization.ImmunizationSchedule
 import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
@@ -109,16 +110,26 @@ object ReportBuilder {
         )
         val worries = buildList {
             GrowthInterpretation.findings(session.growthZ, session.growth?.muacMm, session.ageMonthsAtAssessment)
-                .filter { it.severity == DomainStatus.DELAYED }.forEach { add("${tr(it.label)}. ${tr(it.detail)}") }
+                .filter { it.severity == DomainStatus.DELAYED || it.severity == DomainStatus.CONCERN }.forEach { add("${tr(it.label)}. ${tr(it.detail)}") }
             session.categoryResults.flatMap { it.redFlags }.distinct().forEach { add(tr("Show a doctor soon: {0}", tr(it))) }
             session.categoryResults.filter { it.status == DomainStatus.DELAYED }.forEach { c ->
                 add(c.earliestMissBand?.let { tr("{0}: late since {1}", skillName(c.category), tr(it)) } ?: tr("{0}: late for this age", skillName(c.category)))
             }
             val markers = EarlyMarkerResult.evaluate(EarlyMarkerBank.forAge(session.ageMonthsAtAssessment), session.markerAnswers)
             if (markers.regressionReported) add(tr("A skill the child once had has been lost. This needs a doctor on its own."))
+            else if (markers.signal == EarlyMarkerResult.Signal.REFER) add(tr(markers.signal.guidance))
+            session.attention?.let { if (it.calibrated && !it.inconclusive && it.band >= RiskBand.REVIEW) add(GazeSummary.conclusion(it)) }
             RicketsScreenResult.evaluate(session.vitaminDAnswers).signsPresent.forEach { add(tr(it.question) + " " + tr("Yes")) }
+            if (session.vitaminD?.let { it.band >= RiskBand.REVIEW } == true && RicketsScreenResult.evaluate(session.vitaminDAnswers).signsPresent.isEmpty()) add(tr("Higher risk of low vitamin D"))
+            overdue(child, session).takeIf { it.isNotEmpty() }?.let { add(tr("Vaccines that are late: {0}", it)) }
         }
-        if (worries.isEmpty()) add(Say(tr("Nothing that needs acting on was found at this visit."))) else {
+        // The line above and this one have to agree: "see a health worker" used to be followed by
+        // "nothing needs acting on" for a child whose weight was at -3 SD.
+        if (worries.isEmpty()) when (band) {
+            RiskBand.ON_TRACK -> add(Say(tr("Nothing that needs acting on was found at this visit.")))
+            RiskBand.MONITOR -> add(Say(tr("Nothing urgent. Keep doing what you are doing and check again at the next visit.")))
+            else -> Unit
+        } else {
             add(Heading(tr("Needs attention")))
             worries.forEach { add(Point(it, worry = true)) }
         }
@@ -231,16 +242,23 @@ object ReportBuilder {
         }
     }
 
+    /** The child's vaccines as they stood on the day of the visit; empty when the card was not entered. */
+    private fun doses(child: ChildProfile, session: AssessmentSession): List<DoseState> {
+        if (session.givenVaccines.isEmpty()) return emptyList()
+        val day = Instant.ofEpochMilli(session.startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+        return ImmunizationSchedule.statusFor((AgeCalculator.chronologicalMonths(child, day) * 30.4375f).toInt(), session.givenVaccines.toSet(), includeIap = false)
+    }
+
+    private fun overdue(child: ChildProfile, session: AssessmentSession): String =
+        doses(child, session).filter { it.status == DoseStatus.OVERDUE }.joinToString { tr(it.dose.name) }
+
     private fun vaccines(child: ChildProfile, session: AssessmentSession): List<Line> = buildList {
         if (session.givenVaccines.isEmpty()) {
             add(Say(tr("No vaccines have been entered. Check the vaccination card.")))
             return@buildList
         }
-        val day = Instant.ofEpochMilli(session.startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
-        val states = ImmunizationSchedule.statusFor((AgeCalculator.chronologicalMonths(child, day) * 30.4375f).toInt(), session.givenVaccines.toSet(), includeIap = false)
-        add(Row(tr("Given"), states.filter { it.status == DoseStatus.GIVEN }.joinToString { tr(it.dose.name) }.ifEmpty { tr("none") }))
-        val late = states.filter { it.status == DoseStatus.OVERDUE }
-        if (late.isNotEmpty()) add(Row(tr("Overdue"), late.joinToString { tr(it.dose.name) }, worry = true))
+        add(Row(tr("Given"), doses(child, session).filter { it.status == DoseStatus.GIVEN }.joinToString { tr(it.dose.name) }.ifEmpty { tr("none") }))
+        overdue(child, session).takeIf { it.isNotEmpty() }?.let { add(Row(tr("Overdue"), it, worry = true)) }
     }
 
     private fun statusName(status: DomainStatus): String = when (status) {

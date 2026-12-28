@@ -3,6 +3,7 @@ package com.teamposhan.biomed.ui.screens.gaze
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -261,9 +263,11 @@ internal fun DrawScope.drawTraces(frames: List<GazeFrame>, from: Long, to: Long)
 private fun Numbers(read: () -> List<Line>, modifier: Modifier) {
     var lines by remember { mutableStateOf(read()) }
     LaunchedEffect(Unit) { while (true) { lines = read(); delay(250) } }
-    Column(modifier, Arrangement.SpaceEvenly) {
-        for (l in lines) Row(Modifier.fillMaxWidth()) {
-            Text(tr(l.name), Modifier.weight(1f), color = Quiet, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1)
+    // Each row gets its share of the height: Telugu and Hindi letters are taller, and rows of
+    // their own height pushed the last ones out of the panel.
+    Column(modifier) {
+        for (l in lines) Row(Modifier.fillMaxWidth().weight(1f).wrapContentHeight(unbounded = true)) {
+            Text(tr(l.name), Modifier.weight(1f), color = Quiet, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             Text(
                 l.value, color = when (l.good) { true -> Good; false -> Poor; null -> Color.White },
                 fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1,
@@ -281,7 +285,7 @@ internal fun cameraLines(s: Sighting?, signals: Signals): List<Line> {
     val head = s?.frame?.head
     val cm = s?.frame?.eyes?.distance?.div(10)
     return listOf(
-        Line("pictures", tr("{0} a second", "%.0f".format(perSecond)) + ", ${s?.tookMs ?: 0} ms", perSecond >= 15),
+        Line("pictures", "%.0f/s · %d ms".format(perSecond, s?.tookMs ?: 0L), perSecond >= 15),
         Line("size", s?.pixels.orEmpty()),
         Line("eyes clear", "$clear%", clear >= 70),
         Line("eyes", if (s?.frame?.face != true) tr("no face") else if (s.frame.eyesOpen) tr("open") else tr("shut"), s?.frame?.eyesOpen),
