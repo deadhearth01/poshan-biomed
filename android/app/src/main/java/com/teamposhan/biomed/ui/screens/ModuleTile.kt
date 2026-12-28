@@ -114,7 +114,7 @@ fun ModuleTile(
         Column {
             if (art != null) {
                 androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(art),
+                    painter = com.teamposhan.biomed.ui.components.rememberArtPainter(art, 46.dp),
                     contentDescription = null,
                     modifier = Modifier.size(46.dp),
                 )

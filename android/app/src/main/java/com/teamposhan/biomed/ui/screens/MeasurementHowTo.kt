@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.R
 import com.teamposhan.biomed.ui.components.PoshanCard
@@ -112,7 +111,7 @@ internal fun MeasurementGuideCard(guide: MeasurementHowTo) {
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(res),
+                    painter = com.teamposhan.biomed.ui.components.rememberArtPainter(res, 88.dp),
                     contentDescription = null,
                     modifier = Modifier.size(88.dp),
                 )

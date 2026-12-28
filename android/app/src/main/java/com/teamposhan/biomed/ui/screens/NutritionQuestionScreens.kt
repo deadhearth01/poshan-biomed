@@ -1,5 +1,8 @@
 package com.teamposhan.biomed.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.teamposhan.biomed.ui.components.PrefetchArt
+import com.teamposhan.biomed.ui.components.rememberArtPainter
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,7 +89,9 @@ fun NutritionQuestionScreen(
     onFinish: () -> Unit,
 ) {
     val questions = remember(ageMonths) { NutritionQuestionBank.forAge(ageMonths) }
-    var index by remember { mutableIntStateOf(0) }
+    var index by rememberSaveable {
+        mutableIntStateOf(questions.indexOfFirst { answers[it.id] == null }.coerceAtLeast(0))
+    }
     val c = riskColors
 
     if (questions.isEmpty()) {
@@ -99,6 +103,7 @@ fun NutritionQuestionScreen(
 
     val question = questions[index.coerceIn(0, questions.lastIndex)]
     val current = answers[question.id]
+    PrefetchArt(questions.getOrNull(index + 1)?.let { NutritionArt.forQuestion(it.id) })
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
@@ -136,7 +141,7 @@ fun NutritionQuestionScreen(
                 // sits above the text at full card width rather than beside it.
                 NutritionArt.forQuestion(q.id)?.let { art ->
                     Image(
-                        painter = painterResource(art),
+                        painter = rememberArtPainter(art),
                         contentDescription = null,
                         modifier = Modifier
                             .fillMaxWidth()

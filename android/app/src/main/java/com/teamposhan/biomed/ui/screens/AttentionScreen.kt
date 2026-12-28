@@ -1,5 +1,7 @@
 ﻿package com.teamposhan.biomed.ui.screens
 
+import com.teamposhan.biomed.ui.components.PrefetchArt
+import com.teamposhan.biomed.ui.components.ArtCache
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -726,6 +728,11 @@ private fun ImageStimulus(
     modifier: Modifier = Modifier,
 ) {
     val ageMonths = plan.band.minMonths
+    // Decode the next segment's artwork during this one. Two full-size panels take long
+    // enough to decode that the start of a trial froze, shortening the time the child
+    // actually saw the stimulus and stalling the gaze samples with it.
+    val next = remember(plan, segment) { plan.segments.getOrNull(plan.segments.indexOf(segment) + 1) }
+    PrefetchArt(*stimuliFor(next, next?.startMs ?: 0L, ageMonths).toTypedArray())
     Box(modifier) {
         when (segment) {
             is AttentionSegment.Getter -> {
@@ -777,14 +784,39 @@ private fun ImageStimulus(
     }
 }
 
+/** The artwork [segment] opens with, matching what [ImageStimulus] draws for it. */
+private fun stimuliFor(segment: AttentionSegment?, atMs: Long, ageMonths: Float): List<Int?> = when (segment) {
+    is AttentionSegment.Getter -> listOf(
+        // A getter can straddle a three-second boundary and show two images.
+        StimulusAssets.getter((atMs / 3_000L).toInt()),
+        StimulusAssets.getter(((segment.endMs - 1) / 3_000L).toInt()),
+    )
+    is AttentionSegment.Pair -> listOf(
+        StimulusAssets.social(segment.condition), StimulusAssets.geometric(segment.condition),
+    )
+    is AttentionSegment.GazeFollow -> listOf(StimulusAssets.gazeCue(segment.cueOnLeft))
+    is AttentionSegment.NameCall -> listOf(StimulusAssets.responseToName)
+    is AttentionSegment.MovementObservation ->
+        listOf(StimulusAssets.infantStimulus(ageMonths, (atMs / 8_000L).toInt()))
+    else -> emptyList()
+}
+
 @Composable
 private fun StimulusImage(
     @androidx.annotation.DrawableRes res: Int,
     description: String,
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
+    // Normally decoded ahead by the prefetch in ImageStimulus. If it is not ready the image is
+    // decoded here and now: a blank panel during a trial would corrupt the measurement.
+    // Looked up once per image, so eviction from the cache cannot force a decode mid-trial.
+    val ready = remember(res) { ArtCache.cached(res) }
     Image(
-        painter = painterResource(res),
+        painter = if (ready != null) {
+            remember(ready) { androidx.compose.ui.graphics.painter.BitmapPainter(ready) }
+        } else {
+            painterResource(res)
+        },
         contentDescription = description,
         modifier = modifier,
         // Crop rather than fit: letterbox bars change the effective stimulus size, and the

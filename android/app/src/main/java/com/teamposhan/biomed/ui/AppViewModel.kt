@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.ui
 
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -95,14 +96,13 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
             }
         }
         viewModelScope.launch {
-            prefs.activeChildId.collect { id ->
-                if (id.isNotBlank()) repo.child(id)?.let { _activeChild.value = it }
+            // The stored child may have been deleted; falling back to another beats a home
+            // page that claims there are no children.
+            val stored = repo.child(prefs.activeChildId.first())
+            repo.children.collect { list ->
+                if (_activeChild.value == null) _activeChild.value = stored ?: list.firstOrNull()
             }
         }
-        viewModelScope.launch { repo.children.collect { list ->
-            val current = _activeChild.value
-            if (current == null && list.size == 1) _activeChild.value = list.first()
-        } }
     }
 
     // ---- onboarding -----------------------------------------------------
@@ -136,7 +136,9 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         continuousSyncJob = viewModelScope.launch {
             while (true) {
                 kotlinx.coroutines.delay(intervalMs)
-                if (!_syncing.value && network.isOnline()) syncNow()
+                if (_syncing.value || localState() == syncedState) continue
+                if (System.currentTimeMillis() < nextSyncAt) continue
+                if (network.isOnline()) syncNow()
             }
         }
     }
@@ -148,11 +150,27 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
 
     private var continuousSyncJob: kotlinx.coroutines.Job? = null
 
+    /** The data as it stood at the last clean sync, so an idle app stays off the network. */
+    private var syncedState: Triple<Any?, Any?, Any?>? = null
+
+    /** Automatic attempts wait until this time after a failure. */
+    private var nextSyncAt = 0L
+
+    private fun localState(): Triple<Any?, Any?, Any?> =
+        Triple(repo.profile.value, repo.children.value, repo.sessions.value)
+
     /** Push the local screening data to Appwrite. Safe to call offline. */
     fun syncNow() {
         if (_syncing.value) return
+        if (!network.isOnline()) {
+            _syncState.value = com.teamposhan.biomed.data.remote.AppwriteSyncRepository.SyncReport(
+                message = OFFLINE_MESSAGE, retryable = true,
+            )
+            return
+        }
         viewModelScope.launch {
             _syncing.value = true
+            val sending = localState()
             _syncState.value = com.teamposhan.biomed.data.remote.AppwriteSyncRepository.SyncReport(message = "Syncing…")
             val report = runCatching {
                 sync.syncAll(
@@ -163,9 +181,11 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
             }.getOrElse {
                 com.teamposhan.biomed.data.remote.AppwriteSyncRepository.SyncReport(
                     failed = 1,
-                    message = "Offline — will retry automatically",
+                    message = OFFLINE_MESSAGE,
                 )
             }
+            if (report.failed == 0) syncedState = sending
+            else nextSyncAt = System.currentTimeMillis() + SYNC_RETRY_MS
             _syncState.value = report
             _syncing.value = false
         }
@@ -194,19 +214,30 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         }
     }
 
+    /**
+     * Makes [child] the one every screen shows.
+     *
+     * The open visit is closed when it belongs to someone else. It used to stay open, and the
+     * report, growth and vaccine screens then showed one child's name over another child's
+     * record and saved new measurements into the wrong one. Nothing is lost: the visit is on
+     * disk and [startSession] finds it again.
+     */
     fun setActiveChild(child: ChildProfile) {
+        if (_session.value?.childId != child.id) _session.value = null
         _activeChild.value = child
         viewModelScope.launch { prefs.setActiveChild(child.id) }
     }
 
     fun logout() {
         viewModelScope.launch {
-            auth.signOut()
+            // This phone first. Waiting for the server left the previous person signed in for
+            // as long as the network took to fail.
+            _activeChild.value = null
+            _session.value = null
             repo.clearProfile()
             prefs.setOnboarded(false)
             prefs.setRole("")
-            _activeChild.value = null
-            _session.value = null
+            auth.signOut()
         }
     }
 
@@ -236,14 +267,24 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         repo.sessionsForChild(childId).forEach { repo.deleteSession(it.id) }
         repo.removeChild(childId)
         if (_activeChild.value?.id == childId) {
-            _activeChild.value = repo.children.value.firstOrNull()
             _session.value = null
+            val next = repo.children.value.firstOrNull()
+            if (next != null) setActiveChild(next) else _activeChild.value = null
         }
     }
 
     fun newChildId(): String = UUID.randomUUID().toString()
 
     fun ageMonths(child: ChildProfile): Float = AgeCalculator.assessmentMonths(child)
+
+    /**
+     * The age the current visit's questions are for: the open session's own age, so a visit
+     * resumed after the child has grown into the next band keeps asking the same questions.
+     */
+    fun visitAgeMonths(child: ChildProfile): Float =
+        _session.value?.takeIf { it.childId == child.id }?.ageMonthsAtAssessment?.takeIf { it > 0f }
+            ?: ageMonths(child)
+
     fun chronologicalMonths(child: ChildProfile): Float = AgeCalculator.chronologicalMonths(child)
     fun correctedMonths(child: ChildProfile): Float? = AgeCalculator.correctedMonths(child)
 
@@ -276,27 +317,39 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         // fresh session keeps both, each stamped with its own date, so the child's timeline
         // shows a repeat rather than a replacement.
         if (forceNew) return mintSession(child)
+        return openVisit(child)?.also { _session.value = it } ?: mintSession(child)
+    }
 
-        val existing = _session.value
-        if (existing != null && existing.childId == child.id && startedToday(existing)) {
-            return existing
-        }
-
-        val resumable = repo.sessionsForChild(child.id)
-            .filter { startedToday(it) }
-            .maxByOrNull { it.startedAt }
+    /** The visit [startSession] would continue, or null when it would begin a new one. */
+    private fun openVisit(child: ChildProfile): AssessmentSession? {
+        _session.value?.takeIf { it.childId == child.id && startedToday(it) }?.let { return it }
+        val visits = repo.sessionsForChild(child.id)
         // An older unfinished draft is still worth resuming: a visit interrupted yesterday
         // should continue rather than be abandoned half-answered.
-            ?: repo.sessionsForChild(child.id)
-                .filter { it.status == SessionStatus.DRAFT }
-                .maxByOrNull { it.startedAt }
+        return visits.firstOrNull { startedToday(it) } ?: visits.firstOrNull { it.status == SessionStatus.DRAFT }
+    }
 
-        if (resumable != null) {
-            _session.value = resumable
-            return resumable
-        }
+    /** What should happen when a module is opened. */
+    sealed interface Opening {
+        /** Go straight in: nothing yet, or half-finished answers to carry on with. */
+        data object Enter : Opening
 
-        return mintSession(child)
+        /** Finished before: offer that result, or a fresh run. */
+        data class DoneBefore(val session: AssessmentSession) : Opening
+    }
+
+    /**
+     * Decides without starting anything. A visit used to be created first and the question
+     * asked second, so looking at an old result left an empty visit behind, and "see the
+     * result" then opened that empty one.
+     */
+    fun openingOf(child: ChildProfile, module: Module): Opening {
+        val open = openVisit(child)
+        if (open != null && progressOf(open, child, module).resumable) return Opening.Enter
+        return repo.sessionsForChild(child.id)
+            .firstOrNull { moduleDone(it, child, module) }
+            ?.let { Opening.DoneBefore(it) }
+            ?: Opening.Enter
     }
 
     /** A brand-new session for this child, persisted and made current. */
@@ -351,25 +404,6 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         Module.MILESTONES -> ModuleProgress.Module.MILESTONES
         Module.ATTENTION -> ModuleProgress.Module.ATTENTION
         Module.VITAMIN_D -> ModuleProgress.Module.VITAMIN_D
-    }
-
-    /**
-     * When this child last completed [module], or null if never.
-     *
-     * Searches the whole history, not just the current session: "you already did this" has
-     * to be true across visits, otherwise it only ever fires on the same day.
-     */
-    /**
-     * When this child last *finished* [module], or null if never.
-     *
-     * Only complete runs count. A half-answered module is something to resume, not something
-     * to be told you have already done.
-     */
-    fun lastCompleted(childId: String, module: Module): Long? {
-        val child = repo.child(childId)
-        return repo.sessionsForChild(childId)
-            .filter { moduleDone(it, child, module) }
-            .maxOfOrNull { it.completedAt ?: it.startedAt }
     }
 
     /** Whether this session belongs to the visit happening now. */
@@ -664,6 +698,13 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         val visitDay = java.time.Instant.ofEpochMilli(session.startedAt)
             .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
         return AgeCalculator.chronologicalMonths(child, visitDay)
+    }
+
+    private companion object {
+        /** Wait after a failed automatic sync before trying again. */
+        const val SYNC_RETRY_MS = 30_000L
+
+        const val OFFLINE_MESSAGE = "Saved on this phone. Backs up when you are online."
     }
 
     private fun persist(session: AssessmentSession) {

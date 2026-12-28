@@ -38,6 +38,9 @@ class NetworkMonitor(private val context: Context) {
     fun isOnline(): Boolean {
         val caps = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
             ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        // VALIDATED as well: joined to a Wi-Fi with no internet behind it, every request would
+        // hang until it timed out.
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 }

@@ -1,5 +1,7 @@
 package com.teamposhan.biomed.data.remote
 
+import java.util.concurrent.ConcurrentHashMap
+import java.security.MessageDigest
 import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.ChildProfile
 import com.teamposhan.biomed.data.model.UserProfile
@@ -41,6 +43,16 @@ class AppwriteSyncRepository(private val auth: AuthRepository) {
         val ok: Boolean get() = failed == 0 && uploaded > 0
     }
 
+    /**
+     * What the server last accepted for each document, as a digest of its contents.
+     *
+     * A sync used to re-send every child and every session each time, two requests per
+     * record, however little had changed. Held in memory only: a restart sends everything
+     * once more, which also repairs anything altered on the server.
+     */
+    private val accepted = ConcurrentHashMap<String, String>()
+    @Volatile private var acceptedFor: String? = null
+
     /** Result of a single document write. */
     private sealed interface Outcome {
         object Ok : Outcome
@@ -53,7 +65,7 @@ class AppwriteSyncRepository(private val auth: AuthRepository) {
         sessions: List<AssessmentSession>,
     ): SyncReport = withContext(Dispatchers.IO) {
         if (!AppwriteService.isConfigured) {
-            return@withContext SyncReport(message = "Appwrite not configured")
+            return@withContext SyncReport(message = "Saved on this phone. Cloud backup is not set up.")
         }
 
         val ownerId = try {
@@ -62,11 +74,15 @@ class AppwriteSyncRepository(private val auth: AuthRepository) {
             val why = e.message?.takeIf { it.isNotBlank() } ?: (e::class.simpleName ?: "unknown error")
             return@withContext SyncReport(
                 failed = 1,
-                message = "Sign-in failed: $why",
+                message = if (isTransient(e)) "Saved on this phone. The cloud could not be reached." else "Sign-in failed: $why",
                 retryable = isTransient(e),
             )
-        } ?: return@withContext SyncReport(message = "Appwrite not configured")
+        } ?: return@withContext SyncReport(message = "Saved on this phone. Cloud backup is not set up.")
 
+        if (acceptedFor != ownerId) {
+            accepted.clear()
+            acceptedFor = ownerId
+        }
         val perms = ownerPermissions(ownerId)
         val outcomes = mutableListOf<Outcome>()
 
@@ -112,6 +128,19 @@ class AppwriteSyncRepository(private val auth: AuthRepository) {
     ): Outcome {
         val clean = data.filterValues { it != null }
         val what = "$collection/$documentId"
+        val digest = digestOf(clean)
+        if (accepted[what] == digest) return Outcome.Ok
+        return send(collection, documentId, clean, perms, what)
+            .also { if (it is Outcome.Ok) accepted[what] = digest }
+    }
+
+    private suspend fun send(
+        collection: String,
+        documentId: String,
+        clean: Map<String, Any?>,
+        perms: List<String>,
+        what: String,
+    ): Outcome {
         try {
             AppwriteService.databases.createDocument(
                 databaseId = AppwriteService.databaseId,
@@ -314,5 +343,10 @@ class AppwriteSyncRepository(private val auth: AuthRepository) {
 
     private companion object {
         const val MAX_DOCUMENT_ID = 36
+
+        fun digestOf(data: Map<String, Any?>): String =
+            MessageDigest.getInstance("SHA-256")
+                .digest(data.toSortedMap().toString().toByteArray())
+                .joinToString("") { "%02x".format(it) }
     }
 }

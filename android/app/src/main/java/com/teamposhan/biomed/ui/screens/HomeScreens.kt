@@ -1,5 +1,9 @@
 ﻿package com.teamposhan.biomed.ui.screens
 
+import com.teamposhan.biomed.domain.attention.AttentionBand
+import com.teamposhan.biomed.domain.progress.ModuleProgress
+import com.teamposhan.biomed.domain.growth.MeasurementInput
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.app.DatePickerDialog
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -150,9 +154,16 @@ fun HomeScreen(
         // caregiver could not see what the screening consisted of, how far through it they
         // were, or go back to a finished part. All three are shown, with the next one
         // emphasised so there is still one obvious thing to do.
-        val m1Done = latest?.categoryResults?.isNotEmpty() == true
-        val m2Done = latest?.attention != null
-        val m3Done = latest?.vitaminD != null
+        // Counted from answers, not from whether a result exists: scoring runs on every
+        // answer, so a result exists after the first tap. Babies under nine months have no
+        // camera task, which left module 2 impossible to finish when it was judged by one.
+        val visitAge = latest?.ageMonthsAtAssessment?.takeIf { it > 0f } ?: ageMonths
+        val m1 = ModuleProgress.of(latest, visitAge, ModuleProgress.Module.MILESTONES)
+        val m2 = ModuleProgress.of(latest, visitAge, ModuleProgress.Module.ATTENTION)
+        val m3 = ModuleProgress.of(latest, visitAge, ModuleProgress.Module.VITAMIN_D)
+        val m1Done = m1.complete
+        val m2Done = m2.complete
+        val m3Done = m3.complete
         val doneCount = listOf(m1Done, m2Done, m3Done).count { it }
         val currentStep = when {
             !m1Done -> 1
@@ -164,7 +175,7 @@ fun HomeScreen(
         ModuleRow(
             number = 1,
             title = "Milestones",
-            subtitle = moduleOneSubtitle(latest),
+            subtitle = moduleSubtitle(m1, "What your child can do"),
             done = m1Done,
             isNext = currentStep == 1,
             accent = accents.mint,
@@ -174,7 +185,10 @@ fun HomeScreen(
         ModuleRow(
             number = 2,
             title = "Attention & gaze",
-            subtitle = if (m2Done) "Completed" else "Camera activity and a few questions",
+            subtitle = moduleSubtitle(
+                m2,
+                if (visitAge < AttentionBand.GAZE_MIN_MONTHS) "A few questions" else "Watching game and questions",
+            ),
             done = m2Done,
             isNext = currentStep == 2,
             accent = accents.violet,
@@ -184,7 +198,7 @@ fun HomeScreen(
         ModuleRow(
             number = 3,
             title = "Nutrition & vitamin D",
-            subtitle = if (m3Done) "Completed" else "Measurements and risk questions",
+            subtitle = moduleSubtitle(m3, "Sunlight, drops and bones"),
             done = m3Done,
             isNext = currentStep == 3,
             accent = accents.amber,
@@ -387,12 +401,10 @@ private fun ModuleRow(
     }
 }
 
-/** How many of module 1's five categories are answered, for the subtitle. */
-private fun moduleOneSubtitle(latest: AssessmentSession?): String {
-    val results = latest?.categoryResults.orEmpty()
-    if (results.isEmpty()) return "Questions about what your child can do"
-    val done = results.count { it.answered > 0 }
-    return if (done >= results.size) "Completed" else "$done of ${results.size} categories answered"
+private fun moduleSubtitle(progress: ModuleProgress.Progress, untouched: String): String = when {
+    progress.complete -> "Completed"
+    progress.started -> "${progress.answered} of ${progress.total} done"
+    else -> untouched
 }
 
 /** Three dots instead of a progress bar and a label. Same information, no words. */
@@ -538,7 +550,7 @@ fun ChildListScreen(
                         Column(Modifier.weight(1f)) {
                             Text(child.name, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "${AgeCalculator.format(AgeCalculator.assessmentMonths(child))} · ${if (child.sex == Sex.FEMALE) "Girl" else "Boy"}",
+                                "${AgeCalculator.format(AgeCalculator.assessmentMonths(child))} · ${when (child.sex) { Sex.FEMALE -> "Girl"; Sex.MALE -> "Boy"; Sex.OTHER -> "Child" }}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -568,25 +580,30 @@ fun ChildListScreen(
     }
 }
 
+private val DOB_FORMAT: java.time.format.DateTimeFormatter =
+    java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")
+
 @Composable
 fun ChildFormScreen(
     existing: ChildProfile?,
+    createdBy: UserRole = UserRole.PARENT,
     onSave: (ChildProfile) -> Unit,
 ) {
     val context = LocalContext.current
-    var name by remember { mutableStateOf(existing?.name ?: "") }
-    var dob by remember {
-        mutableStateOf(existing?.let { LocalDate.ofEpochDay(it.dateOfBirthEpochDay) } ?: LocalDate.now().minusMonths(12))
-    }
-    var sex by remember { mutableStateOf(existing?.sex ?: Sex.MALE) }
-    var premature by remember { mutableStateOf(existing?.bornPremature ?: false) }
-    var gaWeeks by remember { mutableStateOf(existing?.gestationalAgeWeeks?.toString() ?: "") }
-    var parentName by remember { mutableStateOf(existing?.parentName ?: "") }
-    var parentMobile by remember { mutableStateOf(existing?.parentMobile ?: "") }
-    var village by remember { mutableStateOf(existing?.village ?: "") }
-    var weight by remember { mutableStateOf(existing?.baselineWeightKg?.toString() ?: "") }
-    var height by remember { mutableStateOf(existing?.baselineHeightCm?.toString() ?: "") }
-    var muac by remember { mutableStateOf(existing?.baselineMuacMm?.toString() ?: "") }
+    var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
+    // Unset until chosen. A pre-filled date is easy to miss, and a wrong birth date silently
+    // changes the questions, the growth scores and the vaccine schedule.
+    var chosenDob by rememberSaveable { mutableStateOf(existing?.dateOfBirthEpochDay) }
+    val dob = chosenDob?.let(LocalDate::ofEpochDay) ?: LocalDate.now()
+    var sex by rememberSaveable { mutableStateOf(existing?.sex ?: Sex.MALE) }
+    var premature by rememberSaveable { mutableStateOf(existing?.bornPremature ?: false) }
+    var gaWeeks by rememberSaveable { mutableStateOf(existing?.gestationalAgeWeeks?.toString() ?: "") }
+    var parentName by rememberSaveable { mutableStateOf(existing?.parentName ?: "") }
+    var parentMobile by rememberSaveable { mutableStateOf(existing?.parentMobile ?: "") }
+    var village by rememberSaveable { mutableStateOf(existing?.village ?: "") }
+    var weight by rememberSaveable { mutableStateOf(existing?.baselineWeightKg?.toString() ?: "") }
+    var height by rememberSaveable { mutableStateOf(existing?.baselineHeightCm?.toString() ?: "") }
+    var muac by rememberSaveable { mutableStateOf(existing?.baselineMuacMm?.toString() ?: "") }
 
     // Recomputed on every edit so the switch, the weeks field and the date all show their
     // effect immediately.
@@ -597,7 +614,13 @@ fun ChildFormScreen(
     val lengthLabel = com.teamposhan.biomed.domain.growth.GrowthStandards.measurementLabel(
         AgeCalculator.chronologicalMonths(dob)
     )
-    val muacApplicable = AgeCalculator.chronologicalMonths(dob) in 6f..59f
+    val muacApplicable = AgeCalculator.chronologicalMonths(dob).let { it >= 6f && it < 60f }
+
+    val formAge = AgeCalculator.chronologicalMonths(dob)
+    val weightProblem = MeasurementInput.weightProblem(MeasurementInput.number(weight), formAge, sex)
+    val heightProblem = MeasurementInput.heightProblem(MeasurementInput.number(height), formAge, sex)
+    val muacProblem = MeasurementInput.muacProblem(MeasurementInput.muacMm(muac))
+    val weeksProblem = premature && gaWeeks.isNotBlank() && (gaWeeks.toIntOrNull() ?: 0) !in 22..44
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
@@ -613,7 +636,7 @@ fun ChildFormScreen(
                     cal.set(dob.year, dob.monthValue - 1, dob.dayOfMonth)
                     DatePickerDialog(
                         context,
-                        { _, y, m, d -> dob = LocalDate.of(y, m + 1, d) },
+                        { _, y, m, d -> chosenDob = LocalDate.of(y, m + 1, d).toEpochDay() },
                         cal.get(java.util.Calendar.YEAR),
                         cal.get(java.util.Calendar.MONTH),
                         cal.get(java.util.Calendar.DAY_OF_MONTH),
@@ -637,10 +660,13 @@ fun ChildFormScreen(
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.date_of_birth), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(dob.toString(), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (chosenDob == null) "Tap to choose" else dob.format(DOB_FORMAT),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(
+                        if (chosenDob != null) Text(
                             AgeCalculator.format(AgeCalculator.chronologicalMonths(dob)),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
@@ -691,7 +717,11 @@ fun ChildFormScreen(
                     Spacer(Modifier.height(10.dp))
                     // The switch on its own does nothing — the correction needs a gestational
                     // age to subtract. Previously it silently did nothing and looked broken.
-                    when (val c = correction) {
+                    if (weeksProblem) Text(
+                        "Pregnancy lasts 22 to 44 weeks. Please check this number.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    ) else when (val c = correction) {
                         is AgeCalculator.CorrectionState.NeedsGestationalAge -> Text(
                             "Enter how many weeks the pregnancy reached. Without it the age " +
                                 "cannot be adjusted and this switch has no effect.",
@@ -729,7 +759,10 @@ fun ChildFormScreen(
             // on the later screen, so the very first measurement a child ever gets — the one
             // every future comparison is made against — was taken with no guidance at all.
             MeasurementGuideCard(MeasurementHowTo.weight)
-            PoshanTextField(weight, { weight = it }, stringResource(R.string.weight), suffix = "kg", keyboardType = KeyboardType.Decimal)
+            PoshanTextField(
+                weight, { weight = it }, stringResource(R.string.weight), suffix = "kg", keyboardType = KeyboardType.Decimal,
+                supportingText = weightProblem?.message, isError = weightProblem != null,
+            )
             Gap(16)
             MeasurementGuideCard(
                 MeasurementHowTo.length(AgeCalculator.chronologicalMonths(dob))
@@ -737,7 +770,9 @@ fun ChildFormScreen(
             PoshanTextField(
                 height, { height = it }, lengthLabel, suffix = "cm",
                 keyboardType = KeyboardType.Decimal,
-                supportingText = com.teamposhan.biomed.domain.growth.GrowthStandards.measurementHint(AgeCalculator.chronologicalMonths(dob)),
+                supportingText = heightProblem?.message
+                    ?: com.teamposhan.biomed.domain.growth.GrowthStandards.measurementHint(formAge),
+                isError = heightProblem != null,
             )
             Gap(16)
             if (muacApplicable) {
@@ -747,7 +782,8 @@ fun ChildFormScreen(
                 muac, { muac = it }, "Arm circumference", suffix = "mm",
                 keyboardType = KeyboardType.Number,
                 enabled = muacApplicable,
-                supportingText = if (muacApplicable) {
+                isError = muacProblem != null,
+                supportingText = if (muacProblem != null) muacProblem.message else if (muacApplicable) {
                     "Around the middle of the upper arm, e.g. 138"
                 } else {
                     "Taken from 6 months to 5 years"
@@ -767,12 +803,17 @@ fun ChildFormScreen(
                 stringResource(R.string.save),
                 // A premature child with no gestational age would save a switch that does
                 // nothing, so the form asks for the missing piece rather than accepting it.
-                enabled = name.isNotBlank() &&
-                    correction !is AgeCalculator.CorrectionState.NeedsGestationalAge,
+                enabled = name.isNotBlank() && chosenDob != null && !weeksProblem &&
+                    correction !is AgeCalculator.CorrectionState.NeedsGestationalAge &&
+                    listOf(weightProblem, heightProblem, muacProblem).none { it?.blocking == true },
             ) {
                 onSave(
-                    ChildProfile(
-                        id = existing?.id ?: java.util.UUID.randomUUID().toString(),
+                    // Copied from the existing record, so an edit keeps what this form does not
+                    // show. Building a new one erased the household answers on every edit.
+                    (existing ?: ChildProfile(
+                        id = java.util.UUID.randomUUID().toString(),
+                        name = "", dateOfBirthEpochDay = 0, sex = sex, createdByRole = createdBy,
+                    )).copy(
                         name = name.trim(),
                         dateOfBirthEpochDay = dob.toEpochDay(),
                         sex = sex,
@@ -781,83 +822,13 @@ fun ChildFormScreen(
                         parentName = parentName,
                         parentMobile = parentMobile,
                         village = village,
-                        baselineWeightKg = weight.toFloatOrNull(),
-                        baselineHeightCm = height.toFloatOrNull(),
-                        baselineMuacMm = muac.toFloatOrNull(),
+                        baselineWeightKg = MeasurementInput.number(weight),
+                        baselineHeightCm = MeasurementInput.number(height),
+                        baselineMuacMm = if (muacApplicable) MeasurementInput.muacMm(muac) else null,
                     ),
                 )
             }
         }
-    }
-}
-
-@Composable
-fun ChildDetailScreen(
-    child: ChildProfile,
-    sessions: List<AssessmentSession>,
-    onStartAssessment: () -> Unit,
-    onAttention: () -> Unit,
-    onReport: () -> Unit,
-) {
-    val accents = accentColors
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(64.dp).background(accents.mint, RoundedCornerShape(22.dp)),
-                contentAlignment = Alignment.Center,
-            ) { Text(child.name.take(1).uppercase(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary) }
-            Spacer(Modifier.width(16.dp))
-            Column {
-                Text(child.name, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "${AgeCalculator.format(AgeCalculator.assessmentMonths(child))} · ${AgeBand.forAge(AgeCalculator.assessmentMonths(child)).label}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        AgeCalculator.correctedMonths(child)?.let {
-            Gap(12)
-            InfoBanner("${stringResource(R.string.corrected_age)}: ${AgeCalculator.format(it)}")
-        }
-        Gap(20)
-        AssessmentTimeline(
-            visits = com.teamposhan.biomed.domain.schedule.AssessmentSchedule.timeline(
-                ageMonths = AgeCalculator.assessmentMonths(child),
-                sessions = sessions,
-            ),
-        )
-        Gap(10)
-        PoshanPrimaryButton(stringResource(R.string.start_step_assessment), onClick = onStartAssessment, icon = Icons.Filled.Assessment)
-        Gap(10)
-        com.teamposhan.biomed.ui.components.PoshanTonalButton(stringResource(R.string.attention_module), onClick = onAttention, icon = Icons.Filled.Visibility)
-        Gap(10)
-        com.teamposhan.biomed.ui.components.PoshanOutlinedButton(stringResource(R.string.report_generation), onClick = onReport, icon = Icons.Filled.BarChart)
-
-        if (sessions.isNotEmpty()) {
-            Spacer(Modifier.height(26.dp))
-            SectionLabel("History")
-            sessions.forEach { s ->
-                PoshanCard(modifier = Modifier.padding(bottom = 10.dp), contentPadding = PaddingValues(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                java.text.SimpleDateFormat("d MMM yyyy, h:mm a", java.util.Locale.getDefault())
-                                    .format(java.util.Date(s.startedAt)),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(
-                                "DQ ${s.dq?.dq?.toInt() ?: 0}% · ${s.answeredCount} answers",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        s.composite?.let { RiskChip(it.band) }
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(20.dp))
     }
 }
 

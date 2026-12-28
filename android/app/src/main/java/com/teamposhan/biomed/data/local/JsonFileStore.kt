@@ -1,5 +1,8 @@
 package com.teamposhan.biomed.data.local
 
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import android.content.Context
 import android.util.Log
 import kotlinx.serialization.KSerializer
@@ -33,14 +36,21 @@ import java.io.FileOutputStream
  * exists and is empty — the worst of both outcomes.
  */
 class JsonFileStore<T>(
-    context: Context,
+    directory: File,
     private val fileName: String,
     private val serializer: KSerializer<T>,
     private val fallback: () -> T,
 ) {
-    private val file = File(context.filesDir, fileName)
-    private val backup = File(context.filesDir, "$fileName.bak")
-    private val temp = File(context.filesDir, "$fileName.tmp")
+    constructor(context: Context, fileName: String, serializer: KSerializer<T>, fallback: () -> T) :
+        this(context.filesDir, fileName, serializer, fallback)
+
+    private val file = File(directory, fileName)
+    private val backup = File(directory, "$fileName.bak")
+    private val temp = File(directory, "$fileName.tmp")
+
+    /** The newest value not yet on disk. Boxed so that a null [T] is still distinguishable. */
+    private class Pending<T>(val value: T)
+    private val pending = AtomicReference<Pending<T>?>(null)
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -72,6 +82,29 @@ class JsonFileStore<T>(
     private fun decode(f: File): T? {
         if (!f.exists() || f.length() == 0L) return null
         return runCatching { json.decodeFromString(serializer, f.readText()) }.getOrNull()
+    }
+
+    /**
+     * Queues [value] for the disk without blocking the caller.
+     *
+     * A write serialises every session and waits for `fsync`, which on a cheap phone is long
+     * enough to be felt, and it happened on the main thread at every answer. It now starts
+     * at once on a background thread. Values queued while one is being written collapse into
+     * the newest, since each is a complete replacement for the last.
+     *
+     * [flush] must be called when the app leaves the foreground.
+     */
+    fun writeLater(value: T) {
+        if (pending.getAndSet(Pending(value)) == null) WRITER.execute(::flush)
+    }
+
+    /**
+     * Returns once everything queued is on disk. Taking the value and writing it happen
+     * under one lock, so an older value can never land after a newer one.
+     */
+    @Synchronized
+    fun flush() {
+        pending.getAndSet(null)?.let { write(it.value) }
     }
 
     @Synchronized
@@ -118,5 +151,9 @@ class JsonFileStore<T>(
 
     private companion object {
         const val TAG = "JsonFileStore"
+
+        val WRITER: ExecutorService = Executors.newSingleThreadExecutor { task ->
+            Thread(task, "poshan-store")
+        }
     }
 }

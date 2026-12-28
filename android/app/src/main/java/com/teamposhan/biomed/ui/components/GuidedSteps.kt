@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
@@ -108,7 +107,7 @@ fun GuideArt(
     val res = rememberArtRes(artKey)
     when {
         res != 0 -> Image(
-            painter = painterResource(res),
+            painter = rememberArtPainter(res),
             contentDescription = null,
             modifier = modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(24.dp)),
         )
@@ -346,7 +345,7 @@ fun MicroIcon(
     val res = rememberArtRes(artKey)
     if (res != 0) {
         Image(
-            painter = painterResource(res),
+            painter = rememberArtPainter(res, size.dp),
             contentDescription = contentDescription,
             modifier = modifier.size(size.dp),
         )

@@ -46,18 +46,36 @@ class VaccineReminderWorker(
         val children = container.repository.children.value
         if (children.isEmpty()) return Result.success()
 
-        val notifier = VaccineNotifier(applicationContext)
+        // Before Android 13 only activities get the chosen language, so a worker has to apply
+        // it itself or a Telugu speaker is notified in English.
+        val locale = java.util.Locale.forLanguageTag(container.prefs.currentLanguage().ifBlank { "en" })
+        val localized = applicationContext.createConfigurationContext(
+            android.content.res.Configuration(applicationContext.resources.configuration).apply { setLocale(locale) },
+        )
+        val memory = applicationContext.getSharedPreferences("vaccine-reminders", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val notifier = VaccineNotifier(localized)
         if (!notifier.canNotify()) return Result.success()
 
         children.forEach { child ->
             val ageDays = (AgeCalculator.chronologicalMonths(child) * 30.4375f).toInt()
+            // The newest record is complete, because each visit starts from the last one's.
+            // Joining every visit together brought back doses that had been un-ticked.
             val given = container.repository.sessionsForChild(child.id)
-                .flatMap { it.givenVaccines }
-                .toSet()
+                .firstOrNull { it.givenVaccines.isNotEmpty() }?.givenVaccines.orEmpty().toSet()
 
             val states = ImmunizationSchedule.statusFor(ageDays, given)
             val overdue = states.filter { it.status == DoseStatus.OVERDUE }
             val dueSoon = states.filter { it.status == DoseStatus.DUE_SOON }
+
+            // Said once, then again after a week or when something changes. A daily repeat of
+            // the same message is what gets an app's notifications switched off.
+            val signature = (overdue.ifEmpty { dueSoon }).joinToString(",") { it.dose.id }
+            val key = "said-${child.id}"
+            val last = memory.getString(key, null)
+            val saidAt = memory.getLong("$key-at", 0L)
+            if (signature.isEmpty() || (signature == last && now - saidAt < REPEAT_MS)) return@forEach
+            memory.edit().putString(key, signature).putLong("$key-at", now).apply()
 
             when {
                 overdue.isNotEmpty() -> notifier.notifyOverdue(child.id, child.name, overdue.map { it.dose.name })
@@ -69,6 +87,7 @@ class VaccineReminderWorker(
 
     companion object {
         private const val WORK_NAME = "poshan-vaccine-reminders"
+        private const val REPEAT_MS = 7 * 86_400_000L
 
         /**
          * Schedules the daily check. Safe to call on every app start — `KEEP` means an

@@ -49,6 +49,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
+        // No 32-bit x86: no phone sold uses it, and emulators run x86_64.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+
         buildConfigField("String", "APPWRITE_ENDPOINT", "\"${prop("poshan.appwrite.endpoint", "https://cloud.appwrite.io/v1")}\"")
         buildConfigField("String", "APPWRITE_PROJECT_ID", "\"${prop("poshan.appwrite.projectId", "poshan-dev")}\"")
         buildConfigField("String", "APPWRITE_DATABASE_ID", "\"${prop("poshan.appwrite.databaseId", "poshan_db")}\"")
@@ -68,6 +71,15 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+
+        // What to put on a phone. Same code as debug and the same signing key, so it
+        // installs over a debug build, but not debuggable: Android runs debuggable apps
+        // without most of its optimisations, and Compose is hit hardest.
+        create("preview") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
     }
 
@@ -91,6 +103,8 @@ android {
     testOptions {
         // android.util.Log and friends return defaults instead of throwing in JVM tests.
         unitTests.isReturnDefaultValues = true
+        // Robolectric screens tests need the real drawables and strings.
+        unitTests.isIncludeAndroidResources = true
     }
 
     packaging {
@@ -134,4 +148,7 @@ dependencies {
     implementation(libs.androidx.work.runtime)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

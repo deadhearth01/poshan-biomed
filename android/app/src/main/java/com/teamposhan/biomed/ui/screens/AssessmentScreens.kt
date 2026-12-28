@@ -1,5 +1,9 @@
 package com.teamposhan.biomed.ui.screens
 
+import com.teamposhan.biomed.domain.growth.MeasurementInput
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.teamposhan.biomed.ui.components.PrefetchArt
+import com.teamposhan.biomed.ui.components.rememberArtPainter
 import android.speech.tts.TextToSpeech
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
@@ -55,7 +59,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -179,7 +182,7 @@ private fun CategoryArtRow(number: Int, cat: AssessmentCategory) {
     PoshanCard(contentPadding = PaddingValues(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
-                painter = painterResource(MilestoneArt.forCategory(cat.name)),
+                painter = rememberArtPainter(MilestoneArt.forCategory(cat.name), 64.dp),
                 contentDescription = null,
                 modifier = Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)),
             )
@@ -240,7 +243,7 @@ private fun CategoryProgressRow(
     PoshanCard(onClick = onClick, contentPadding = PaddingValues(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
-                painter = painterResource(MilestoneArt.forCategory(cat.name)),
+                painter = rememberArtPainter(MilestoneArt.forCategory(cat.name), 56.dp),
                 contentDescription = null,
                 modifier = Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)),
             )
@@ -263,7 +266,7 @@ fun CategoryIntroScreen(category: AssessmentCategory, questionCount: Int, onStar
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
             Image(
-                painter = painterResource(MilestoneArt.forCategory(category.name)),
+                painter = rememberArtPainter(MilestoneArt.forCategory(category.name)),
                 contentDescription = null,
                 modifier = Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(28.dp)),
             )
@@ -295,13 +298,20 @@ fun QuestionScreen(
     onAnswer: (MilestoneQuestion, ResponseType) -> Unit,
     onFinish: () -> Unit,
 ) {
-    var index by remember { mutableIntStateOf(0) }
+    // Opens at the first unanswered question, so a break in a set of forty does not mean
+    // tapping back through all of it. Saveable, so turning the phone does not either.
+    var index by rememberSaveable(category) {
+        mutableIntStateOf(questions.indexOfFirst { answersById[it.id]?.response == null }.coerceAtLeast(0))
+    }
     if (questions.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.error_generic)) }
         return
     }
     val question = questions[index.coerceIn(0, questions.lastIndex)]
     val current = answersById[question.id]?.response
+
+    // The next picture is ready before the answer is tapped, so moving on does not wait.
+    PrefetchArt(questions.getOrNull(index + 1)?.let { MilestoneArt.forQuestion(it.id) ?: MilestoneArt.forCategory(it.category.name) })
 
     // Scrollable: with four response options, the navigation row and a tall question card,
     // the content exceeds a short screen and the last options were unreachable.
@@ -341,7 +351,7 @@ fun QuestionScreen(
                 PoshanCard(contentPadding = PaddingValues(0.dp)) {
                     val art = MilestoneArt.forQuestion(q.id) ?: MilestoneArt.forCategory(q.category.name)
                     Image(
-                        painter = painterResource(art),
+                        painter = rememberArtPainter(art),
                         contentDescription = null,
                         modifier = Modifier.fillMaxWidth().aspectRatio(1.35f).clip(
                             RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
@@ -444,10 +454,8 @@ fun CategoryReviewScreen(
     onContinue: () -> Unit,
 ) {
     val answered = questions.count { answersById[it.id]?.response != null }
-    val concerns = questions.count {
-        val r = answersById[it.id]?.response
-        r == ResponseType.NOT_YET || r == ResponseType.NOT_SURE
-    }
+    // Counted as the scoring does, so this page and the result agree: "maybe" is a concern too.
+    val concerns = questions.count { answersById[it.id]?.response?.isConcern == true }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
             Text(stringResource(R.string.category_review), style = MaterialTheme.typography.headlineSmall)
@@ -534,9 +542,15 @@ fun NutritionScreen(
     measurement: GrowthMeasurement?,
     onSave: (NutritionData, GrowthMeasurement) -> Unit,
 ) {
-    var weight by remember { mutableStateOf(measurement?.weightKg?.toString() ?: "") }
-    var height by remember { mutableStateOf(measurement?.heightCm?.toString() ?: "") }
-    var muac by remember { mutableStateOf(measurement?.muacMm?.toString() ?: "") }
+    var weight by rememberSaveable { mutableStateOf(measurement?.weightKg?.toString() ?: "") }
+    var height by rememberSaveable { mutableStateOf(measurement?.heightCm?.toString() ?: "") }
+    var muac by rememberSaveable { mutableStateOf(measurement?.muacMm?.toString() ?: "") }
+    val weightKg = MeasurementInput.number(weight)
+    val heightCm = MeasurementInput.number(height)
+    val muacMm = MeasurementInput.muacMm(muac)
+    val weightProblem = MeasurementInput.weightProblem(weightKg, ageMonths, sex)
+    val heightProblem = MeasurementInput.heightProblem(heightCm, ageMonths, sex)
+    val muacProblem = MeasurementInput.muacProblem(muacMm)
     var meals by remember { mutableStateOf(initial?.mealsPerDay?.toString() ?: "") }
     var feedingStatus by remember { mutableStateOf(initial?.feedingStatus ?: "Breastfeeding") }
     var difficulty by remember { mutableStateOf(initial?.feedingDifficulty ?: false) }
@@ -549,14 +563,14 @@ fun NutritionScreen(
     // The arm tape is prompted by the growth numbers, not asked for on every child. See
     // MuacTrigger for why, and for the sensitivity that trade costs.
     val muacDecision = remember(sex, ageMonths, weight, height) {
-        MuacTrigger.evaluate(sex, ageMonths, weight.toFloatOrNull(), height.toFloatOrNull())
+        MuacTrigger.evaluate(sex, ageMonths, weightKg, heightCm)
     }
     val muacApplicable = muacDecision !is MuacTrigger.Decision.OutOfAgeRange
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
             Image(
-                painter = painterResource(R.drawable.illus_cat_nutrition),
+                painter = rememberArtPainter(R.drawable.illus_cat_nutrition),
                 contentDescription = null,
                 modifier = Modifier.fillMaxWidth().aspectRatio(2.0f).clip(RoundedCornerShape(28.dp)),
             )
@@ -570,7 +584,10 @@ fun NutritionScreen(
             // --- weight ---
             MeasurementGuideCard(MeasurementHowTo.weight)
             Spacer(Modifier.height(10.dp))
-            PoshanTextField(weight, { weight = it }, stringResource(R.string.weight), suffix = "kg", keyboardType = KeyboardType.Decimal)
+            PoshanTextField(
+                weight, { weight = it }, stringResource(R.string.weight), suffix = "kg", keyboardType = KeyboardType.Decimal,
+                supportingText = weightProblem?.message, isError = weightProblem != null,
+            )
 
             Spacer(Modifier.height(18.dp))
 
@@ -581,7 +598,8 @@ fun NutritionScreen(
                 height, { height = it }, lengthLabel,
                 suffix = "cm",
                 keyboardType = KeyboardType.Decimal,
-                supportingText = lengthHint,
+                supportingText = heightProblem?.message ?: lengthHint,
+                isError = heightProblem != null,
             )
 
             Spacer(Modifier.height(18.dp))
@@ -634,7 +652,8 @@ fun NutritionScreen(
                         muac, { muac = it }, "Arm circumference",
                         suffix = "mm",
                         keyboardType = KeyboardType.Number,
-                        supportingText = "Under 115 mm is severe, 115-125 mm is moderate",
+                        supportingText = muacProblem?.message ?: "Under 115 mm is severe, 115-125 mm is moderate",
+                        isError = muacProblem != null,
                     )
                 }
             }
@@ -679,7 +698,10 @@ fun NutritionScreen(
             Spacer(Modifier.height(16.dp))
         }
         Box(Modifier.padding(20.dp)) {
-            PoshanPrimaryButton(stringResource(R.string.save)) {
+            PoshanPrimaryButton(
+                stringResource(R.string.save),
+                enabled = listOf(weightProblem, heightProblem, muacProblem).none { it?.blocking == true },
+            ) {
                 onSave(
                     NutritionData(
                         feedingStatus = feedingStatus,
@@ -691,9 +713,9 @@ fun NutritionScreen(
                         dietaryDiversityScore = groups.value.size,
                     ),
                     GrowthMeasurement(
-                        weightKg = weight.toFloatOrNull(),
-                        heightCm = height.toFloatOrNull(),
-                        muacMm = muac.toFloatOrNull(),
+                        weightKg = weightKg,
+                        heightCm = heightCm,
+                        muacMm = muacMm,
                     ),
                 )
             }

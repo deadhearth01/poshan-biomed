@@ -106,7 +106,9 @@ object AgeCalculator {
 
     fun format(months: Float): String {
         if (months < 0) return "—"
-        val whole = months.toInt()
+        // Calendar months run up to two days short of the average month used for scoring, so a
+        // child shown as "11 mo" on their first birthday is rounded up to the day they expect.
+        val whole = (months + 0.07f).toInt()
         return if (whole < 24) {
             "$whole mo"
         } else {

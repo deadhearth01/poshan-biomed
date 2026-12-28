@@ -1,5 +1,6 @@
 ﻿package com.teamposhan.biomed.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -559,22 +560,22 @@ private fun RoleCard(icon: ImageVector, title: String, desc: String, onClick: ()
 // ---------------------------------------------------------------------------
 
 @Composable
-fun ProfileSetupScreen(role: UserRole, onSave: (UserProfile) -> Unit) {
+fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onSave: (UserProfile) -> Unit) {
     val context = LocalContext.current
     val haptics = rememberAppHaptics()
-    var name by remember { mutableStateOf("") }
-    var relationship by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var relationship by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf(initialPhone) }
+    var location by rememberSaveable { mutableStateOf("") }
     // Declared alongside `location` rather than inside the GPS block: the profile save is
     // outside that block and needs these in scope.
     var latitude by remember { mutableStateOf<Double?>(null) }
     var longitude by remember { mutableStateOf<Double?>(null) }
-    var centreName by remember { mutableStateOf("") }
-    var centreCode by remember { mutableStateOf("") }
-    var facilityName by remember { mutableStateOf("") }
-    var hfrId by remember { mutableStateOf("") }
-    var employeeId by remember { mutableStateOf("") }
+    var centreName by rememberSaveable { mutableStateOf("") }
+    var centreCode by rememberSaveable { mutableStateOf("") }
+    var facilityName by rememberSaveable { mutableStateOf("") }
+    var hfrId by rememberSaveable { mutableStateOf("") }
+    var employeeId by rememberSaveable { mutableStateOf("") }
 
     val title = when (role) {
         UserRole.PARENT -> stringResource(R.string.parent_profile)
@@ -684,7 +685,9 @@ fun ProfileSetupScreen(role: UserRole, onSave: (UserProfile) -> Unit) {
                     .clip(RoundedCornerShape(14.dp))
                     .clickable(enabled = !locating) {
                     haptics.click()
-                    if (com.teamposhan.biomed.domain.location.LocationHelper.hasPermission(context)) {
+                    // Approximate permission alone cannot use GPS before Android 12, so ask for
+                    // the precise one when it is missing; either answer then proceeds.
+                    if (com.teamposhan.biomed.domain.location.LocationHelper.hasPrecisePermission(context)) {
                         scope.launch { capture() }
                     } else {
                         locationPermission.launch(
@@ -704,7 +707,7 @@ fun ProfileSetupScreen(role: UserRole, onSave: (UserProfile) -> Unit) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (locating) "Getting location…" else stringResource(R.string.use_gps),
+                    if (locating) "Finding you… stay in the open, this can take a minute" else stringResource(R.string.use_gps),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -720,12 +723,16 @@ fun ProfileSetupScreen(role: UserRole, onSave: (UserProfile) -> Unit) {
             Spacer(Modifier.height(16.dp))
         }
         Box(Modifier.padding(20.dp)) {
-            PoshanPrimaryButton(stringResource(R.string.create_profile), enabled = name.isNotBlank()) {
+            // A health facility has no "your name" field, so requiring one left that role unable
+            // to finish signing up at all.
+            val isFacility = role != UserRole.PARENT && role != UserRole.ANGANWADI_WORKER
+            val displayName = if (isFacility) employeeId.ifBlank { facilityName } else name
+            PoshanPrimaryButton(stringResource(R.string.create_profile), enabled = displayName.isNotBlank()) {
                 onSave(
                     UserProfile(
                         id = UUID.randomUUID().toString(),
                         role = role,
-                        displayName = name,
+                        displayName = displayName.trim(),
                         phone = phone,
                         relationship = relationship,
                         location = location,

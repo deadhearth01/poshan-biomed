@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -154,7 +155,9 @@ fun EarlyMarkerQuestionScreen(
     onFinish: () -> Unit,
 ) {
     val questions = remember(ageMonths) { EarlyMarkerBank.forAge(ageMonths) }
-    var index by remember { mutableIntStateOf(0) }
+    var index by rememberSaveable {
+        mutableIntStateOf(questions.indexOfFirst { answers[it.id] == null }.coerceAtLeast(0))
+    }
 
     if (questions.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

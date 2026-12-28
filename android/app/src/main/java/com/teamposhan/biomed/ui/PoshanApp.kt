@@ -56,7 +56,6 @@ import com.teamposhan.biomed.ui.screens.AttentionSessionScreen
 import com.teamposhan.biomed.ui.screens.CategoryIntroScreen
 import com.teamposhan.biomed.ui.screens.CategoryOverviewScreen
 import com.teamposhan.biomed.ui.screens.CategoryReviewScreen
-import com.teamposhan.biomed.ui.screens.ChildDetailScreen
 import com.teamposhan.biomed.ui.screens.ChildFormScreen
 import com.teamposhan.biomed.ui.screens.ChildListScreen
 import com.teamposhan.biomed.ui.screens.ConsentScreen
@@ -129,6 +128,8 @@ fun PoshanApp(container: PoshanContainer) {
     val syncing by vm.syncing.collectAsState()
     val gaze by vm.lastGaze.collectAsState()
     val onboarded by vm.onboarded.collectAsState()
+    // Typed once on the sign-in page; the profile page starts from it instead of asking again.
+    var phone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
 
     PoshanTheme {
         // Wait until we know whether onboarding is done, so the app resumes where it left off.
@@ -164,7 +165,7 @@ fun PoshanApp(container: PoshanContainer) {
             }
             composable(Routes.GUIDE) { GuideScreen { nav.navigate(Routes.LOGIN) } }
             composable(Routes.LOGIN) {
-                LoginScreen(onPhoneLogin = { nav.navigate(Routes.CONSENT) }, onGuest = { nav.navigate(Routes.CONSENT) })
+                LoginScreen(onPhoneLogin = { phone = it; nav.navigate(Routes.CONSENT) }, onGuest = { nav.navigate(Routes.CONSENT) })
             }
             composable(Routes.CONSENT) { ConsentScreen { nav.navigate(Routes.PERMISSIONS) } }
             composable(Routes.PERMISSIONS) { PermissionsScreen { nav.navigate(Routes.USER_TYPE) } }
@@ -175,7 +176,7 @@ fun PoshanApp(container: PoshanContainer) {
                 }
             }
             composable(Routes.PROFILE_SETUP) {
-                ProfileSetupScreen(role = role) { profile ->
+                ProfileSetupScreen(role = role, initialPhone = phone) { profile ->
                     vm.completeOnboarding(role, profile)
                     nav.navigate(Routes.HOME) { popUpTo(Routes.LANGUAGE) { inclusive = true } }
                 }
@@ -215,62 +216,48 @@ fun PoshanApp(container: PoshanContainer) {
                         session?.takeIf { it.childId == c.id }
                             ?: sessions.filter { it.childId == c.id }.maxByOrNull { it.startedAt }
                     }
-                    // Set when someone opens a module this child has already finished. The
-                    // navigation is deferred until they say whether they want to look at the
-                    // old result or start a fresh one.
+                    // Set when someone opens a module this child has already finished: where it
+                    // leads, and the visit that holds the finished result.
                     var repeatPrompt by remember {
-                        mutableStateOf<Triple<AppViewModel.Module, String, String>?>(null)
+                        mutableStateOf<Triple<String, String, com.teamposhan.biomed.data.model.AssessmentSession>?>(null)
                     }
 
-                    // Opens a module, asking first if it has been done before.
+                    // Opens a module, asking first if it has been done before. Half-finished
+                    // ones resume silently: the saved answers simply show through.
                     val openModule: (AppViewModel.Module, String, String) -> Unit =
                         { module, name, route ->
                             val child = activeChild
                             if (child == null) {
                                 nav.navigate(Routes.CHILD_FORM)
                             } else {
-                                val current = vm.startSession(child)
-                                val progress = vm.progressOf(current, child, module)
-                                val done = vm.lastCompleted(child.id, module)
-                                when {
-                                    // Half-finished: resume silently. Everything is already
-                                    // persisted on each answer, so "resume" just means opening
-                                    // it and letting the saved answers show through. Asking
-                                    // "do it again or see results" here offered neither of the
-                                    // two things the user actually wanted.
-                                    progress.resumable -> nav.navigate(route)
-
-                                    // Genuinely finished before: offer results or a fresh run.
-                                    done != null -> repeatPrompt = Triple(module, name, route)
-
-                                    else -> nav.navigate(route)
+                                when (val opening = vm.openingOf(child, module)) {
+                                    is AppViewModel.Opening.DoneBefore ->
+                                        repeatPrompt = Triple(name, route, opening.session)
+                                    AppViewModel.Opening.Enter -> {
+                                        vm.startSession(child)
+                                        nav.navigate(route)
+                                    }
                                 }
                             }
                         }
 
-                    repeatPrompt?.let { (module, name, route) ->
-                        val child = activeChild
-                        val done = child?.let { vm.lastCompleted(it.id, module) }
-                        if (child == null || done == null) {
-                            repeatPrompt = null
-                        } else {
-                            RepeatModuleDialog(
-                                moduleName = name,
-                                completedAt = done,
-                                onViewResult = {
-                                    repeatPrompt = null
-                                    nav.navigate(Routes.REPORT)
-                                },
-                                onRepeat = {
-                                    repeatPrompt = null
-                                    // A separate assessment, so the earlier one survives
-                                    // with its own date instead of being written over.
-                                    vm.startSession(child, forceNew = true)
-                                    nav.navigate(route)
-                                },
-                                onDismiss = { repeatPrompt = null },
-                            )
-                        }
+                    repeatPrompt?.let { (name, route, done) ->
+                        RepeatModuleDialog(
+                            moduleName = name,
+                            completedAt = done.completedAt ?: done.startedAt,
+                            onViewResult = {
+                                repeatPrompt = null
+                                nav.navigate(Routes.sessionReport(done.id))
+                            },
+                            onRepeat = {
+                                repeatPrompt = null
+                                // A separate assessment, so the earlier one survives
+                                // with its own date instead of being written over.
+                                activeChild?.let { vm.startSession(it, forceNew = true) }
+                                nav.navigate(route)
+                            },
+                            onDismiss = { repeatPrompt = null },
+                        )
                     }
 
                     HomeScreen(
@@ -320,8 +307,13 @@ fun PoshanApp(container: PoshanContainer) {
                             )
                         },
                         onImmunization = {
-                            if (session == null) activeChild?.let { vm.startSession(it) }
-                            nav.navigate(Routes.IMMUNIZATION)
+                            val child = activeChild
+                            if (child == null) {
+                                nav.navigate(Routes.CHILD_FORM)
+                            } else {
+                                vm.startSession(child)
+                                nav.navigate(Routes.IMMUNIZATION)
+                            }
                         },
                         onReport = { nav.navigate(Routes.REPORT) },
                         onAddChild = { nav.navigate(Routes.CHILD_FORM) },
@@ -409,7 +401,7 @@ fun PoshanApp(container: PoshanContainer) {
                     androidx.compose.foundation.layout.Column(
                         Modifier.padding(padding)
                     ) {
-                        ChildFormScreen(existing = null) { child ->
+                        ChildFormScreen(existing = null, createdBy = role) { child ->
                             vm.addChild(child)
                             vm.setActiveChild(child)
                             nav.popBackStack()
@@ -437,33 +429,6 @@ fun PoshanApp(container: PoshanContainer) {
                                 onOpenCharts = {
                                     vm.setActiveChild(child)
                                     nav.navigate(Routes.GROWTH)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-
-            composable("child_detail_legacy") {
-                val child = children.firstOrNull()
-                PoshanScaffold(title = child?.name ?: "Child", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        if (child != null) {
-                            ChildDetailScreen(
-                                child = child,
-                                sessions = sessions.filter { it.childId == child.id },
-                                onStartAssessment = {
-                                    vm.setActiveChild(child)
-                                    vm.startSession(child)
-                                    nav.navigate(Routes.ASSESSMENT_INTRO)
-                                },
-                                onAttention = {
-                                    vm.setActiveChild(child)
-                                    nav.navigate(Routes.ATTENTION_INTRO)
-                                },
-                                onReport = {
-                                    vm.setActiveChild(child)
-                                    nav.navigate(Routes.REPORT)
                                 },
                             )
                         }
@@ -567,7 +532,7 @@ fun PoshanApp(container: PoshanContainer) {
                 PoshanScaffold(title = "Nutrition & growth", onBack = { nav.popBackStack() }) { padding ->
                     androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
                         NutritionScreen(
-                            ageMonths = activeChild?.let { vm.ageMonths(it) } ?: 12f,
+                            ageMonths = activeChild?.let { vm.visitAgeMonths(it) } ?: 12f,
                             // Needed for the z-scores that decide whether the arm
                             // measurement is prompted.
                             sex = activeChild?.sex
@@ -591,7 +556,7 @@ fun PoshanApp(container: PoshanContainer) {
                 PoshanScaffold(title = "Feeding", onBack = { nav.popBackStack() }) { padding ->
                     androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
                         NutritionQuestionScreen(
-                            ageMonths = child?.let { vm.ageMonths(it) } ?: 12f,
+                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
                             answers = session?.nutritionAnswers ?: emptyMap(),
                             onAnswer = { q, r -> vm.answerNutrition(q.id, r) },
                             onFinish = {
@@ -627,7 +592,7 @@ fun PoshanApp(container: PoshanContainer) {
                 PoshanScaffold(title = "Feeding", onBack = { nav.popBackStack() }) { padding ->
                     androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
                         NutritionResultScreen(
-                            ageMonths = child?.let { vm.ageMonths(it) } ?: 12f,
+                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
                             answers = (session?.nutritionAnswers ?: emptyMap()) +
                                 (child?.nutritionBackground ?: emptyMap()),
                             onDone = { nav.popBackStack(Routes.HOME, inclusive = false) },
@@ -709,7 +674,7 @@ fun PoshanApp(container: PoshanContainer) {
                     androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
                         AttentionStageIntroScreen(
                             stage = stage,
-                            ageMonths = child?.let { vm.ageMonths(it) } ?: 12f,
+                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
                             onStart = {
                                 // The trajectory stage is computed, not performed, so it ends
                                 // the flow rather than opening the camera.
@@ -727,7 +692,7 @@ fun PoshanApp(container: PoshanContainer) {
             composable(Routes.ATTENTION_SESSION) {
                 AttentionSessionScreen(
                     childName = activeChild?.name ?: "baby",
-                    ageMonths = activeChild?.let { vm.ageMonths(it) } ?: 12f,
+                    ageMonths = activeChild?.let { vm.visitAgeMonths(it) } ?: 12f,
                     onComplete = { result, metrics ->
                         vm.saveAttention(result)
                         vm.recordGazeMetrics(metrics)
@@ -759,7 +724,7 @@ fun PoshanApp(container: PoshanContainer) {
                 PoshanScaffold(title = "", onBack = { nav.popBackStack() }) { padding ->
                     androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
                         EarlyMarkerQuestionScreen(
-                            ageMonths = child?.let { vm.ageMonths(it) } ?: 12f,
+                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
                             answers = session?.markerAnswers ?: emptyMap(),
                             onAnswer = { q, r -> vm.answerMarker(q.id, r) },
                             onFinish = { nav.navigate(Routes.EARLY_MARKERS_RESULT) },
@@ -781,7 +746,7 @@ fun PoshanApp(container: PoshanContainer) {
                 ) { padding ->
                     androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
                         EarlyMarkerResultScreen(
-                            ageMonths = child?.let { vm.ageMonths(it) } ?: 12f,
+                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
                             answers = session?.markerAnswers ?: emptyMap(),
                             onDone = { nav.popBackStack(Routes.HOME, inclusive = false) },
                         )
@@ -810,7 +775,7 @@ fun PoshanApp(container: PoshanContainer) {
                 PoshanScaffold(title = "Vitamin D", onBack = { nav.popBackStack() }) { padding ->
                     androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
                         VitaminDScreen(
-                            ageMonths = child?.let { vm.ageMonths(it) } ?: 12f,
+                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
                             // Latitude drives the sun-window calculation, which is
                             // deterministic and offline. Null simply hides that card.
                             latitude = vm.lastKnownLatitude(),
@@ -969,7 +934,7 @@ fun PoshanApp(container: PoshanContainer) {
                                 nav.navigate(Routes.growthChart(metric.name, sample))
                             },
                             onRecordMeasurement = {
-                                if (session == null) child?.let { vm.startSession(it) }
+                                child?.let { vm.startSession(it) }
                                 nav.navigate(Routes.NUTRITION)
                             },
                         )

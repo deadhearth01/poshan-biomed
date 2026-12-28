@@ -16,4 +16,10 @@ class MainActivity : AppCompatActivity() {
             PoshanApp(container)
         }
     }
+
+    override fun onStop() {
+        // The system may kill the process any time after this returns.
+        (application as PoshanApplication).container.repository.flush()
+        super.onStop()
+    }
 }
