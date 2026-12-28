@@ -2,7 +2,6 @@
 
 package com.teamposhan.biomed.ui.screens.gaze
 
-import android.view.Surface
 import android.Manifest
 import android.app.Activity
 import android.app.ActivityManager
@@ -14,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Size
+import android.view.Surface
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -117,6 +117,7 @@ import com.teamposhan.biomed.gaze.ScreenGeometry
 import com.teamposhan.biomed.gaze.SessionDirector
 import com.teamposhan.biomed.gaze.Touch
 import com.teamposhan.biomed.gaze.TouchGame
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.LockLandscape
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanTonalButton
@@ -367,14 +368,14 @@ private fun isShortOfMemory(context: Context) =
 private fun sceneLines(scene: Scene?, tMs: Long): List<Line> {
     val name = when (scene) {
         null -> "-"
-        is Scene.Point, is Scene.Glide -> "learning this child's eyes"
-        is Scene.Getter -> "waiting for the child to look"
-        is Scene.Choice -> "children ${scene.peopleOn.name.lowercase()}, patterns ${scene.peopleOn.other.name.lowercase()}"
+        is Scene.Point, is Scene.Glide -> tr("learning this child's eyes")
+        is Scene.Getter -> tr("waiting for the child to look")
+        is Scene.Choice -> tr("children {0}, patterns {1}", scene.peopleOn.name.lowercase(), scene.peopleOn.other.name.lowercase())
         is Scene.Talk -> "talking: ${scene.speakerAt(tMs)?.name?.lowercase() ?: "nobody"}"
-        is Scene.Cue -> if (tMs < Scene.Cue.TURN_AT_MS) "looking at the child" else "looks to the ${scene.towards.name.lowercase()}"
-        is Scene.Shift -> if (tMs < Scene.Shift.APPEARS_AT_MS) "middle only" else "something new, ${scene.to.name.lowercase()}"
-        is Scene.NameCall -> "calling the name"
-        is Scene.Dance -> "a rest"
+        is Scene.Cue -> if (tMs < Scene.Cue.TURN_AT_MS) tr("looking at the child") else tr("looks to the {0}", scene.towards.name.lowercase())
+        is Scene.Shift -> if (tMs < Scene.Shift.APPEARS_AT_MS) tr("middle only") else tr("something new, {0}", scene.to.name.lowercase())
+        is Scene.NameCall -> tr("calling the name")
+        is Scene.Dance -> tr("a rest")
     }
     return listOf(Line("showing", name))
 }

@@ -5,6 +5,7 @@ import com.teamposhan.biomed.data.remote.AppwriteSyncRepository
 import com.teamposhan.biomed.data.remote.AuthRepository
 import com.teamposhan.biomed.data.repo.PoshanRepository
 import com.teamposhan.biomed.data.sync.NetworkMonitor
+import kotlinx.coroutines.flow.first
 
 /**
  * Lightweight manual dependency container (no annotation processing required).
@@ -13,7 +14,11 @@ class PoshanContainer(context: Context) {
     val prefs: PrefsStore = PrefsStore(context.applicationContext)
     val repository: PoshanRepository = PoshanRepository(context.applicationContext)
     val auth: AuthRepository = AuthRepository()
-    val sync: AppwriteSyncRepository = AppwriteSyncRepository(auth)
+    val sync: AppwriteSyncRepository = AppwriteSyncRepository(
+        auth,
+        memory = context.applicationContext.getSharedPreferences("backup-sent", Context.MODE_PRIVATE),
+        allowed = { prefs.backup.first() },
+    )
 
     /** Connectivity check used to skip sync ticks that would certainly fail. */
     val network: NetworkMonitor = NetworkMonitor(context.applicationContext)

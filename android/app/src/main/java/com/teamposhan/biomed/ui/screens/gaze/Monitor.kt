@@ -47,11 +47,12 @@ import com.teamposhan.biomed.gaze.GazeFrame
 import com.teamposhan.biomed.gaze.GazeModel
 import com.teamposhan.biomed.gaze.HeadAngles
 import com.teamposhan.biomed.gaze.ScreenPoint
-import kotlinx.coroutines.delay
+import com.teamposhan.biomed.text.tr
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 /*
  * The advanced view: what the phone is following, drawn as it happens, so that anyone can
@@ -215,7 +216,7 @@ private fun Traces(signals: Signals, modifier: Modifier) {
             drawTraces(signals.frames, now - 5_000, now)
         }
         Column(Modifier.fillMaxHeight(), Arrangement.SpaceAround) {
-            Tag("pupils left-right", Pupil); Tag("pupils up-down", Good); Tag("head turn", Color(0xFF40C4FF))
+            Tag(tr("pupils left-right"), Pupil); Tag(tr("pupils up-down"), Good); Tag(tr("head turn"), Color(0xFF40C4FF))
         }
     }
 }
@@ -262,7 +263,7 @@ private fun Numbers(read: () -> List<Line>, modifier: Modifier) {
     LaunchedEffect(Unit) { while (true) { lines = read(); delay(250) } }
     Column(modifier, Arrangement.SpaceEvenly) {
         for (l in lines) Row(Modifier.fillMaxWidth()) {
-            Text(l.name, Modifier.weight(1f), color = Quiet, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1)
+            Text(tr(l.name), Modifier.weight(1f), color = Quiet, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1)
             Text(
                 l.value, color = when (l.good) { true -> Good; false -> Poor; null -> Color.White },
                 fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1,
@@ -280,19 +281,19 @@ internal fun cameraLines(s: Sighting?, signals: Signals): List<Line> {
     val head = s?.frame?.head
     val cm = s?.frame?.eyes?.distance?.div(10)
     return listOf(
-        Line("pictures", "%.0f/s  %d ms".format(perSecond, s?.tookMs ?: 0), perSecond >= 15),
+        Line("pictures", tr("{0} a second", "%.0f".format(perSecond)) + ", ${s?.tookMs ?: 0} ms", perSecond >= 15),
         Line("size", s?.pixels.orEmpty()),
         Line("eyes clear", "$clear%", clear >= 70),
-        Line("eyes", if (s?.frame?.face != true) "no face" else if (s.frame.eyesOpen) "open" else "shut", s?.frame?.eyesOpen),
+        Line("eyes", if (s?.frame?.face != true) tr("no face") else if (s.frame.eyesOpen) tr("open") else tr("shut"), s?.frame?.eyesOpen),
         Line("distance", cm?.let { "%.0f cm".format(it) } ?: "-", cm?.let { it in 24.0..55.0 }),
         Line(
-            "head", head?.let { "${way(it.yawDeg, "left", "right")} ${way(it.pitchDeg, "up", "down")}" } ?: "-",
+            "head", head?.let { "${way(it.yawDeg, tr("left"), tr("right"))} ${way(it.pitchDeg, tr("up"), tr("down"))}" } ?: "-",
             head?.let { abs(it.yawDeg) < 25 && abs(it.pitchDeg) < 30 },
         ),
-        Line("light", s?.light?.let { "%.0f, uneven %.0f%%".format(it.face, it.uneven * 100) } ?: "-", s?.light?.let { it.face in 55f..225f && it.uneven < 0.45f }),
+        Line("light", s?.light?.let { tr("{0}, uneven {1}%", "%.0f".format(it.face), "%.0f".format(it.uneven * 100)) } ?: "-", s?.light?.let { it.face in 55f..225f && it.uneven < 0.45f }),
         // Asked for often. A phone cannot see it: in ordinary light the pupil of a dark brown
         // eye is as dark as the iris around it (Barry & Wang, Scientific Reports 2023).
-        Line("pupil size", "too dark to see"),
+        Line("pupil size", tr("too dark to see")),
     )
 }
 
@@ -303,17 +304,17 @@ internal fun gazeLines(at: ScreenPoint?, model: GazeModel?): List<Line> = listOf
     Line(
         "looking", when {
             at == null -> "-"
-            at.x < -0.2 || at.x > 1.2 || at.y < -0.6 || at.y > 1.6 -> "off the screen"
-            at.x < 0.42 -> "left"
-            at.x > 0.58 -> "right"
-            else -> "middle"
+            at.x < -0.2 || at.x > 1.2 || at.y < -0.6 || at.y > 1.6 -> tr("off the screen")
+            at.x < 0.42 -> tr("left")
+            at.x > 0.58 -> tr("right")
+            else -> tr("middle")
         },
     ),
     Line(
         "calibration", when (model?.calibration?.level) {
-            GazeModel.Level.FULL -> "within %.1f°".format(model.calibration.errorX)
-            GazeModel.Level.SIDES -> "left/right only"
-            else -> "learning"
+            GazeModel.Level.FULL -> tr("within {0}°", "%.1f".format(model.calibration.errorX))
+            GazeModel.Level.SIDES -> tr("left from right only")
+            else -> tr("learning")
         },
         model?.let { it.calibration.level != GazeModel.Level.NONE },
     ),

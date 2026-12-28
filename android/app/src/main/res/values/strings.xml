@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Which words table goes with this file. -->
+    <string name="language_code">en</string>
     <string name="app_name">Poshan</string>
     <string name="app_tagline">Early Childhood Development &amp; Nutrition Screening</string>
 
@@ -57,10 +59,10 @@
 
     <!-- Onboarding -->
     <string name="app_guide">App Guide</string>
-    <string name="phone_login">Phone number login</string>
-    <string name="guest_login">Guest login (Offline)</string>
+    <string name="phone_login">Your mobile number</string>
+    <string name="guest_login">Continue without a number</string>
     <string name="consent_privacy">Consent and Privacy agreements</string>
-    <string name="consent_body">This app helps you screen a child\'s development, growth and nutrition. It is a screening tool — not a diagnosis. You can use it offline. Your data stays on this device unless you choose to sign in and sync.</string>
+    <string name="consent_body">This app helps you check a child\'s development, growth and nutrition. It is a screening tool, not a diagnosis. You can use it without internet. Your data stays on this phone unless you turn on backup.</string>
     <string name="i_agree">I agree</string>
     <string name="user_type">Who are you?</string>
     <string name="user_type_parent">Parent</string>
@@ -223,17 +225,14 @@
     <string name="permissions_subtitle">Here is exactly what we ask for, why, and where it is used. You stay in control.</string>
     <string name="permissions_camera">Camera</string>
     <string name="permissions_camera_why">To watch how your child looks at the screen and how their attention shifts.</string>
-    <string name="permissions_camera_use">Used only during the 30-second Attention &amp; Gaze check. Frames are analysed on the phone and never leave it.</string>
+    <string name="permissions_camera_use">Used in the watching game, about four minutes, and for one picture of the skin if you choose it. Pictures are measured on the phone and thrown away at once.</string>
     <string name="permissions_notifications">Notifications</string>
     <string name="permissions_notifications_why">To remind you about check-ups, vaccinations and follow-up screening dates.</string>
     <string name="permissions_notifications_use">Used for local reminders only. No promotional messages.</string>
     <string name="permissions_location">Location (optional)</string>
-    <string name="permissions_location_why">Health workers can tag a home visit or Anganwadi centre.</string>
+    <string name="permissions_location_why">To fill in your village, and to work out when the midday sun is strong enough where you live.</string>
     <string name="permissions_location_use">Optional — you can type the village or area instead. You can skip this.</string>
     <string name="permissions_optional">Optional</string>
-    <string name="permissions_dialog_hint">Tap \u201cAllow\u201d on the system dialog to continue.</string>
-    <string name="permissions_allow">While using the app</string>
-    <string name="permissions_dont_allow">Don\u2019t allow</string>
     <string name="permissions_settings_hint">You can change these any time in Settings → Apps → Poshan → Permissions.</string>
     <string name="permissions_open_settings">Open settings</string>
 
@@ -287,8 +286,8 @@
     <string name="consent_bullet_no_upload">No raw video or images are ever uploaded</string>
     <string name="consent_bullet_offline">You can use it fully offline, delete data any time</string>
     <string name="consent_bullet_permissions">We ask for camera, notifications and (optionally) location</string>
-    <string name="login_subtitle">Sign in to sync across devices, or continue offline without an account.</string>
-    <string name="guest_mode_note">Guest mode keeps everything on this device. You can sign in later.</string>
+    <string name="login_subtitle">Kept with your profile on this phone. You can leave it out.</string>
+    <string name="guest_mode_note">Everything works without internet, and records stay on this phone.</string>
     <string name="allow_app_to_use">Allow Poshan to use %1$s?</string>
     <string name="start">Start</string>
     <string name="finishing">Finishing</string>

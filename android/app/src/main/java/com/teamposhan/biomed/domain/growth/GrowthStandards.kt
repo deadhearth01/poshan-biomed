@@ -2,6 +2,7 @@ package com.teamposhan.biomed.domain.growth
 
 import com.teamposhan.biomed.data.model.GrowthZ
 import com.teamposhan.biomed.data.model.Sex
+import com.teamposhan.biomed.text.tr
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -63,24 +64,24 @@ object GrowthStandards {
 
     fun info(metric: Metric, ageMonths: Float = 0f): MetricInfo = when (metric) {
         Metric.WEIGHT_FOR_AGE -> MetricInfo(
-            title = "Weight-for-age",
-            axisTitle = "Weight (kg)",
+            title = tr("Weight for age"),
+            axisTitle = tr("Weight (kg)"),
             unit = "kg",
             decimals = 1,
             youngRange = 1f..18f, youngStep = 1f,
             olderRange = 8f..30f, olderStep = 2f,
         )
         Metric.LENGTH_FOR_AGE -> MetricInfo(
-            title = if (ageMonths < 24f) "Length-for-age" else "Height-for-age",
-            axisTitle = if (ageMonths < 24f) "Length (cm)" else "Height (cm)",
+            title = if (ageMonths < 24f) tr("Length for age") else tr("Height for age"),
+            axisTitle = if (ageMonths < 24f) tr("Length (cm)") else tr("Height (cm)"),
             unit = "cm",
             decimals = 1,
             youngRange = 44f..95f, youngStep = 5f,
             olderRange = 76f..125f, olderStep = 5f,
         )
         Metric.BMI_FOR_AGE -> MetricInfo(
-            title = "BMI-for-age",
-            axisTitle = "BMI (kg/m²)",
+            title = tr("Weight for height (BMI)"),
+            axisTitle = tr("BMI (kg/m²)"),
             unit = "kg/m²",
             decimals = 1,
             youngRange = 9f..23f, youngStep = 1f,
@@ -89,8 +90,8 @@ object GrowthStandards {
         // The WHO arm-circumference sheet starts at 3 months and is drawn in centimetres,
         // while the app records MUAC in millimetres for the 115/125 mm field cut-offs.
         Metric.MUAC_FOR_AGE -> MetricInfo(
-            title = "Arm circumference-for-age",
-            axisTitle = "Arm circumference (cm)",
+            title = tr("Arm circumference for age"),
+            axisTitle = tr("Arm circumference (cm)"),
             unit = "cm",
             decimals = 1,
             youngRange = 10f..19f, youngStep = 1f,
@@ -223,24 +224,24 @@ object GrowthStandards {
 
     /** Length is measured lying down (< 24 months); height standing (24–60 months). */
     fun measurementLabel(ageMonths: Float): String =
-        if (ageMonths < 24f) "Length" else "Height"
+        if (ageMonths < 24f) tr("Length") else tr("Height")
 
     fun measurementHint(ageMonths: Float): String =
         if (ageMonths < 24f) {
-            "Measured lying down with an infantometer, heels against the footboard."
+            tr("Measured lying down with an infantometer, heels against the footboard.")
         } else {
-            "Measured standing without shoes, heels together, looking straight ahead."
+            tr("Measured standing without shoes, heels together, looking straight ahead.")
         }
 
     fun interpret(z: Float?): String? {
         if (z == null) return null
         return when {
-            z <= -3f -> "Severely below normal"
-            z <= -2f -> "Below normal"
-            z < -1f -> "Borderline"
-            z <= 1f -> "Normal"
-            z <= 2f -> "Above normal"
-            else -> "Well above normal"
+            z <= -3f -> tr("Severely below normal")
+            z <= -2f -> tr("Below normal")
+            z < -1f -> tr("Borderline")
+            z <= 1f -> tr("Normal")
+            z <= 2f -> tr("Above normal")
+            else -> tr("Well above normal")
         }
     }
 

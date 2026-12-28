@@ -10,9 +10,16 @@ data class VaccineDose(
     val dueAgeDays: Int,
     val group: String,
     val iapOnly: Boolean = false,
+    /** The last day it can still be given, for the doses where that day comes soon. */
+    val lastDay: Int? = null,
 )
 
-enum class DoseStatus { GIVEN, OVERDUE, DUE_SOON, UPCOMING }
+enum class DoseStatus {
+    GIVEN, OVERDUE, DUE_SOON, UPCOMING,
+
+    /** Too late to give. A birth dose is not something to send the mother of a toddler for. */
+    PASSED,
+}
 
 data class DoseState(
     val dose: VaccineDose,
@@ -25,9 +32,10 @@ object ImmunizationSchedule {
     private const val MONTH = 30
 
     val doses: List<VaccineDose> = listOf(
-        VaccineDose("bcg", "BCG", 0, "At birth"),
-        VaccineDose("opv0", "bOPV-0", 0, "At birth"),
-        VaccineDose("hepb0", "Hepatitis B birth dose", 0, "At birth"),
+        // India's schedule: BCG up to a year if missed, OPV-0 within 15 days, hepatitis B within 24 hours.
+        VaccineDose("bcg", "BCG", 0, "At birth", lastDay = 365),
+        VaccineDose("opv0", "bOPV-0", 0, "At birth", lastDay = 15),
+        VaccineDose("hepb0", "Hepatitis B birth dose", 0, "At birth", lastDay = 1),
 
         VaccineDose("opv1", "bOPV-1", 6 * WEEK, "6 weeks"),
         VaccineDose("penta1", "Pentavalent-1", 6 * WEEK, "6 weeks"),
@@ -69,10 +77,17 @@ object ImmunizationSchedule {
         VaccineDose("iap_infl", "Influenza (IAP)", 6 * MONTH, "IAP", iapOnly = true),
     )
 
+    /**
+     * Kept in a record in place of doses when someone has said that none were given. An empty
+     * record only means that nobody has entered the card yet, which is not the same thing.
+     */
+    const val NONE_GIVEN = "none"
+
     fun statusFor(ageDays: Int, given: Set<String>, includeIap: Boolean = false): List<DoseState> =
         doses.filter { includeIap || !it.iapOnly }.map { dose ->
             val status = when {
-                given.contains(dose.id) -> DoseStatus.GIVEN
+                dose.id in given -> DoseStatus.GIVEN
+                dose.lastDay != null && ageDays > dose.lastDay -> DoseStatus.PASSED
                 ageDays > dose.dueAgeDays + 30 -> DoseStatus.OVERDUE
                 ageDays >= dose.dueAgeDays - 15 -> DoseStatus.DUE_SOON
                 else -> DoseStatus.UPCOMING
@@ -80,14 +95,18 @@ object ImmunizationSchedule {
             DoseState(dose, status)
         }
 
-    /** Fraction of eligible (due) doses that are overdue — feeds the composite score. */
+    /**
+     * Share of the doses due by now that are overdue. Feeds the overall result, so it is 0 while
+     * nothing has been entered: every child used to start out as "keep an eye on it" for this.
+     */
     fun overdueFraction(ageDays: Int, given: Set<String>): Float {
-        val due = doses.filter { !it.iapOnly && ageDays > it.dueAgeDays + 30 }
-        if (due.isEmpty()) return 0f
-        val overdue = due.count { !given.contains(it.id) }
-        return overdue.toFloat() / due.size
+        if (given.isEmpty()) return 0f
+        val states = statusFor(ageDays, given)
+        val late = states.count { it.status == DoseStatus.OVERDUE }
+        val had = states.count { it.status == DoseStatus.GIVEN && ageDays > it.dose.dueAgeDays + 30 }
+        return if (late == 0) 0f else late.toFloat() / (late + had)
     }
 
     fun overdueCount(ageDays: Int, given: Set<String>): Int =
-        doses.count { !it.iapOnly && ageDays > it.dueAgeDays + 30 && !given.contains(it.id) }
+        if (given.isEmpty()) 0 else statusFor(ageDays, given).count { it.status == DoseStatus.OVERDUE }
 }

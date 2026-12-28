@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
@@ -43,11 +41,12 @@ import com.teamposhan.biomed.gaze.Scene
 import com.teamposhan.biomed.gaze.Side
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
+import com.teamposhan.biomed.ui.components.pageScroll
 import com.teamposhan.biomed.ui.stimulus.drawScene
 
 /** What the watching game is, shown by playing it rather than by describing it. */
 @Composable
-fun GazeIntroScreen(childName: String, ageMonths: Float, onStart: () -> Unit) {
+fun GazeIntroScreen(ageMonths: Float, onStart: () -> Unit) {
     val previews = remember(ageMonths) {
         buildList {
             add(R.string.gaze_act_people to Scene.Choice(Scene.Company.TOGETHER, Side.RIGHT))
@@ -57,8 +56,7 @@ fun GazeIntroScreen(childName: String, ageMonths: Float, onStart: () -> Unit) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(16.dp)) {
-            Text(childName, style = MaterialTheme.typography.headlineSmall)
+        Column(Modifier.weight(1f).pageScroll(), Arrangement.spacedBy(16.dp)) {
             var showing by remember { mutableIntStateOf(0) }
             Crossfade(showing, label = "preview") { i ->
                 val (name, scene) = previews[i]
@@ -85,7 +83,7 @@ fun GazeIntroScreen(childName: String, ageMonths: Float, onStart: () -> Unit) {
 @Composable
 private fun Point(icon: ImageVector, text: String) = Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
     Icon(icon, null, Modifier.size(26.dp), MaterialTheme.colorScheme.primary)
-    Text(text, style = MaterialTheme.typography.bodyMedium)
+    Text(text, style = MaterialTheme.typography.bodyLarge)
 }
 
 /** Plays one scene silently and says when it is over. */

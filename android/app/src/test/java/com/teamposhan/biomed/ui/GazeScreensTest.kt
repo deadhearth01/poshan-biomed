@@ -337,7 +337,7 @@ class GazeScreensTest {
 
     @Test @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
     fun `the introduction plays what the child will see`() {
-        show { GazeIntroScreen("Asha", 28f) {} }
+        show { GazeIntroScreen(28f) {} }
         rule.mainClock.advanceTimeBy(3_000)
         rule.onNodeWithText(text(R.string.gaze_private)).assertExists()
         shot("gaze-0-intro")

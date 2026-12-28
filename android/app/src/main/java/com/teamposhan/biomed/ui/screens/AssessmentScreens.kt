@@ -2,21 +2,6 @@
 
 package com.teamposhan.biomed.ui.screens
 
-import com.teamposhan.biomed.ui.components.AnswerChoices
-import com.teamposhan.biomed.domain.growth.MeasurementInput
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.teamposhan.biomed.ui.components.PrefetchArt
-import com.teamposhan.biomed.ui.components.rememberArtPainter
-import android.speech.tts.TextToSpeech
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,45 +16,39 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.HelpOutline
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import com.teamposhan.biomed.domain.growth.MuacTrigger
 import androidx.compose.material3.TextButton
-import com.teamposhan.biomed.ui.components.GuideArt
-import com.teamposhan.biomed.ui.components.GuidedStepsScreen
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.R
 import com.teamposhan.biomed.data.model.AssessmentAnswer
 import com.teamposhan.biomed.data.model.AssessmentCategory
+import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.CategoryResult
 import com.teamposhan.biomed.data.model.DevelopmentalQuotient
 import com.teamposhan.biomed.data.model.DomainStatus
@@ -77,20 +56,32 @@ import com.teamposhan.biomed.data.model.GrowthMeasurement
 import com.teamposhan.biomed.data.model.GrowthZ
 import com.teamposhan.biomed.data.model.NutritionData
 import com.teamposhan.biomed.data.model.ResponseType
+import com.teamposhan.biomed.domain.age.AgeCalculator
+import com.teamposhan.biomed.domain.growth.GrowthInterpretation
+import com.teamposhan.biomed.domain.growth.MeasurementInput
+import com.teamposhan.biomed.domain.growth.MuacTrigger
+import com.teamposhan.biomed.domain.milestones.AgeBand
 import com.teamposhan.biomed.domain.milestones.MilestoneQuestion
+import com.teamposhan.biomed.domain.nutrition.NutritionResult
+import com.teamposhan.biomed.domain.nutrition.NutritionStatus
+import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.components.ArtFrame
+import com.teamposhan.biomed.ui.components.Asked
 import com.teamposhan.biomed.ui.components.DomainChip
 import com.teamposhan.biomed.ui.components.Gap
+import com.teamposhan.biomed.ui.components.GuidedStepsScreen
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
-import com.teamposhan.biomed.ui.components.PoshanOutlinedButton
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanProgress
 import com.teamposhan.biomed.ui.components.PoshanTextField
+import com.teamposhan.biomed.ui.components.PoshanTonalButton
+import com.teamposhan.biomed.ui.components.QuestionPages
 import com.teamposhan.biomed.ui.components.SectionLabel
-import com.teamposhan.biomed.ui.components.SmallIconButton
 import com.teamposhan.biomed.ui.components.StatTile
-import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
-import com.teamposhan.biomed.ui.theme.FieldCorner
+import com.teamposhan.biomed.ui.components.WhyButton
+import com.teamposhan.biomed.ui.components.WhyLibrary
+import com.teamposhan.biomed.ui.components.pageScroll
 import com.teamposhan.biomed.ui.theme.riskColors
 
 @Composable
@@ -114,15 +105,15 @@ fun categoryDesc(category: AssessmentCategory): String = when (category) {
 // ---------------------------------------------------------------------------
 
 @Composable
-fun AssessmentIntroScreen(childName: String, ageLabel: String, onStart: () -> Unit) {
+fun AssessmentIntroScreen(onStart: () -> Unit) {
     // Same shape as modules 2 and 3: what this is, then how to do it, then start.
-    var showGuide by remember { mutableStateOf(false) }
+    var showGuide by rememberSaveable { mutableStateOf(false) }
     if (showGuide) {
         GuidedStepsScreen(
-            title = "Before you start",
+            title = tr("Before you start"),
             steps = GuideContent.module1,
             why = GuideContent.whyModule1,
-            finishLabel = "Start",
+            finishLabel = tr("Start"),
             onFinish = onStart,
             onExit = { showGuide = false },
         )
@@ -130,46 +121,43 @@ fun AssessmentIntroScreen(childName: String, ageLabel: String, onStart: () -> Un
     }
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-            GuideArt("hero_module_1", ratio = 1.9f)
-            Spacer(Modifier.height(18.dp))
-            Text(stringResource(R.string.assessment_introduction), style = MaterialTheme.typography.headlineSmall)
-            Gap(6)
-            Text("$childName · $ageLabel", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(16.dp))
-            PoshanCard {
-                Text(stringResource(R.string.assessment_intro_body), style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MetaPill("~10 min")
-                    MetaPill("5 categories")
-                    MetaPill("Offline")
-                }
+        Column(Modifier.weight(1f).pageScroll()) {
+            Text(stringResource(R.string.assessment_intro_body), style = MaterialTheme.typography.bodyLarge)
+            Gap(12)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetaPill(tr("About 10 minutes"))
+                MetaPill(tr("Works offline"))
             }
-            Spacer(Modifier.height(18.dp))
-            SectionLabel("What we check")
-            listOf(
-                AssessmentCategory.GROSS_MOTOR,
-                AssessmentCategory.FINE_MOTOR,
-                AssessmentCategory.COMMUNICATION,
-                AssessmentCategory.SOCIAL_EMOTIONAL,
-                AssessmentCategory.NUTRITION,
-            ).forEachIndexed { index, cat ->
-                CategoryArtRow(index + 1, cat)
+            Gap(20)
+            SectionLabel(tr("What we check"))
+            Gap(6)
+            AssessmentCategory.entries.forEach { cat ->
+                PoshanCard(contentPadding = PaddingValues(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CategoryArt(cat, 72.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(categoryName(cat), style = MaterialTheme.typography.titleMedium)
+                            Text(categoryDesc(cat), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
                 Gap(10)
             }
-            Spacer(Modifier.height(8.dp))
+            Gap(8)
             InfoBanner(stringResource(R.string.screening_not_diagnosis))
+            Gap(8)
         }
-        Box(Modifier.padding(20.dp)) {
-            PoshanPrimaryButton(
-                "Show me how, then start",
-                onClick = { showGuide = true },
-                icon = Icons.Filled.Check,
-            )
+        Column(Modifier.padding(20.dp), Arrangement.spacedBy(10.dp)) {
+            PoshanPrimaryButton(tr("Start"), icon = Icons.AutoMirrored.Filled.ArrowForward, onClick = onStart)
+            PoshanTonalButton(tr("Show me how first"), onClick = { showGuide = true })
         }
     }
 }
+
+@Composable
+private fun CategoryArt(category: AssessmentCategory, size: Dp) =
+    ArtFrame(MilestoneArt.forCategory(category.name), Modifier.size(size).clip(MaterialTheme.shapes.large), size)
 
 @Composable
 private fun MetaPill(text: String) {
@@ -177,58 +165,54 @@ private fun MetaPill(text: String) {
         Modifier
             .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
             .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) { Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    ) { Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
-@Composable
-private fun CategoryArtRow(number: Int, cat: AssessmentCategory) {
-    PoshanCard(contentPadding = PaddingValues(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = rememberArtPainter(MilestoneArt.forCategory(cat.name), 64.dp),
-                contentDescription = null,
-                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)),
-            )
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("$number. ${categoryName(cat)}", style = MaterialTheme.typography.titleMedium)
-                Text(categoryDesc(cat), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
+/**
+ * The parts of the first check.
+ *
+ * Feeding and measuring are listed on their own. They used to share one row that led to the
+ * feeding questions and stayed "not assessed" after they were answered, while the page for
+ * weight and height could only be found through the growth charts.
+ */
 @Composable
 fun CategoryOverviewScreen(
     categories: List<CategoryResult>,
-    nutritionDone: Boolean,
+    session: AssessmentSession?,
+    background: Map<String, ResponseType>,
     onOpenCategory: (AssessmentCategory) -> Unit,
-    onOpenNutrition: () -> Unit,
+    onFeeding: () -> Unit,
+    onMeasure: () -> Unit,
     onReview: () -> Unit,
 ) {
-    val totalDone = categories.count { it.status != DomainStatus.NOT_ASSESSED } + if (nutritionDone) 1 else 0
+    val feeding = session?.let { NutritionStatus.feeding(it, background) }
+    val fed = feeding != null && feeding.practiceTotal > 0 && feeding.practiceAnswered >= feeding.practiceTotal
+    val measured = session?.growthZ?.worst != null || session?.growth?.muacMm != null
+    val done = categories.count { it.total > 0 && it.answered >= it.total } + listOf(fed, measured).count { it }
+    val total = categories.size + 2
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Text(stringResource(R.string.category_overview), style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(16.dp))
-            PoshanProgress(value = totalDone / 5f, label = "$totalDone of 5 completed")
-            Spacer(Modifier.height(20.dp))
+        Column(Modifier.weight(1f).pageScroll(), Arrangement.spacedBy(10.dp)) {
+            PoshanProgress(value = done.toFloat() / total, label = tr("{0} of {1} done", done, total), showPercent = false)
+            Gap(4)
             categories.forEach { result ->
-                CategoryProgressRow(
-                    cat = result.category,
-                    progress = "${result.answered}/${result.total}",
-                    status = result.status,
-                    onClick = { onOpenCategory(result.category) },
-                )
-                Gap(10)
+                PartRow(
+                    result.category, categoryName(result.category), tr("{0} of {1} answered", result.answered, result.total),
+                    result.status.takeIf { result.answered > 0 },
+                ) { onOpenCategory(result.category) }
             }
-            CategoryProgressRow(
-                cat = AssessmentCategory.NUTRITION,
-                progress = if (nutritionDone) "Done" else "",
-                status = if (nutritionDone) DomainStatus.ON_TRACK else DomainStatus.NOT_ASSESSED,
-                onClick = onOpenNutrition,
+            PartRow(
+                AssessmentCategory.NUTRITION, tr("Feeding"),
+                if (feeding == null) tr("What the child eats and drinks") else tr("{0} of {1} answered", feeding.practiceAnswered, feeding.practiceTotal),
+                feeding?.level?.status, onFeeding,
             )
-            Spacer(Modifier.height(16.dp))
+            PartRow(
+                null, tr("Weight and height"),
+                session?.growth?.let { g -> listOfNotNull(g.weightKg?.let { "$it kg" }, g.heightCm?.let { "$it cm" }, g.muacMm?.let { "${it.toInt()} mm" }).joinToString(" · ") }?.takeIf { it.isNotEmpty() }
+                    ?: tr("Not measured yet"),
+                if (measured) GrowthInterpretation.findings(session?.growthZ, session?.growth?.muacMm, session?.ageMonthsAtAssessment ?: 0f).firstOrNull()?.severity else null,
+                onMeasure,
+            )
+            Gap(4)
         }
         Box(Modifier.padding(20.dp)) {
             PoshanPrimaryButton(stringResource(R.string.assessment_review), onClick = onReview, icon = Icons.Filled.Check)
@@ -236,30 +220,27 @@ fun CategoryOverviewScreen(
     }
 }
 
+private val NutritionResult.Level.status: DomainStatus?
+    get() = when (this) {
+        NutritionResult.Level.ADEQUATE -> DomainStatus.ON_TRACK
+        NutritionResult.Level.SOME_GAPS -> DomainStatus.CONCERN
+        NutritionResult.Level.NEEDS_SUPPORT -> DomainStatus.DELAYED
+        NutritionResult.Level.NOT_ASSESSED -> null
+    }
+
 @Composable
-private fun CategoryProgressRow(
-    cat: AssessmentCategory,
-    progress: String,
-    status: DomainStatus,
-    onClick: () -> Unit,
-) {
+private fun PartRow(category: AssessmentCategory?, name: String, detail: String, status: DomainStatus?, onClick: () -> Unit) {
     PoshanCard(onClick = onClick, contentPadding = PaddingValues(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = rememberArtPainter(MilestoneArt.forCategory(cat.name), 56.dp),
-                contentDescription = null,
-                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)),
-            )
+            if (category != null) CategoryArt(category, 60.dp)
+            else ArtFrame(R.drawable.icon3d_weighing_scale, Modifier.size(60.dp).clip(MaterialTheme.shapes.large), 60.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(categoryName(cat), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (progress.isNotEmpty()) "$progress answered" else categoryDesc(cat),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            DomainChip(status)
+            if (status != null) DomainChip(status)
+            else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
         }
     }
 }
@@ -267,23 +248,18 @@ private fun CategoryProgressRow(
 @Composable
 fun CategoryIntroScreen(category: AssessmentCategory, questionCount: Int, onStart: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Image(
-                painter = rememberArtPainter(MilestoneArt.forCategory(category.name)),
-                contentDescription = null,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(28.dp)),
-            )
-            Spacer(Modifier.height(18.dp))
-            Text(categoryName(category), style = MaterialTheme.typography.headlineSmall)
-            Gap(6)
-            Text(categoryDesc(category), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(16.dp))
+        Column(Modifier.weight(1f).pageScroll()) {
+            Text(categoryDesc(category), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Gap(12)
+            ArtFrame(MilestoneArt.forCategory(category.name), Modifier.fillMaxWidth().aspectRatio(1.5f).clip(MaterialTheme.shapes.extraLarge))
+            Gap(14)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("Questions", "$questionCount", Modifier.weight(1f))
-                StatTile("Time", "~${questionCount * 30 / 60 + 1} min", Modifier.weight(1f))
+                StatTile(tr("Questions"), "$questionCount", Modifier.weight(1f))
+                StatTile(tr("Minutes"), "${questionCount / 4 + 1}", Modifier.weight(1f))
             }
-            Spacer(Modifier.height(16.dp))
-            InfoBanner("Try the activity with your child if possible. Not a good day? Choose \"Could not try today\".")
+            Gap(16)
+            InfoBanner(tr("Try each thing with your child if you can. Bad day? Choose \"Not sure\" and ask again another time."))
+            Gap(8)
         }
         Box(Modifier.padding(20.dp)) {
             PoshanPrimaryButton(stringResource(R.string.start_category), onClick = onStart)
@@ -293,160 +269,79 @@ fun CategoryIntroScreen(category: AssessmentCategory, questionCount: Int, onStar
 
 @Composable
 fun QuestionScreen(
-    category: AssessmentCategory,
     questions: List<MilestoneQuestion>,
     answersById: Map<String, AssessmentAnswer>,
-    /** The child's own age band; anything older than this is a catch-up question. */
-    currentBand: com.teamposhan.biomed.domain.milestones.AgeBand? = null,
+    /** The child's own age band; anything younger than this is a catch-up question. */
+    currentBand: AgeBand?,
+    only: String?,
     onAnswer: (MilestoneQuestion, ResponseType) -> Unit,
     onFinish: () -> Unit,
 ) {
-    // Opens at the first unanswered question, so a break in a set of forty does not mean
-    // tapping back through all of it. Saveable, so turning the phone does not either.
-    var index by rememberSaveable(category) {
-        mutableIntStateOf(questions.indexOfFirst { answersById[it.id]?.response == null }.coerceAtLeast(0))
-    }
-    if (questions.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.error_generic)) }
-        return
-    }
-    val question = questions[index.coerceIn(0, questions.lastIndex)]
-    val current = answersById[question.id]?.response
-
-    // The next picture is ready before the answer is tapped, so moving on does not wait.
-    PrefetchArt(questions.getOrNull(index + 1)?.let { MilestoneArt.forQuestion(it.id) ?: MilestoneArt.forCategory(it.category.name) })
-
-    // Scrollable: with four response options, the navigation row and a tall question card,
-    // the content exceeds a short screen and the last options were unreachable.
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
-    ) {
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(categoryName(category), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text("${index + 1} / ${questions.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.height(8.dp))
-        // Which age band this milestone belongs to. Earlier bands are marked as catch-up
-        // so the caregiver understands why they are being asked about younger skills.
-        val isCatchUp = currentBand != null && question.band.minMonths < currentBand.minMonths
-        com.teamposhan.biomed.ui.components.StatusChip(
-            if (isCatchUp) "Catch-up · ${question.band.label}" else question.band.label,
-            if (isCatchUp) riskColors.monitor else MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(10.dp))
-        PoshanProgress(value = (index + 1).toFloat() / questions.size, showPercent = false)
-        Spacer(Modifier.height(18.dp))
-
-        val motion = MaterialTheme.motionScheme
-        AnimatedContent(
-            targetState = question.id,
-            transitionSpec = {
-                (slideInHorizontally(motion.defaultSpatialSpec()) { it / 5 } + fadeIn(motion.defaultEffectsSpec())) togetherWith
-                    (slideOutHorizontally(motion.fastSpatialSpec()) { -it / 8 } + fadeOut(motion.fastEffectsSpec()))
-            },
-            label = "question",
-        ) { id ->
-            val q = questions.firstOrNull { it.id == id } ?: question
-            Column {
-                PoshanCard(contentPadding = PaddingValues(0.dp)) {
-                    val art = MilestoneArt.forQuestion(q.id) ?: MilestoneArt.forCategory(q.category.name)
-                    Image(
-                        painter = rememberArtPainter(art),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1.35f).clip(
-                            RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-                        ),
-                    )
-                    Column(Modifier.padding(18.dp)) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            Text(q.text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                            ReadAloudButton(q.text)
-                        }
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(18.dp))
-
-        fun choose(option: ResponseType) {
-            onAnswer(question, option)
-            if (index < questions.lastIndex) index++ else onFinish()
-        }
-
-        AnswerChoices(current) { choose(it) }
-
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            com.teamposhan.biomed.ui.components.WhyButton(
-                com.teamposhan.biomed.ui.components.WhyLibrary.notSureIsFlagged,
-                label = "About these answers",
+    val asked = remember(questions, currentBand) {
+        questions.map { q ->
+            // Earlier ages are marked, so the caregiver understands why they are being asked
+            // about younger skills.
+            val catchUp = currentBand != null && q.band.minMonths < currentBand.minMonths
+            Asked(
+                id = q.id, text = tr(q.text), art = MilestoneArt.forQuestion(q.id) ?: MilestoneArt.forCategory(q.category.name),
+                tag = if (catchUp) tr("From an earlier age: {0}", tr(q.band.label)) else tr(q.band.label), tagStandsOut = catchUp,
             )
-            if (isCatchUp) {
-                com.teamposhan.biomed.ui.components.WhyButton(
-                    com.teamposhan.biomed.ui.components.WhyLibrary.catchUpQuestions,
-                    label = "Why this age?",
-                )
-            }
         }
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            com.teamposhan.biomed.ui.components.TextLink("Previous", enabled = index > 0) { if (index > 0) index-- }
-            com.teamposhan.biomed.ui.components.TextLink(stringResource(R.string.category_review)) { onFinish() }
-        }
-        Spacer(Modifier.height(12.dp))
     }
+    QuestionPages(
+        questions = asked,
+        answerTo = { answersById[it]?.response },
+        onAnswer = { id, response -> questions.firstOrNull { it.id == id }?.let { onAnswer(it, response) } },
+        onFinish = onFinish,
+        only = only,
+    ) { WhyButton(if (it.tagStandsOut) WhyLibrary.catchUpQuestions else WhyLibrary.notSureIsFlagged, label = if (it.tagStandsOut) tr("Why this age?") else tr("About these answers")) }
 }
 
+/** What was answered in one part. Tapping an answer corrects that one alone. */
 @Composable
 fun CategoryReviewScreen(
-    category: AssessmentCategory,
     questions: List<MilestoneQuestion>,
     answersById: Map<String, AssessmentAnswer>,
-    onEdit: () -> Unit,
+    onEdit: (MilestoneQuestion) -> Unit,
     onContinue: () -> Unit,
 ) {
     val answered = questions.count { answersById[it.id]?.response != null }
     // Counted as the scoring does, so this page and the result agree: "maybe" is a concern too.
     val concerns = questions.count { answersById[it.id]?.response?.isConcern == true }
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Text(stringResource(R.string.category_review), style = MaterialTheme.typography.headlineSmall)
-            Text(categoryName(category), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile("Answered", "$answered/${questions.size}", Modifier.weight(1f))
-                StatTile("Concerns", concerns.toString(), Modifier.weight(1f),
-                    accent = if (concerns > 0) riskColors.monitor else riskColors.low)
-            }
-            Spacer(Modifier.height(18.dp))
-            questions.forEach { q ->
-                val r = answersById[q.id]?.response
-                PoshanCard(modifier = Modifier.padding(bottom = 10.dp), contentPadding = PaddingValues(16.dp)) {
-                    Text(q.text, style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        responseLabel(r),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = when (r) {
-                            ResponseType.YES_OBSERVED -> riskColors.low
-                            ResponseType.NOT_YET -> riskColors.priority
-                            ResponseType.NOT_SURE -> riskColors.monitor
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 20.dp), contentPadding = PaddingValues(top = 10.dp), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            item {
+                Row(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(12.dp)) {
+                    StatTile(tr("Answered"), "$answered / ${questions.size}", Modifier.weight(1f))
+                    StatTile(tr("Worth a look"), "$concerns", Modifier.weight(1f), accent = if (concerns > 0) riskColors.monitor else riskColors.low)
                 }
+                Text(tr("Tap an answer to change it."), Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            itemsIndexed(questions, key = { _, q -> q.id }) { i, q ->
+                val r = answersById[q.id]?.response
+                SegmentedListItem(
+                    onClick = { onEdit(q) },
+                    shapes = ListItemDefaults.segmentedShapes(i, questions.size),
+                    supportingContent = {
+                        Text(
+                            responseLabel(r),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = when (r) {
+                                ResponseType.YES_OBSERVED -> riskColors.low
+                                ResponseType.MAYBE -> riskColors.monitor
+                                ResponseType.NOT_YET -> riskColors.priority
+                                ResponseType.NOT_SURE -> riskColors.review
+                                null -> MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    },
+                    trailingContent = { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.change_answer), Modifier.size(20.dp), MaterialTheme.colorScheme.outline) },
+                    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                ) { Text(tr(q.text), style = MaterialTheme.typography.bodyLarge) }
             }
         }
         Box(Modifier.padding(20.dp)) {
-            Column {
-                PoshanOutlinedButton(stringResource(R.string.change_answer), onClick = onEdit)
-                Gap(10)
-                PoshanPrimaryButton(stringResource(R.string.continue_label), onClick = onContinue)
-            }
+            PoshanPrimaryButton(stringResource(R.string.continue_label), onClick = onContinue)
         }
     }
 }
@@ -476,16 +371,16 @@ private fun MuacOptionalField(value: String, onChange: (String) -> Unit) {
     var expanded by remember { mutableStateOf(value.isNotBlank()) }
     if (!expanded) {
         TextButton(onClick = { expanded = true }) {
-            Text("Record the arm measurement anyway")
+            Text(tr("Record the arm measurement anyway"))
         }
     } else {
         MeasurementGuideCard(MeasurementHowTo.muac)
         Spacer(Modifier.height(10.dp))
         PoshanTextField(
-            value, onChange, "Arm circumference",
+            value, onChange, tr("Arm circumference"),
             suffix = "mm",
             keyboardType = KeyboardType.Number,
-            supportingText = "Optional. Under 115 mm is severe, 115-125 mm is moderate",
+            supportingText = tr("Optional. Under 115 mm is severe, 115-125 mm is moderate"),
         )
     }
 }
@@ -524,16 +419,7 @@ fun NutritionScreen(
     val muacApplicable = muacDecision !is MuacTrigger.Decision.OutOfAgeRange
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Image(
-                painter = rememberArtPainter(R.drawable.illus_cat_nutrition),
-                contentDescription = null,
-                modifier = Modifier.fillMaxWidth().aspectRatio(2.0f).clip(RoundedCornerShape(28.dp)),
-            )
-            Spacer(Modifier.height(18.dp))
-            Text(stringResource(R.string.cat_nutrition), style = MaterialTheme.typography.headlineSmall)
-            Text(categoryDesc(AssessmentCategory.NUTRITION), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(20.dp))
+        Column(Modifier.weight(1f).pageScroll()) {
 
             SectionLabel(stringResource(R.string.growth_measurements))
 
@@ -566,8 +452,7 @@ fun NutritionScreen(
 
                 is MuacTrigger.Decision.NeedsWeightAndHeight -> {
                     InfoBanner(
-                        "Enter weight and height first. If either is low for this age, the " +
-                            "app will ask for the arm measurement as well.",
+                        tr("Enter weight and height first. If either is low for this age, the app will ask for the arm measurement as well."),
                     )
                     Spacer(Modifier.height(10.dp))
                     MuacOptionalField(muac) { muac = it }
@@ -575,9 +460,7 @@ fun NutritionScreen(
 
                 is MuacTrigger.Decision.NotNeeded -> {
                     InfoBanner(
-                        "Weight and height are both in the normal range " +
-                            "(lowest %+.1f SD), so the arm measurement is not needed today."
-                                .format(d.worstZ),
+                        tr("Weight and height are both in the normal range (lowest {0} SD), so the arm need not be measured today.", "%+.1f".format(d.worstZ)),
                     )
                     Spacer(Modifier.height(10.dp))
                     MuacOptionalField(muac) { muac = it }
@@ -589,15 +472,13 @@ fun NutritionScreen(
                         contentPadding = PaddingValues(16.dp),
                     ) {
                         Text(
-                            "Please measure the arm",
+                            tr("Please measure the arm"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                         )
                         Gap(6)
                         Text(
-                            "This child's %s is %+.1f SD, which is below the normal range. " .format(d.trigger, d.worstZ) +
-                                "The arm measurement checks for wasting and decides whether " +
-                                "they need referral today.",
+                            tr("This child's {0} is {1} SD, below the normal range. The arm shows whether they are dangerously thin and need care today.", tr(d.trigger), "%+.1f".format(d.worstZ)),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -605,10 +486,10 @@ fun NutritionScreen(
                     MeasurementGuideCard(MeasurementHowTo.muac)
                     Spacer(Modifier.height(10.dp))
                     PoshanTextField(
-                        muac, { muac = it }, "Arm circumference",
+                        muac, { muac = it }, tr("Arm circumference"),
                         suffix = "mm",
                         keyboardType = KeyboardType.Number,
-                        supportingText = muacProblem?.message ?: "Under 115 mm is severe, 115-125 mm is moderate",
+                        supportingText = muacProblem?.message ?: tr("Under 115 mm is severe, 115-125 mm is moderate"),
                         isError = muacProblem != null,
                     )
                 }
@@ -616,15 +497,15 @@ fun NutritionScreen(
 
             Spacer(Modifier.height(20.dp))
             SectionLabel(stringResource(R.string.feeding_nutrition_questions))
-            Text("Feeding", style = MaterialTheme.typography.labelLarge)
+            Text(tr("Feeding"), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Breastfeeding", "Mixed", "Family food").forEach { opt ->
-                    FilterChip(selected = feedingStatus == opt, onClick = { feedingStatus = opt }, label = { Text(opt) })
+                    FilterChip(selected = feedingStatus == opt, onClick = { feedingStatus = opt }, label = { Text(tr(opt)) })
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text("Food groups eaten yesterday", style = MaterialTheme.typography.labelLarge)
+            Text(tr("Food groups eaten yesterday"), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(8.dp))
             val allGroups = listOf("Grains", "Dal/Legumes", "Milk", "Eggs", "Meat/Fish", "Vegetables", "Fruits", "Fats/Oil")
             allGroups.chunked(2).forEach { row ->
@@ -635,7 +516,7 @@ fun NutritionScreen(
                             onClick = {
                                 groups.value = if (groups.value.contains(g)) groups.value - g else groups.value + g
                             },
-                            label = { Text(g) },
+                            label = { Text(tr(g)) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -644,11 +525,11 @@ fun NutritionScreen(
                 Spacer(Modifier.height(8.dp))
             }
             Spacer(Modifier.height(8.dp))
-            PoshanTextField(meals, { meals = it }, "Meals per day", keyboardType = KeyboardType.Number, filter = { input -> input.filter { c -> c.isDigit() }.take(2) })
+            PoshanTextField(meals, { meals = it }, tr("Meals per day"), keyboardType = KeyboardType.Number, filter = { input -> input.filter { c -> c.isDigit() }.take(2) })
             Spacer(Modifier.height(16.dp))
-            ToggleRow("Feeding difficulty", difficulty) { difficulty = it }
-            ToggleRow("Illness in the last 2 weeks", illness) { illness = it }
-            ToggleRow("Difficulty accessing food", access) { access = it }
+            ToggleRow(tr("Feeding difficulty"), difficulty) { difficulty = it }
+            ToggleRow(tr("Illness in the last 2 weeks"), illness) { illness = it }
+            ToggleRow(tr("Difficulty accessing food"), access) { access = it }
             Spacer(Modifier.height(16.dp))
             InfoBanner(stringResource(R.string.screening_not_diagnosis))
             Spacer(Modifier.height(16.dp))
@@ -692,77 +573,52 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 fun GrowthResultCard(z: GrowthZ?) {
     if (z == null) return
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatTile("Weight/Age", z.weightForAge?.let { "%.1f SD".format(it) } ?: "—", Modifier.weight(1f))
-        StatTile("Height/Age", z.heightForAge?.let { "%.1f SD".format(it) } ?: "—", Modifier.weight(1f))
-        StatTile("BMI/Age", z.bmiForAge?.let { "%.1f SD".format(it) } ?: "—", Modifier.weight(1f))
+        StatTile(tr("Weight/Age"), z.weightForAge?.let { "%.1f SD".format(it) } ?: "—", Modifier.weight(1f))
+        StatTile(tr("Height/Age"), z.heightForAge?.let { "%.1f SD".format(it) } ?: "—", Modifier.weight(1f))
+        StatTile(tr("BMI/Age"), z.bmiForAge?.let { "%.1f SD".format(it) } ?: "—", Modifier.weight(1f))
     }
 }
 
 @Composable
 fun AssessmentReviewScreen(
     categories: List<CategoryResult>,
-    nutrition: NutritionData?,
-    growthZ: GrowthZ?,
+    session: AssessmentSession?,
+    background: Map<String, ResponseType>,
     dq: DevelopmentalQuotient?,
     onSubmit: () -> Unit,
 ) {
+    val feeding = session?.let { NutritionStatus.feeding(it, background) }
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Text(stringResource(R.string.assessment_review), style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(16.dp))
+        Column(Modifier.weight(1f).pageScroll(), Arrangement.spacedBy(10.dp)) {
             categories.forEach { c ->
-                PoshanCard(modifier = Modifier.padding(bottom = 10.dp), contentPadding = PaddingValues(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(categoryName(c.category), style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "${c.answered}/${c.total} answered · ${c.concerns} concerns",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        DomainChip(c.status)
-                    }
-                    if (c.redFlags.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        Text("Red flags: " + c.redFlags.joinToString(), style = MaterialTheme.typography.bodySmall, color = riskColors.priority)
-                    }
-                }
+                ReviewRow(categoryName(c.category), tr("{0} of {1} answered", c.answered, c.total), c.concerns, c.status, c.redFlags.map { tr(it) })
             }
-            PoshanCard(modifier = Modifier.padding(bottom = 10.dp), contentPadding = PaddingValues(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(categoryName(AssessmentCategory.NUTRITION), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            if (nutrition != null) "Dietary diversity ${nutrition.dietaryDiversityScore}/8" else "Not entered",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    DomainChip(if (nutrition != null) DomainStatus.ON_TRACK else DomainStatus.NOT_ASSESSED)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            SectionLabel(stringResource(R.string.growth_charts))
-            GrowthResultCard(growthZ)
-            Spacer(Modifier.height(16.dp))
+            ReviewRow(
+                categoryName(AssessmentCategory.NUTRITION),
+                if (feeding == null || feeding.practiceAnswered == 0) tr("Feeding questions not answered") else tr("{0} of {1} answered", feeding.practiceAnswered, feeding.practiceTotal),
+                feeding?.concerns?.size ?: 0, NutritionStatus.of(session, background), emptyList(),
+            )
+            if (session?.growthZ != null) {
+                Gap(4)
+                SectionLabel(stringResource(R.string.growth_charts))
+                GrowthResultCard(session.growthZ)
+            } else InfoBanner(tr("Weight and height are missing. Without them the app cannot say how the child is growing."))
             dq?.let {
                 PoshanCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.calculate_dq), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.dq_formula), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.height(4.dp))
                             Text(
-                                "Developmental age ${"%.1f".format(it.developmentalAgeMonths)} mo",
-                                style = MaterialTheme.typography.bodySmall,
+                                tr("Skills of a child of {0}", AgeCalculator.format(it.developmentalAgeMonths)),
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Text("${it.dq.toInt()}%", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text("${it.dq.toInt()}", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Gap(6)
         }
         Box(Modifier.padding(20.dp)) {
             PoshanPrimaryButton(stringResource(R.string.submit_assessment), onClick = onSubmit, icon = Icons.Filled.Check)
@@ -770,20 +626,21 @@ fun AssessmentReviewScreen(
     }
 }
 
-// ---------------------------------------------------------------------------
-// Read aloud
-// ---------------------------------------------------------------------------
-
 @Composable
-private fun ReadAloudButton(text: String) {
-    val context = LocalContext.current
-    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
-    DisposableEffect(Unit) {
-        val engine = TextToSpeech(context) { }
-        tts = engine
-        onDispose { engine.stop(); engine.shutdown() }
+private fun ReviewRow(name: String, detail: String, concerns: Int, status: DomainStatus, redFlags: List<String>) =
+    PoshanCard(contentPadding = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (concerns > 0) detail + " · " + tr("{0} worth a look", concerns) else detail,
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            DomainChip(status)
+        }
+        if (redFlags.isNotEmpty()) {
+            Gap(8)
+            Text(tr("Show a doctor soon: {0}", redFlags.joinToString()), style = MaterialTheme.typography.bodyMedium, color = riskColors.priority)
+        }
     }
-    SmallIconButton(Icons.Filled.VolumeUp) {
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "q")
-    }
-}

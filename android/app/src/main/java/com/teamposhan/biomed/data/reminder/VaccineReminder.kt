@@ -65,7 +65,8 @@ class VaccineReminderWorker(
                 .firstOrNull { it.givenVaccines.isNotEmpty() }?.givenVaccines.orEmpty().toSet()
 
             val states = ImmunizationSchedule.statusFor(ageDays, given)
-            val overdue = states.filter { it.status == DoseStatus.OVERDUE }
+            // Nothing entered yet says nothing about what was given, so nobody is told off for it.
+            val overdue = if (given.isEmpty()) emptyList() else states.filter { it.status == DoseStatus.OVERDUE }
             val dueSoon = states.filter { it.status == DoseStatus.DUE_SOON }
 
             // Said once, then again after a week or when something changes. A daily repeat of

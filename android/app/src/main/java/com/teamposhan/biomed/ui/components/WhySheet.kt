@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 
 /**
  * The scientific reason behind something the app is doing, one tap away.
@@ -63,7 +67,7 @@ data class WhyContent(
 fun WhyButton(
     content: WhyContent,
     modifier: Modifier = Modifier,
-    label: String = "Why?",
+    label: String = tr("Why?"),
 ) {
     var open by remember { mutableStateOf(false) }
     val haptics = com.teamposhan.biomed.ui.haptics.rememberAppHaptics()
@@ -107,24 +111,25 @@ private fun WhySheetBody(content: WhyContent) {
     Column(
         Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
             .padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            content.title,
+            tr(content.title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
 
-        Text(content.plain, style = MaterialTheme.typography.bodyLarge)
+        Text(tr(content.plain), style = MaterialTheme.typography.bodyLarge)
 
         content.technical?.let {
             Column {
-                SectionLabel("How it works")
+                SectionLabel(tr("How it works"))
                 Spacer(Modifier.size(6.dp))
                 Text(
-                    it,
+                    tr(it),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -136,10 +141,10 @@ private fun WhySheetBody(content: WhyContent) {
                 container = MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentPadding = PaddingValues(14.dp),
             ) {
-                SectionLabel("Evidence")
+                SectionLabel(tr("Evidence"))
                 Spacer(Modifier.size(6.dp))
                 Text(
-                    it,
+                    tr(it),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

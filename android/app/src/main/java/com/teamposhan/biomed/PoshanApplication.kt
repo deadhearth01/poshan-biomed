@@ -26,10 +26,12 @@ class PoshanApplication : Application() {
             if (stored.isNotBlank()) AppLocale.apply(stored)
         }
 
-        // Auto-sync: periodic while online, plus an immediate attempt whenever
-        // connectivity returns.
-        SyncWorker.schedule(this)
-        networkMonitor = NetworkMonitor(this).also { it.start() }
+        // Backup: periodic while online, plus an attempt whenever the connection returns.
+        // Without a server to send to there is nothing to wake the phone for.
+        if (AppwriteService.isConfigured) {
+            SyncWorker.schedule(this)
+            networkMonitor = NetworkMonitor(this).also { it.start() }
+        }
 
         // Daily check for vaccine doses that have fallen due or overdue. The schedule is
         // already computed on every immunisation screen; this is what makes the app say so

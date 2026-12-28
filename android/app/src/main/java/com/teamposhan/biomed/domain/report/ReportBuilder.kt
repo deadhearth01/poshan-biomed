@@ -1,499 +1,274 @@
 package com.teamposhan.biomed.domain.report
 
+import com.teamposhan.biomed.data.model.AssessmentCategory
 import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.ChildProfile
 import com.teamposhan.biomed.data.model.DomainStatus
 import com.teamposhan.biomed.data.model.RiskBand
+import com.teamposhan.biomed.data.model.Sex
+import com.teamposhan.biomed.data.model.UserRole
+import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.attention.GazeSummary
+import com.teamposhan.biomed.domain.growth.GrowthInterpretation
+import com.teamposhan.biomed.domain.growth.GrowthStandards
+import com.teamposhan.biomed.domain.immunization.DoseStatus
+import com.teamposhan.biomed.domain.immunization.ImmunizationSchedule
 import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
 import com.teamposhan.biomed.domain.markers.EarlyMarkerResult
+import com.teamposhan.biomed.domain.milestones.BandCoverage
+import com.teamposhan.biomed.domain.nutrition.NutritionStatus
+import com.teamposhan.biomed.domain.report.Report.Heading
+import com.teamposhan.biomed.domain.report.Report.Line
+import com.teamposhan.biomed.domain.report.Report.Point
+import com.teamposhan.biomed.domain.report.Report.Row
+import com.teamposhan.biomed.domain.report.Report.Say
 import com.teamposhan.biomed.domain.risk.ProphylaxisAdvice
 import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
 import com.teamposhan.biomed.domain.risk.RicketsScreenResult
-import com.teamposhan.biomed.domain.risk.VitaminDRiskModel
 import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.domain.skin.SunExposureFactor
-import com.teamposhan.biomed.domain.age.AgeCalculator
-import com.teamposhan.biomed.domain.milestones.BandCoverage
-import com.teamposhan.biomed.domain.growth.GrowthInterpretation
-import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
-import com.teamposhan.biomed.domain.nutrition.NutritionResult
-import com.teamposhan.biomed.domain.growth.GrowthStandards
+import com.teamposhan.biomed.text.tr
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
- * The shareable text report.
+ * What the report says.
  *
- * Rewritten from a flat key-value dump into something a health worker can read at a glance
- * and a doctor can act on. Three principles:
+ * Three principles:
  *
- *  1. **Findings first.** Anything needing action appears before the raw numbers. A report
- *     that buries "severe stunting" under twelve lines of demographics gets skimmed past.
- *  2. **Every number carries its interpretation.** `-2.4 SD` means nothing to most readers;
- *     `-2.4 SD (below normal — stunting)` means something to everyone.
- *  3. **Absent is stated, not omitted.** A missing measurement is written as "not measured",
- *     never silently dropped, because a reader cannot tell the difference between "not done"
- *     and "forgot to include".
+ *  1. **Findings first.** Anything needing action comes before the raw numbers. A report that
+ *     buries "severe stunting" under twelve lines of demographics gets skimmed past.
+ *  2. **Every number carries its meaning.** `-2.4 SD` says nothing to most readers;
+ *     `-2.4 SD, below normal` says something to everyone.
+ *  3. **Absent is stated, not left out.** A missing measurement is written as "not measured",
+ *     because a reader cannot tell "not done" from "forgotten".
  */
 object ReportBuilder {
 
-    private val dateFormat = DateTimeFormatter.ofPattern("d MMM yyyy")
+    /** @param history every visit of this child, for what has been covered at each age */
+    fun report(child: ChildProfile, session: AssessmentSession?, history: List<AssessmentSession> = listOfNotNull(session)) = Report(
+        title = tr("Child screening report"),
+        about = about(child, session),
+        sections = if (session == null) listOf(Report.Section(tr("Summary"), listOf(Say(tr("No assessment has been recorded for this child yet.")))))
+        else listOf(
+            Report.Section(tr("Summary"), summary(child, session)),
+            Report.Section(tr("Growth and everyday skills"), skills(session, history)),
+            Report.Section(tr("Weight, height and food"), growth(child, session)),
+            Report.Section(tr("Looking and attention"), attention(session)),
+            Report.Section(tr("Sunlight and vitamin D"), vitaminD(session)),
+            Report.Section(tr("Vaccines"), vaccines(child, session)),
+        ),
+        closing = tr("This is a screening report, not a diagnosis. It helps decide whether a child should be seen by a doctor or a child development specialist. Please bring it to that visit."),
+    )
 
-    /**
-     * @param history every session for this child, used for the cross-visit band coverage.
-     *   Defaults to just the current session so existing callers keep working.
-     */
-    fun build(
-        child: ChildProfile,
-        session: AssessmentSession?,
-        history: List<AssessmentSession> = listOfNotNull(session),
-    ): String = buildString {
-        header(child, session)
-        if (session == null) {
-            appendLine()
-            appendLine("No assessment has been recorded for this child yet.")
-            appendLine()
-            footer()
-            return@buildString
-        }
-        actionSummary(session)
-        developmental(session)
-        bandCoverage(history)
-        growth(child, session)
-        attention(session)
-        vitaminD(session)
-        immunization(session)
-        footer()
+    fun build(child: ChildProfile, session: AssessmentSession?, history: List<AssessmentSession> = listOfNotNull(session)): String =
+        report(child, session, history).asText()
+
+    /** A few lines for a text message: who, what stood out, and that the rest can be sent. */
+    fun message(child: ChildProfile, session: AssessmentSession?): String = buildString {
+        append("Poshan: ${child.name}, ${AgeCalculator.format(session?.ageMonthsAtAssessment ?: AgeCalculator.assessmentMonths(child))}. ")
+        val lines = session?.let { summary(child, it) }.orEmpty()
+        (lines.firstOrNull() as? Row)?.let { append("${it.value}. ") }
+        lines.filterIsInstance<Point>().filter { it.worry }.take(4).forEach { append("${it.text.trimEnd('.')}. ") }
+        append(tr("I can send the full report."))
     }
 
-    // ---------------------------------------------------------------------
-
-    private fun StringBuilder.rule(char: String = "=") = appendLine(char.repeat(52))
-
-    private fun StringBuilder.section(title: String) {
-        appendLine()
-        appendLine(title.uppercase())
-        rule("-")
-    }
-
-    /** Pads a label so values line up in a monospaced view. */
-    private fun StringBuilder.row(label: String, value: String) =
-        appendLine("  ${label.padEnd(26)}$value")
-
-    private fun StringBuilder.header(child: ChildProfile, session: AssessmentSession?) {
-        rule()
-        appendLine("POSHAN CHILD SCREENING REPORT")
-        rule()
-        appendLine()
-        row("Child", child.name)
-        row("Date of birth", LocalDate.ofEpochDay(child.dateOfBirthEpochDay).format(dateFormat))
-        row("Sex", child.sex.name.lowercase().replaceFirstChar { it.uppercase() })
-        row("Age today", AgeCalculator.format(AgeCalculator.chronologicalMonths(child)))
+    private fun about(child: ChildProfile, session: AssessmentSession?): List<Row> = buildList {
+        add(Row(tr("Child"), child.name))
+        add(Row(tr("Date of birth"), shortDate(LocalDate.ofEpochDay(child.dateOfBirthEpochDay))))
+        add(Row(tr("Sex"), when (child.sex) { Sex.FEMALE -> tr("Girl"); Sex.MALE -> tr("Boy"); Sex.OTHER -> tr("Other") }))
+        add(Row(tr("Age today"), AgeCalculator.format(AgeCalculator.chronologicalMonths(child))))
         if (child.bornPremature) {
-            row("Born premature", "Yes, ${child.gestationalAgeWeeks ?: "?"} weeks")
-            AgeCalculator.correctedMonths(child)?.let {
-                row("Corrected age", AgeCalculator.format(it))
-            }
+            add(Row(tr("Born early"), child.gestationalAgeWeeks?.let { tr("at {0} weeks", it) } ?: tr("Yes")))
+            AgeCalculator.correctedMonths(child)?.let { add(Row(tr("Age corrected for early birth"), AgeCalculator.format(it))) }
         }
-        session?.let {
-            row("Assessed at age", AgeCalculator.format(it.ageMonthsAtAssessment))
-            row(
-                "Assessment date",
-                Instant.ofEpochMilli(it.completedAt ?: it.startedAt)
-                    .atZone(ZoneId.systemDefault()).toLocalDate().format(dateFormat),
-            )
-            row("Recorded by", it.assessorRole.name.replace('_', ' ').lowercase())
+        if (session != null) {
+            add(Row(tr("Date of this visit"), shortDate(Instant.ofEpochMilli(session.completedAt ?: session.startedAt).atZone(ZoneId.systemDefault()).toLocalDate())))
+            add(Row(tr("Age at this visit"), AgeCalculator.format(session.ageMonthsAtAssessment)))
+            add(Row(tr("Recorded by"), roleName(session.assessorRole)))
         }
-        if (child.village.isNotBlank()) row("Village / area", child.village)
+        if (child.village.isNotBlank()) add(Row(tr("Village or area"), child.village))
     }
 
-    /**
-     * What a reader needs in the first ten seconds: does anything require action, and what.
-     */
-    private fun StringBuilder.actionSummary(session: AssessmentSession) {
-        section("Summary")
-
+    /** What a reader needs in the first ten seconds: does anything need doing, and what. */
+    private fun summary(child: ChildProfile, session: AssessmentSession): List<Line> = buildList {
         val band = session.composite?.band
-        row(
-            "Overall",
-            when (band) {
-                RiskBand.ON_TRACK -> "On track"
-                RiskBand.MONITOR -> "Monitor — reassess at the next visit"
-                RiskBand.REVIEW -> "Review — refer for developmental assessment"
-                RiskBand.PRIORITY -> "Priority — refer without delay"
-                null -> "Not scored"
-            },
+        add(
+            Row(
+                tr("Overall"),
+                when (band) {
+                    RiskBand.ON_TRACK -> tr("On track in everything checked so far")
+                    RiskBand.MONITOR -> tr("Keep an eye on it and check again at the next visit")
+                    RiskBand.REVIEW -> tr("Worth a closer look by a health worker")
+                    RiskBand.PRIORITY -> tr("Please see a health worker soon")
+                    null -> tr("Not enough has been checked yet")
+                },
+                worry = band != null && band >= RiskBand.REVIEW,
+            ),
         )
-
-        val actions = mutableListOf<String>()
-
-        session.categoryResults
-            .filter { it.status == DomainStatus.DELAYED }
-            .forEach { c ->
-                val since = c.earliestMissBand?.let { " (delayed since $it)" } ?: ""
-                actions += "${prettyCategory(c.category.name)} is delayed$since"
+        val worries = buildList {
+            GrowthInterpretation.findings(session.growthZ, session.growth?.muacMm, session.ageMonthsAtAssessment)
+                .filter { it.severity == DomainStatus.DELAYED }.forEach { add("${tr(it.label)}. ${tr(it.detail)}") }
+            session.categoryResults.flatMap { it.redFlags }.distinct().forEach { add(tr("Show a doctor soon: {0}", tr(it))) }
+            session.categoryResults.filter { it.status == DomainStatus.DELAYED }.forEach { c ->
+                add(c.earliestMissBand?.let { tr("{0}: late since {1}", skillName(c.category), tr(it)) } ?: tr("{0}: late for this age", skillName(c.category)))
             }
-        session.categoryResults.flatMap { it.redFlags }.distinct().forEach {
-            actions += "Red flag: $it"
+            val markers = EarlyMarkerResult.evaluate(EarlyMarkerBank.forAge(session.ageMonthsAtAssessment), session.markerAnswers)
+            if (markers.regressionReported) add(tr("A skill the child once had has been lost. This needs a doctor on its own."))
+            RicketsScreenResult.evaluate(session.vitaminDAnswers).signsPresent.forEach { add(tr(it.question) + " " + tr("Yes")) }
         }
-        session.growthZ?.let { z ->
-            val findings = GrowthInterpretation.findings(
-                z, session.growth?.muacMm, session.ageMonthsAtAssessment,
-            )
-            findings.filter { it.severity == DomainStatus.DELAYED }.forEach {
-                actions += "${it.label} — ${it.detail}"
-            }
+        if (worries.isEmpty()) add(Say(tr("Nothing that needs acting on was found at this visit."))) else {
+            add(Heading(tr("Needs attention")))
+            worries.forEach { add(Point(it, worry = true)) }
         }
-
-        if (actions.isEmpty()) {
-            appendLine()
-            appendLine("  No findings requiring action at this visit.")
-        } else {
-            appendLine()
-            appendLine("  NEEDS ATTENTION:")
-            actions.forEach { appendLine("   * $it") }
+        val referrals = session.composite?.referrals.orEmpty()
+        if (referrals.isNotEmpty()) {
+            add(Heading(tr("What to ask for")))
+            referrals.forEach { add(Point(tr(it))) }
         }
     }
 
-    private fun StringBuilder.developmental(session: AssessmentSession) {
-        section("1. Developmental milestones")
-        if (session.categoryResults.isEmpty()) {
-            appendLine("  Not assessed.")
-            return
+    private fun skills(session: AssessmentSession, history: List<AssessmentSession>): List<Line> = buildList {
+        if (session.categoryResults.none { it.answered > 0 }) {
+            add(Say(tr("Not checked at this visit.")))
+            return@buildList
         }
-        session.dq?.let {
-            row("Developmental quotient", "${it.dq.toInt()}%")
-            row(
-                "Developmental age",
-                "${AgeCalculator.format(it.developmentalAgeMonths)} " +
-                    "(chronological ${AgeCalculator.format(it.chronologicalAgeMonths)})",
-            )
-            session.correctedAgeMonths?.let { c ->
-                row("Corrected age", "${AgeCalculator.format(c)} (used for scoring)")
-            }
-            appendLine()
+        session.dq?.let { dq ->
+            add(Row(tr("Score, where 100 is usual for the age"), "${dq.dq.toInt()}", worry = dq.dq < 70f))
+            add(Row(tr("Has the skills of a child of"), AgeCalculator.format(dq.developmentalAgeMonths)))
         }
         session.categoryResults.forEach { c ->
-            appendLine("  ${prettyCategory(c.category.name)}")
-            row("  Status", statusLabel(c.status))
-            row("  Answered", "${c.answered} of ${c.total}")
-            row("  Not yet achieved", "${c.concerns}")
-            if (c.missedEarlier.isNotEmpty()) {
-                row("  Missed from earlier ages", "${c.missedEarlier.size}")
-                c.missedEarlier.take(5).forEach { appendLine("      - $it") }
-                if (c.missedEarlier.size > 5) {
-                    appendLine("      - and ${c.missedEarlier.size - 5} more")
-                }
-            }
-            if (c.redFlags.isNotEmpty()) {
-                c.redFlags.forEach { appendLine("      ! $it") }
-            }
-            appendLine()
+            add(Heading(skillName(c.category)))
+            add(Row(statusName(c.status), tr("{0} of {1} answered", c.answered, c.total), worry = c.status == DomainStatus.DELAYED))
+            c.missedEarlier.forEach { add(Point(tr("Not yet, though most children this age do: {0}", tr(it)), worry = true)) }
         }
-        appendLine("  Scoring: Yes = 1, Maybe = 0.5, No = 0, Not sure = 0 and flagged.")
-    }
-
-    /**
-     * What has been answered in each age band, across every visit.
-     *
-     * Reported separately from the current visit's domain scores because it answers a
-     * different question: not "how is this child doing" but "what have we actually covered".
-     * Catch-up questions mean one visit answers several bands, and until now nothing in the
-     * report showed that.
-     */
-    private fun StringBuilder.bandCoverage(history: List<AssessmentSession>) {
         val covered = BandCoverage.coveredBands(history)
-        if (covered.isEmpty()) return
-
-        appendLine()
-        appendLine("  Coverage by age band (all visits):")
-        covered.forEach { c ->
-            val note = buildList {
-                if (c.concerns > 0) add("${c.concerns} to watch")
-                if (c.notSure > 0) add("${c.notSure} not sure")
-            }.joinToString(", ")
-            row(
-                "   ${c.band.label}",
-                "${c.answered}/${c.total}" + if (note.isEmpty()) "" else "  ($note)",
-            )
+        if (covered.isNotEmpty()) {
+            add(Heading(tr("Answered at all visits, by age")))
+            covered.forEach { add(Row(tr(it.band.label), tr("{0} of {1} answered", it.answered, it.total) + if (it.concerns > 0) ", " + tr("{0} worth a look", it.concerns) else "")) }
         }
     }
 
-    private fun StringBuilder.growth(child: ChildProfile, session: AssessmentSession) {
-        section("2. Growth and nutrition")
+    private fun growth(child: ChildProfile, session: AssessmentSession): List<Line> = buildList {
         val g = session.growth
         val z = session.growthZ
         val age = session.ageMonthsAtAssessment
-        if (g == null && z == null) {
-            appendLine("  Not measured.")
-            // No early return: the feeding questionnaire is reported below and is
-            // independent of whether anyone had a scale to hand.
-            feeding(child, session)
-            return
-        }
-        val lengthWord = GrowthStandards.measurementLabel(age)
+        fun measure(name: String, value: String?, score: Float?) = add(
+            Row(name, if (value == null) tr("not measured") else if (score == null) value else "$value  (${"%+.1f".format(score)} SD, ${GrowthStandards.interpret(score) ?: "-"})", worry = score != null && score < -2f),
+        )
+        measure(tr("Weight"), g?.weightKg?.let { "%.1f kg".format(it) }, z?.weightForAge)
+        measure(GrowthStandards.measurementLabel(age), g?.heightCm?.let { "%.1f cm".format(it) }, z?.heightForAge)
+        z?.bmiForAge?.let { score -> measure(tr("Weight for height"), GrowthStandards.bmi(g?.weightKg, g?.heightCm)?.let { "%.1f".format(it) } ?: "-", score) }
+        measure(tr("Arm circumference"), g?.muacMm?.let { "%.0f mm".format(it) }, z?.muacForAge)
+        GrowthInterpretation.findings(z, g?.muacMm, age).filter { it.severity != DomainStatus.ON_TRACK && it.severity != DomainStatus.NOT_ASSESSED }
+            .forEach { add(Point("${tr(it.label)}. ${tr(it.detail)}", worry = true)) }
+        if (z != null) add(Say(tr("Zero is exactly average for the age. Between -2 and +2 is where 95 of 100 healthy children are.")))
 
-        row("Weight", g?.weightKg?.let { "%.1f kg".format(it) } ?: "not measured")
-        row(lengthWord, g?.heightCm?.let { "%.1f cm".format(it) } ?: "not measured")
-        row("MUAC", g?.muacMm?.let { "%.0f mm".format(it) } ?: "not measured")
-        appendLine()
-
-        fun zLine(label: String, value: Float?) {
-            if (value == null) {
-                row(label, "not measured")
-            } else {
-                row(
-                    label,
-                    "%+.2f SD  (%s, %s)".format(
-                        value,
-                        GrowthStandards.interpret(value) ?: "-",
-                        percentileWord(GrowthStandards.percentile(value)),
-                    ),
-                )
-            }
+        // The household answers are kept on the child: they describe the home and are asked once.
+        val feeding = NutritionStatus.feeding(session, child.nutritionBackground)
+        add(Heading(tr("Feeding")))
+        if (feeding.practiceAnswered == 0) add(Say(tr("Not checked at this visit."))) else {
+            add(Row(tr(feeding.level.label), tr("{0} of {1} answered", feeding.practiceAnswered, feeding.practiceTotal)))
+            feeding.concerns.forEach { add(Point(tr("To talk about: {0}", tr(it)))) }
+            add(Say(tr(feeding.level.guidance)))
         }
-        appendLine("  WHO z-scores:")
-        zLine("  Weight for age", z?.weightForAge)
-        zLine("  $lengthWord for age", z?.heightForAge)
-        zLine("  BMI for age", z?.bmiForAge)
-        zLine("  Arm circumference", z?.muacForAge)
-
-        val findings = GrowthInterpretation.findings(z, g?.muacMm, age)
-        if (findings.isNotEmpty()) {
-            appendLine()
-            appendLine("  Interpretation:")
-            findings.forEach { appendLine("   * ${it.label}: ${it.detail}") }
-        }
-        appendLine()
-        appendLine("  Normal range is -2 SD to +2 SD (about 95% of healthy children).")
-        feeding(child, session)
+        if (feeding.backgroundAnswered > 0) add(Row(tr("Things at home that make undernutrition more likely"), tr("{0} of {1}", feeding.backgroundRisks.toInt(), feeding.backgroundTotal)))
     }
 
     /**
-     * The feeding questionnaire.
-     *
-     * This section header has said "Growth and nutrition" since the first build while
-     * printing only growth, so every report shared with a health worker was missing the
-     * entire feeding assessment — answers that were collected, stored and synced but never
-     * read back out.
-     *
-     * The household background factors are merged in from the child profile rather than the
-     * session: they describe the home, are asked once, and would otherwise always score zero
-     * here.
+     * Both halves. The camera game and the family's answers are separate instruments, and the
+     * answers are the only half that works below nine months.
      */
-    private fun StringBuilder.feeding(child: ChildProfile, session: AssessmentSession) {
-        val answers = session.nutritionAnswers + child.nutritionBackground
-        if (answers.isEmpty()) {
-            appendLine()
-            appendLine("  Feeding: not assessed.")
-            return
-        }
-
-        val practice = NutritionQuestionBank.forAge(session.ageMonthsAtAssessment)
-        val background = NutritionQuestionBank.backgroundQuestions
-        val r = NutritionResult.evaluate(practice, background, answers)
-
-        appendLine()
-        appendLine("  Feeding practice:")
-        row("  Assessment", r.level.label)
-        row("  Questions answered", "${r.practiceAnswered} of ${r.practiceTotal}")
-        if (r.backgroundAnswered > 0) {
-            row(
-                "  Household factors",
-                "${r.backgroundRisks.toInt()} risk factor(s) of ${r.backgroundTotal}",
-            )
-        }
-        if (r.concerns.isNotEmpty()) {
-            appendLine()
-            appendLine("  To discuss:")
-            r.concerns.forEach { appendLine("   * $it") }
-        }
-        appendLine()
-        appendLine("  ${r.level.guidance}")
-    }
-
-    /**
-     * Module 2, in full.
-     *
-     * Both halves. The camera session and the caregiver questionnaire are separate
-     * instruments answering different questions, and the questionnaire half was previously
-     * absent from every report despite being the only half that works below nine months.
-     */
-    private fun StringBuilder.attention(session: AssessmentSession) {
-        section("3. Attention and gaze")
-        val age = session.ageMonthsAtAssessment
-
-        // --- camera half ---------------------------------------------------
-        appendLine("  Watching game (camera):")
+    private fun attention(session: AssessmentSession): List<Line> = buildList {
+        add(Heading(tr("The watching game")))
         val a = session.attention
-        if (a == null) {
-            appendLine("   Not attempted.")
-        } else {
-            appendLine("   ${GazeSummary.conclusion(a)}")
+        if (a == null) add(Say(tr("Not played at this visit."))) else {
+            add(Say(GazeSummary.conclusion(a)))
             if (a.calibrated) for ((group, rows) in GazeSummary.groups(a)) {
-                appendLine()
-                appendLine("   $group:")
-                for ((name, value) in rows) row("    $name", value)
+                add(Heading(group))
+                for ((name, value) in rows) add(Row(name, value))
             }
         }
-
-        // --- caregiver half ------------------------------------------------
-        appendLine()
-        appendLine("  Caregiver-reported markers:")
-        val questions = EarlyMarkerBank.forAge(age)
-        val m = EarlyMarkerResult.evaluate(questions, session.markerAnswers)
-        if (m.answered == 0) {
-            appendLine("   Not assessed.")
-        } else {
-            row("   Assessment", m.signal.label)
-            row("   Questions answered", "${m.answered} of ${m.total}")
-            row("   Markers noted", "%.1f".format(m.markerCount))
-            if (m.regressionReported) {
-                appendLine("   REGRESSION REPORTED - loss of a previously held skill.")
-                appendLine("   This warrants referral on its own, whatever else is here.")
-            }
-            if (m.criticalMarkers.isNotEmpty()) {
-                appendLine()
-                appendLine("   Markers of note:")
-                m.criticalMarkers.forEach { appendLine("    * $it") }
-            }
-            appendLine()
-            appendLine("   ${m.signal.guidance}")
+        add(Heading(tr("What the family has noticed")))
+        val m = EarlyMarkerResult.evaluate(EarlyMarkerBank.forAge(session.ageMonthsAtAssessment), session.markerAnswers)
+        if (m.answered == 0) add(Say(tr("Not checked at this visit."))) else {
+            add(Row(tr(m.signal.label), tr("{0} of {1} answered", m.answered, m.total), worry = m.signal == EarlyMarkerResult.Signal.REFER))
+            if (m.regressionReported) add(Point(tr("A skill the child once had has been lost. This needs a doctor on its own."), worry = true))
+            m.criticalMarkers.forEach { add(Point(tr(it), worry = true)) }
+            add(Say(tr(m.signal.guidance)))
         }
-
-        appendLine()
-        appendLine("  This is a screening aid, not a diagnosis, and it names no condition.")
-        appendLine("  A phone camera runs at roughly 15-30 frames per second and cannot")
-        appendLine("  resolve eyes versus mouth, so no such metric is reported.")
     }
 
-    /**
-     * Module 3, in full.
-     *
-     * Reports the measurement (skin type) and the model (risk tier) separately, because they
-     * carry different weight: one is a reading with a published basis, the other a score
-     * built on stated assumptions.
-     */
-    private fun StringBuilder.vitaminD(session: AssessmentSession) {
-        section("4. Vitamin D")
-        val v = session.vitaminD
+    /** The reading of the skin and the counted risks apart: one is measured, the other is a tally. */
+    private fun vitaminD(session: AssessmentSession): List<Line> = buildList {
         val ita = session.skinItaDegrees
         val type = SkinType.fromIta(ita)
-
-        // --- measured ------------------------------------------------------
-        appendLine("  Skin typing (measured):")
-        if (type == null || ita == null) {
-            appendLine("   No skin reading taken.")
-            appendLine("   Skin type is the largest single risk factor, so any score below")
-            appendLine("   is likely an underestimate.")
-        } else {
-            row("   ITA angle", "%.1f deg".format(ita))
-            row("   Skin type", "${type.roman} (${type.itaLabel})")
-            row("   Sun needed", "about ${SunExposureFactor.suggestedMinutes(ita)} min midday")
-            row("   Relative to lightest skin", "${type.exposureMultiplier}x exposure time")
-            val margin = SkinType.marginToEdge(ita)
-            if (margin < SkinType.BORDERLINE_MARGIN) {
-                appendLine("   BORDERLINE - within %.1f deg of the next skin type.".format(margin))
-            }
-            appendLine("   Method: grey-card white balance, CIE L*a*b*, ITA = arctan((L*-50)/b*).")
-        }
-
-        // --- supplementation ------------------------------------------------
-        appendLine()
         val advice = ProphylaxisAdvice.forAge(session.ageMonthsAtAssessment)
-        appendLine("  Supplementation:")
-        appendLine("   ${advice.headline}")
-        val status = runCatching { ProphylaxisStatus.valueOf(session.prophylaxisStatus) }
-            .getOrDefault(ProphylaxisStatus.NOT_ASKED)
-        row("   Currently", if (status == ProphylaxisStatus.NOT_ASKED) "not asked" else status.label)
+        val drops = runCatching { ProphylaxisStatus.valueOf(session.prophylaxisStatus) }.getOrDefault(ProphylaxisStatus.NOT_ASKED)
+        add(Row(tr(advice.headline), if (advice.universal) tr(drops.label) else tr("Food and sunlight instead"), worry = advice.universal && drops == ProphylaxisStatus.NOT_GIVING))
+        if (type != null && ita != null) {
+            add(Row(tr("Skin type"), "${type.roman} (${tr(type.itaLabel)}, ${"%.0f".format(ita)}°)"))
+            add(Row(tr("Midday sun that is enough"), tr("about {0} minutes", SunExposureFactor.suggestedMinutes(ita))))
+        } else add(Row(tr("Skin type"), tr("not measured")))
 
-        // --- rickets signs ---------------------------------------------------
-        appendLine()
-        appendLine("  Rickets sign check (RBSK item B5):")
-        val screen = RicketsScreenResult.evaluate(session.vitaminDAnswers)
-        if (session.vitaminDAnswers.isEmpty()) {
-            appendLine("   Not assessed.")
-        } else if (screen.signsPresent.isEmpty()) {
-            appendLine("   No signs observed.")
-        } else {
-            screen.signsPresent.forEach { appendLine("    * ${it.question}") }
-            if (screen.urgent) {
-                appendLine("   URGENT - needs to be seen today.")
-            } else if (screen.refer) {
-                appendLine("   Refer for a doctor's check.")
+        val signs = RicketsScreenResult.evaluate(session.vitaminDAnswers)
+        add(Heading(tr("Signs of weak bones")))
+        when {
+            session.vitaminDAnswers.isEmpty() -> add(Say(tr("Not checked at this visit.")))
+            signs.signsPresent.isEmpty() -> add(Say(tr("None were seen.")))
+            else -> {
+                signs.signsPresent.forEach { add(Point(tr(it.question) + " " + tr("Yes"), worry = true)) }
+                add(Say(if (signs.urgent) tr("This needs to be seen today.") else tr("A doctor should check this.")))
             }
         }
-
-        // --- modelled --------------------------------------------------------
-        appendLine()
-        appendLine("  Deficiency risk (modelled):")
-        if (v == null) {
-            appendLine("   Not assessed.")
-        } else {
-            val risk = VitaminDRiskModel.assess(
-                skinType = type,
-                answers = session.vitaminDAnswers,
-                ageMonths = session.ageMonthsAtAssessment,
-                prophylaxis = status,
-                sunWindowAvailable = null,
-            )
-            row("   Risk tier", risk.tier.label)
-            row("   Score", "${risk.points} of ${risk.maxPoints} applicable risk points")
-            row("   Referral band", v.band.name.replace('_', ' ').lowercase())
-            if (risk.present.isNotEmpty()) {
-                appendLine()
-                appendLine("   Contributing factors:")
-                risk.present.sortedByDescending { it.points }.forEach {
-                    appendLine("    * ${it.label}  (+${it.points})")
-                }
-            }
-            appendLine()
-            appendLine("   ${risk.tier.plain}")
+        session.vitaminD?.let { v ->
+            add(Heading(tr("How likely low vitamin D is")))
+            add(Row(riskName(v.band), tr("{0} risk points", v.score), worry = v.band >= RiskBand.REVIEW))
+            v.factors.forEach { add(Point(stored(it))) }
+            add(Say(tr("This counts what makes low vitamin D more likely. Only a blood test measures how much a child has.")))
         }
-
-        appendLine()
-        appendLine("  This is a risk score built from established risk factors, not a")
-        appendLine("  measurement. No validated non-invasive test for vitamin D status")
-        appendLine("  exists. Only a blood test measures how much vitamin D a child has.")
     }
 
-    private fun StringBuilder.immunization(session: AssessmentSession) {
-        section("5. Immunisation")
+    private fun vaccines(child: ChildProfile, session: AssessmentSession): List<Line> = buildList {
         if (session.givenVaccines.isEmpty()) {
-            appendLine("  No doses recorded.")
-            return
+            add(Say(tr("No vaccines have been entered. Check the vaccination card.")))
+            return@buildList
         }
-        row("Doses recorded", "${session.givenVaccines.size}")
-        session.givenVaccines.forEach { appendLine("   * $it") }
+        val day = Instant.ofEpochMilli(session.startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+        val states = ImmunizationSchedule.statusFor((AgeCalculator.chronologicalMonths(child, day) * 30.4375f).toInt(), session.givenVaccines.toSet(), includeIap = false)
+        add(Row(tr("Given"), states.filter { it.status == DoseStatus.GIVEN }.joinToString { it.dose.name }.ifEmpty { tr("none") }))
+        val late = states.filter { it.status == DoseStatus.OVERDUE }
+        if (late.isNotEmpty()) add(Row(tr("Overdue"), late.joinToString { it.dose.name }, worry = true))
     }
 
-    private fun StringBuilder.footer() {
-        appendLine()
-        rule()
-        appendLine("This is a screening report, not a diagnosis. It is intended to help decide")
-        appendLine("whether a child should be seen by a developmental paediatrician or an")
-        appendLine("RCI-registered clinical psychologist. Please bring this report to that visit.")
-        rule()
+    private fun statusName(status: DomainStatus): String = when (status) {
+        DomainStatus.ON_TRACK -> tr("On track")
+        DomainStatus.CONCERN -> tr("Some concern")
+        DomainStatus.DELAYED -> tr("Late")
+        DomainStatus.NOT_ASSESSED -> tr("Not checked")
     }
 
-    // ---------------------------------------------------------------------
-
-    private fun prettyCategory(raw: String): String =
-        raw.split('_').joinToString(" ") { it.lowercase().replaceFirstChar { c -> c.uppercase() } }
-
-    private fun statusLabel(status: DomainStatus): String = when (status) {
-        DomainStatus.ON_TRACK -> "On track"
-        DomainStatus.CONCERN -> "Some concern"
-        DomainStatus.DELAYED -> "Delayed — needs review"
-        DomainStatus.NOT_ASSESSED -> "Not assessed"
+    private fun riskName(band: RiskBand): String = when (band) {
+        RiskBand.ON_TRACK -> tr("Low")
+        RiskBand.MONITOR -> tr("Moderate")
+        RiskBand.REVIEW -> tr("High")
+        RiskBand.PRIORITY -> tr("Needs to be seen today")
     }
 
-    private fun percentileWord(p: Float): String = when {
-        p < 1f -> "below 1st percentile"
-        p > 99f -> "above 99th percentile"
-        else -> "${p.toInt()}th percentile"
+    private fun roleName(role: UserRole): String = when (role) {
+        UserRole.PARENT -> tr("Parent or caregiver")
+        UserRole.ANGANWADI_WORKER -> tr("Anganwadi worker")
+        UserRole.HEALTHCARE_FACILITY -> tr("Health facility")
+        UserRole.ADMIN -> tr("Administrator")
     }
+}
+
+/** A kind of skill in everyday words, the same in every report. */
+fun skillName(category: AssessmentCategory): String = when (category) {
+    AssessmentCategory.GROSS_MOTOR -> tr("Moving about")
+    AssessmentCategory.FINE_MOTOR -> tr("Using the hands")
+    AssessmentCategory.COMMUNICATION -> tr("Talking and understanding")
+    AssessmentCategory.SOCIAL_EMOTIONAL -> tr("Playing with people")
+    AssessmentCategory.NUTRITION -> tr("Eating")
 }

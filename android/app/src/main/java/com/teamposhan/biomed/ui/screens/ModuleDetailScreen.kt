@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,14 +8,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.background
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,13 +24,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.ChildProfile
-import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.report.AnswerTranscript
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.SectionLabel
+import com.teamposhan.biomed.ui.components.pageScroll
 import com.teamposhan.biomed.ui.theme.riskColors
 
 /** Which module's transcript to show. */
@@ -57,7 +55,7 @@ fun ModuleDetailScreen(
 ) {
     if (session == null || child == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Nothing recorded yet.", style = MaterialTheme.typography.bodyLarge)
+            Text(tr("Nothing recorded yet."), style = MaterialTheme.typography.bodyLarge)
         }
         return
     }
@@ -66,7 +64,7 @@ fun ModuleDetailScreen(
     val sections = remember(session, module, age) {
         when (module) {
             ModuleDetail.MILESTONES -> AnswerTranscript.milestones(session, age)
-            ModuleDetail.NUTRITION -> AnswerTranscript.nutrition(session, age)
+            ModuleDetail.NUTRITION -> AnswerTranscript.nutrition(session, age, child.nutritionBackground)
             ModuleDetail.ATTENTION -> AnswerTranscript.markers(session, age)
             ModuleDetail.VITAMIN_D -> AnswerTranscript.vitaminD(session, age)
         }
@@ -78,36 +76,19 @@ fun ModuleDetailScreen(
 
     Column(Modifier.fillMaxSize()) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier.weight(1f).pageScroll(),
         ) {
-            Text(
-                when (module) {
-                    ModuleDetail.MILESTONES -> "Everyday skills"
-                    ModuleDetail.NUTRITION -> "Feeding"
-                    ModuleDetail.ATTENTION -> "Looking and attention"
-                    ModuleDetail.VITAMIN_D -> "Sunlight and vitamin D"
-                },
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Gap(4)
-            Text(
-                "${child.name} · ${AgeCalculator.format(age)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Gap(16)
-
             if (sections.isEmpty()) {
-                InfoBanner("Nothing was answered in this part.")
+                InfoBanner(tr("Nothing was answered in this part."))
                 Gap(20)
             } else {
                 PoshanCard(contentPadding = PaddingValues(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                         Tally("$totalAnswered", "answered")
-                        Tally("$totalFlagged", "to watch", riskColors.review)
+                        Tally("$totalFlagged", tr("to watch"), riskColors.review)
                         // Counted separately: "not sure" means unobserved, which is a
                         // different finding from "no" and is actionable in a different way.
-                        Tally("$totalNotSure", "not sure", riskColors.monitor)
+                        Tally("$totalNotSure", tr("not sure"), riskColors.monitor)
                     }
                 }
                 Gap(20)
@@ -130,7 +111,7 @@ fun ModuleDetailScreen(
             Gap(8)
         }
         Box(Modifier.padding(20.dp)) {
-            PoshanPrimaryButton("Done", onClick = onDone)
+            PoshanPrimaryButton(tr("Done"), onClick = onDone)
         }
     }
 }
@@ -203,7 +184,7 @@ private fun EntryRow(entry: AnswerTranscript.Entry) {
         if (entry.notSure) {
             Gap(6)
             Text(
-                "Flagged — the caregiver has not seen this, so it counts as not observed.",
+                tr("Flagged — the caregiver has not seen this, so it counts as not observed."),
                 style = MaterialTheme.typography.labelSmall,
                 color = c.monitor,
             )

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="language_code">hi</string>
     <string name="app_tagline">प्रारंभिक बाल विकास एवं पोषण स्क्रीनिंग</string>
     <string name="language">भाषा</string>
     <string name="select_language">अपनी भाषा चुनें</string>
@@ -37,8 +38,8 @@
     <string name="reassessment">पुनः आकलन</string>
     <string name="needs_review">जाँच आवश्यक है</string>
     <string name="app_guide">ऐप गाइड</string>
-    <string name="phone_login">फ़ोन नंबर से लॉगिन</string>
-    <string name="guest_login">अतिथि लॉगिन (ऑफलाइन)</string>
+    <string name="phone_login">आपका मोबाइल नंबर</string>
+    <string name="guest_login">बिना नंबर के आगे बढ़ें</string>
     <string name="consent_privacy">सहमति एवं गोपनीयता अनुबंध</string>
     <string name="i_agree">मैं सहमत हूँ</string>
     <string name="user_type">आप कौन हैं?</string>
@@ -154,17 +155,14 @@
     <string name="permissions_subtitle">हम क्या माँगते हैं, क्यों माँगते हैं और कहाँ उपयोग होता है — सब स्पष्ट है। नियंत्रण आपके पास है।</string>
     <string name="permissions_camera">कैमरा</string>
     <string name="permissions_camera_why">यह देखने के लिए कि बच्चा स्क्रीन को कैसे देखता है और ध्यान कैसे बदलता है।</string>
-    <string name="permissions_camera_use">केवल 30 सेकंड की ध्यान जाँच के दौरान उपयोग होता है। फ़्रेम फ़ोन पर ही जाँचे जाते हैं, बाहर नहीं भेजे जाते।</string>
+    <string name="permissions_camera_use">सिर्फ़ देखने के खेल में, करीब चार मिनट, और आप चाहें तो त्वचा की एक फ़ोटो के लिए। तस्वीरें फ़ोन पर ही नापी जाती हैं और तुरंत मिटा दी जाती हैं।</string>
     <string name="permissions_notifications">सूचनाएँ</string>
     <string name="permissions_notifications_why">जाँच, टीकाकरण और अगली स्क्रीनिंग की याद दिलाने के लिए।</string>
     <string name="permissions_notifications_use">केवल स्थानीय अनुस्मारक। कोई प्रचार संदेश नहीं।</string>
     <string name="permissions_location">स्थान (वैकल्पिक)</string>
-    <string name="permissions_location_why">स्वास्थ्य कार्यकर्ता घर-भेंट या आंगनवाड़ी केंद्र दर्ज कर सकते हैं।</string>
+    <string name="permissions_location_why">आपका गाँव भरने के लिए, और यह जानने के लिए कि आपके यहाँ दोपहर की धूप कब काफ़ी तेज़ होती है।</string>
     <string name="permissions_location_use">वैकल्पिक — आप गाँव या क्षेत्र लिख सकते हैं। इसे छोड़ सकते हैं।</string>
     <string name="permissions_optional">वैकल्पिक</string>
-    <string name="permissions_dialog_hint">आगे बढ़ने के लिए सिस्टम डायलॉग में “Allow” दबाएँ।</string>
-    <string name="permissions_allow">ऐप उपयोग के दौरान</string>
-    <string name="permissions_dont_allow">अनुमति न दें</string>
     <string name="permissions_settings_hint">आप इन्हें कभी भी Settings → Apps → Poshan → Permissions में बदल सकते हैं।</string>
     <string name="permissions_open_settings">सेटिंग खोलें</string>
 
@@ -212,8 +210,8 @@
     <string name="consent_bullet_no_upload">कोई भी वीडियो या चित्र अपलोड नहीं किया जाता</string>
     <string name="consent_bullet_offline">पूरी तरह ऑफलाइन उपयोग करें, डेटा कभी भी हटाएँ</string>
     <string name="consent_bullet_permissions">हम कैमरा, सूचनाएँ और (वैकल्पिक) स्थान माँगते हैं</string>
-    <string name="login_subtitle">कई डिवाइस पर सिंक करने के लिए साइन इन करें, या बिना खाते के ऑफलाइन जारी रखें।</string>
-    <string name="guest_mode_note">अतिथि मोड में सब कुछ इसी डिवाइस पर रहता है। बाद में साइन इन कर सकते हैं।</string>
+    <string name="login_subtitle">यह आपकी प्रोफ़ाइल के साथ इसी फ़ोन में रहता है। आप इसे छोड़ भी सकते हैं।</string>
+    <string name="guest_mode_note">सब कुछ बिना इंटरनेट के चलता है और रिकॉर्ड इसी फ़ोन में रहते हैं।</string>
     <string name="allow_app_to_use">Poshan को %1$s उपयोग करने दें?</string>
     <string name="finishing">पूरा हो रहा है</string>
     <string name="face_label">चेहरा</string>
@@ -242,7 +240,7 @@
     <string name="loading">लोड हो रहा है…</string>
     <string name="optional">वैकल्पिक</string>
     <string name="required">आवश्यक</string>
-    <string name="consent_body">यह ऐप आपके बच्चे के विकास, वृद्धि और पोषण की जाँच में मदद करता है। सारी जानकारी आपके फ़ोन में सुरक्षित रहती है।</string>
+    <string name="consent_body">यह ऐप बच्चे के विकास, बढ़त और पोषण की जाँच में मदद करता है। यह जाँच का साधन है, बीमारी की पहचान का नहीं। इसे बिना इंटरनेट के इस्तेमाल कर सकते हैं। आपकी जानकारी इसी फ़ोन में रहती है, जब तक आप बैकअप चालू न करें।</string>
     <string name="user_type_parent_desc">घर पर मेरे बच्चे की जाँच</string>
     <string name="user_type_anganwadi_desc">समुदाय की जाँच और बच्चों की सूची</string>
     <string name="user_type_healthcare_desc">नैदानिक समीक्षा और चिह्नित मामले</string>

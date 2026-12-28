@@ -1,6 +1,7 @@
 package com.teamposhan.biomed.domain.age
 
 import com.teamposhan.biomed.data.model.ChildProfile
+import com.teamposhan.biomed.text.tr
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -110,11 +111,11 @@ object AgeCalculator {
         // child shown as "11 mo" on their first birthday is rounded up to the day they expect.
         val whole = (months + 0.07f).toInt()
         return if (whole < 24) {
-            "$whole mo"
+            tr("{0} mo", whole)
         } else {
             val years = whole / 12
             val rem = whole % 12
-            if (rem == 0) "$years yr" else "$years yr $rem mo"
+            if (rem == 0) tr("{0} yr", years) else tr("{0} yr {1} mo", years, rem)
         }
     }
 }

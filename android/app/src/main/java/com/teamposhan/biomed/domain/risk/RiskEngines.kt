@@ -12,6 +12,7 @@ import com.teamposhan.biomed.data.model.RiskBand
 import com.teamposhan.biomed.data.model.VitaminDResult
 import com.teamposhan.biomed.domain.milestones.RedFlag
 import com.teamposhan.biomed.domain.scoring.Scoring
+import com.teamposhan.biomed.text.Words
 
 // ---------------------------------------------------------------------------
 // Vitamin D risk (non-invasive, questionnaire based — NOT a blood test)
@@ -167,7 +168,7 @@ object CompositeRiskEngine {
                 RiskBand.ON_TRACK -> 0f
             }
             if (attentionRisk >= 0.7f) {
-                reasons += "Watching game: " + GazeSummary.standing(attention)
+                reasons += "Watching game: " + Words.inEnglish { GazeSummary.standing(attention) }
                 referrals += "Developmental / vision review"
             }
         }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Replay
@@ -48,6 +47,7 @@ import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanTonalButton
 import com.teamposhan.biomed.ui.components.SectionLabel
+import com.teamposhan.biomed.ui.components.pageScroll
 import com.teamposhan.biomed.ui.stimulus.drawScene
 
 /**
@@ -60,7 +60,7 @@ fun GazeResultScreen(
 ) {
     val worthRepeating = !result.calibrated || result.advancedView || GazeSummary.outcome(result) == Reading.Outcome.NOT_ENOUGH
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.weight(1f).pageScroll(), Arrangement.spacedBy(14.dp)) {
             if (earlierKept) InfoBanner(stringResource(R.string.gaze_kept))
             GazeFindings(result, before) {
                 if (replay != null && result.calibration != "NONE" && replay.path.isNotEmpty()) {

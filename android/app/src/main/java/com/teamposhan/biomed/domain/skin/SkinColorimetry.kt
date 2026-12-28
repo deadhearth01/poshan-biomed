@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.domain.skin
 
+import com.teamposhan.biomed.text.tr
 import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.cbrt
@@ -165,11 +166,11 @@ object SkinColorimetry {
                 itaDegrees = Double.NaN,
                 lab = lab,
                 reliable = false,
-                note = "Colour balance failed — retake with the grey card clearly in frame.",
+                note = tr("Colour balance failed — retake with the grey card clearly in frame."),
             )
         }
         // Underexposure lands on L* first, and L* is the numerator.
-        if (lab.l < 15.0) reasons += "too dark"
+        if (lab.l < 15.0) reasons += tr("too dark")
         if (lab.l > 92.0) reasons += "overexposed"
 
         val ita = Math.toDegrees(atan((lab.l - 50.0) / lab.b))
@@ -177,7 +178,7 @@ object SkinColorimetry {
             itaDegrees = ita,
             lab = lab,
             reliable = reasons.isEmpty(),
-            note = if (reasons.isEmpty()) null else "Retake in better light (${reasons.joinToString()}).",
+            note = if (reasons.isEmpty()) null else tr("Retake in better light ({0}).", reasons.joinToString()),
         )
     }
 
@@ -295,7 +296,6 @@ object SunExposureFactor {
      */
     fun caregiverMessage(ita: Double): String {
         val g = forIta(ita)
-        return "${g.message} About ${suggestedMinutes(ita)} minutes around midday, with arms " +
-            "and legs uncovered."
+        return tr(g.message) + " " + tr("About {0} minutes around midday, with arms and legs uncovered.", suggestedMinutes(ita))
     }
 }

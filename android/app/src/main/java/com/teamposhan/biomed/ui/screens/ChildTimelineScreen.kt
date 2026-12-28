@@ -1,8 +1,8 @@
 package com.teamposhan.biomed.ui.screens
 
-import com.teamposhan.biomed.domain.attention.GazeSummary
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,14 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Check
@@ -40,23 +36,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.ChildProfile
-import com.teamposhan.biomed.data.model.DomainStatus
+import com.teamposhan.biomed.data.model.ResponseType
 import com.teamposhan.biomed.data.model.SessionStatus
 import com.teamposhan.biomed.domain.age.AgeCalculator
+import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.domain.growth.GrowthStandards
-import com.teamposhan.biomed.data.model.ResponseType
-import com.teamposhan.biomed.domain.milestones.MilestoneBank
-import androidx.compose.foundation.clickable
 import com.teamposhan.biomed.domain.milestones.AgeBand
-import com.teamposhan.biomed.ui.components.PoshanProgress
 import com.teamposhan.biomed.domain.milestones.BandCoverage
+import com.teamposhan.biomed.domain.milestones.MilestoneBank
+import com.teamposhan.biomed.domain.progress.ModuleProgress
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
+import com.teamposhan.biomed.ui.components.PoshanProgress
 import com.teamposhan.biomed.ui.components.SectionLabel
 import com.teamposhan.biomed.ui.components.StatusChip
 import com.teamposhan.biomed.ui.components.WhyButton
 import com.teamposhan.biomed.ui.components.WhyLibrary
+import com.teamposhan.biomed.ui.components.pageScroll
+import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import com.teamposhan.biomed.ui.theme.accentColors
 import com.teamposhan.biomed.ui.theme.riskColors
 import java.time.Instant
@@ -91,8 +90,8 @@ fun ChildTimelineScreen(
     // The list used to stop at the child's own age. That answered "what have we missed" but
     // not "what is coming", and a caregiver looking at their child's page wants to see the
     // whole road: nine checks from birth to five. Bands the child has not reached yet are
-    // marked as upcoming rather than as gaps, so nothing reads as a failure.
-    val bands = remember { AgeBand.entries.toList() }
+    // listed apart as coming up, so nothing reads as a failure and today is at the top.
+    val (reached, ahead) = remember(ageMonths) { AgeBand.entries.partition { it.minMonths <= ageMonths } }
     val currentBand = remember(ageMonths) { AgeBand.forAge(ageMonths) }
 
     // Answers filed under the band each QUESTION belongs to, not the band the session
@@ -105,28 +104,19 @@ fun ChildTimelineScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().pageScroll(),
     ) {
-        Gap(8)
-        Text(child.name, style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "${AgeCalculator.format(ageMonths)} · ${AgeBand.forAge(ageMonths).label}",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Gap(16)
-
         // ---- growth across every visit ------------------------------------
         val measured = sessions.filter { it.growth != null }
         PoshanCard(onClick = onOpenCharts, container = accents.mint) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Growth charts", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Growth charts"), style = MaterialTheme.typography.titleMedium)
                     Text(
                         if (measured.isEmpty()) {
-                            "No measurements recorded yet"
+                            tr("No measurements recorded yet")
                         } else {
-                            "${measured.size} measurement${if (measured.size == 1) "" else "s"} plotted"
+                            if (measured.size == 1) tr("1 measurement") else "${measured.size} measurements"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -151,36 +141,46 @@ fun ChildTimelineScreen(
             .maxByOrNull { it.startedAt }
             ?: sessions.maxByOrNull { it.startedAt }
 
-        SectionLabel("This visit")
+        SectionLabel(tr("This visit"))
         Gap(8)
         CurrentVisitStatus(live)
 
         Gap(20)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel("Assessment history")
+            SectionLabel(tr("Assessment history"))
             Spacer(Modifier.weight(1f))
-            WhyButton(WhyLibrary.trajectoryMatters, label = "Why history?")
+            WhyButton(WhyLibrary.trajectoryMatters, label = tr("Why history?"))
         }
         Gap(4)
 
         if (sessions.isEmpty()) {
-            InfoBanner("No checks recorded yet. Start with the modules on the home screen.")
+            InfoBanner(tr("No checks recorded yet. Start with the modules on the home screen."))
             Gap(12)
         }
 
-        bands.reversed().forEach { band ->
-            val bandSessions = byBand[band].orEmpty().sortedByDescending { it.startedAt }
+        reached.reversed().forEach { band ->
             BandEntry(
                 band = band,
-                sessions = bandSessions,
+                sessions = byBand[band].orEmpty().sortedByDescending { it.startedAt },
                 coverage = coverage[band],
                 isCurrent = band == currentBand,
-                // A band whose first month is still ahead of this child.
-                isUpcoming = band.minMonths > ageMonths,
                 dateFormat = dateFormat,
                 onOpenReport = onOpenReport,
             )
             Gap(10)
+        }
+        if (ahead.isNotEmpty()) {
+            Gap(8)
+            SectionLabel(tr("Coming up"))
+            Gap(6)
+            PoshanCard(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) {
+                ahead.forEach { band ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Text(tr(band.label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        Text(tr("from {0} months", band.minMonths), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
         }
         Gap(24)
     }
@@ -192,7 +192,6 @@ private fun BandEntry(
     sessions: List<AssessmentSession>,
     coverage: BandCoverage.Coverage?,
     isCurrent: Boolean,
-    isUpcoming: Boolean,
     dateFormat: DateTimeFormatter,
     onOpenReport: (AssessmentSession) -> Unit,
 ) {
@@ -208,9 +207,6 @@ private fun BandEntry(
     val dotColor = when {
         done -> c.low
         inProgress -> c.monitor
-        // Deliberately not the same grey as a missed band: a check the child is not old
-        // enough for yet must not look like one that was skipped.
-        isUpcoming -> MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
         else -> MaterialTheme.colorScheme.outlineVariant
     }
 
@@ -231,30 +227,24 @@ private fun BandEntry(
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        band.label,
+                        tr(band.label),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                     )
                     if (isCurrent) {
                         Spacer(Modifier.width(8.dp))
-                        StatusChip("Now", MaterialTheme.colorScheme.primary)
-                    } else if (isUpcoming) {
-                        Spacer(Modifier.width(8.dp))
-                        StatusChip("Later", MaterialTheme.colorScheme.outline)
+                        StatusChip(tr("Now"), MaterialTheme.colorScheme.primary)
                     }
                 }
                 Text(
                     when {
-                        // Order matters: "coming up" must win over "not done", otherwise a
-                        // one-year-old's page shows six checks as missing.
-                        isUpcoming && !answered -> "Coming up at ${band.minMonths} months"
                         // Answered as catch-up, with no session of its own. This is the case
                         // that previously read "Not done yet" despite being fully answered.
                         answered && sessions.isEmpty() && coverage != null ->
-                            "${coverage.answered} of ${coverage.total} answered"
-                        !answered && sessions.isEmpty() -> "Not done yet"
-                        done -> "${sessions.size} check${if (sessions.size == 1) "" else "s"} done"
-                        else -> "In progress"
+                            tr("{0} of {1} answered", coverage.answered, coverage.total)
+                        !answered && sessions.isEmpty() -> tr("Not done yet")
+                        done -> if (sessions.size == 1) tr("1 check done") else tr("{0} checks done", sessions.size)
+                        else -> tr("In progress")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -263,7 +253,7 @@ private fun BandEntry(
             if (sessions.isNotEmpty() || answered) {
                 Icon(
                     if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = if (expanded) "Collapse" else "Expand",
+                    contentDescription = if (expanded) tr("Collapse") else tr("Expand"),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -275,14 +265,14 @@ private fun BandEntry(
             Gap(6)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "${coverage.answered} of ${coverage.total} questions answered",
+                    tr("{0} of {1} questions answered", coverage.answered, coverage.total),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
                 if (coverage.concerns > 0) {
                     Text(
-                        "${coverage.concerns} to watch",
+                        tr("{0} to watch", coverage.concerns),
                         style = MaterialTheme.typography.labelSmall,
                         color = c.review,
                     )
@@ -290,7 +280,7 @@ private fun BandEntry(
             }
             if (coverage.notSure > 0) {
                 Text(
-                    "${coverage.notSure} answered \"not sure\"",
+                    tr("{0} answered \"not sure\"", coverage.notSure),
                     style = MaterialTheme.typography.labelSmall,
                     color = c.monitor,
                 )
@@ -333,7 +323,7 @@ private fun SessionDetail(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "At ${AgeCalculator.format(session.ageMonthsAtAssessment)}",
+                    tr("At {0}", AgeCalculator.format(session.ageMonthsAtAssessment)),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -382,8 +372,7 @@ private fun SessionDetail(
                 }
                 if (cat.missedEarlier.isNotEmpty()) {
                     Text(
-                        "Delayed since ${cat.earliestMissBand ?: "an earlier band"} · " +
-                            "${cat.missedEarlier.size} earlier milestone(s) missing",
+                        tr("Delayed since {0} · {1} earlier milestone(s) missing", cat.earliestMissBand?.let { tr(it) } ?: tr("an earlier age"), cat.missedEarlier.size),
                         style = MaterialTheme.typography.labelSmall,
                         color = c.review,
                     )
@@ -398,13 +387,13 @@ private fun SessionDetail(
             val lengthWord = GrowthStandards.measurementLabel(age)
             val z = session.growthZ
             Text(
-                "Growth",
+                tr("Growth"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
             )
             Gap(4)
             MeasurementRow(
-                "Weight",
+                tr("Weight"),
                 g.weightKg?.let { "%.1f kg".format(it) },
                 z?.weightForAge,
             )
@@ -435,7 +424,7 @@ private fun SessionDetail(
         session.attention?.let { a ->
             Gap(10)
             Text(
-                "Attention & gaze",
+                tr("Attention & gaze"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -489,7 +478,7 @@ private fun ModuleDot(number: String, done: Boolean, doneColor: Color) {
         if (done) {
             Icon(
                 Icons.Filled.Check,
-                contentDescription = "Module $number completed",
+                contentDescription = tr("Module {0} completed", number),
                 tint = Color.White,
                 modifier = Modifier.size(14.dp),
             )
@@ -503,100 +492,41 @@ private fun ModuleDot(number: String, done: Boolean, doneColor: Color) {
     }
 }
 
-/**
- * Module-by-module state for the visit in progress, with module 1 broken out by category.
- *
- * Module 1 is five separate questionnaires, and "milestones: in progress" tells a worker
- * nothing about which of the five they still have to sit down and do. The categories are
- * listed individually for that reason; modules 2 and 3 are single units and stay collapsed.
- */
+/** What is done and what is left at the current visit, counted exactly as the home page counts it. */
 @Composable
 private fun CurrentVisitStatus(session: AssessmentSession?) {
-    val c = riskColors
-
     if (session == null) {
-        InfoBanner("No assessment started yet. Begin from the home screen.")
+        InfoBanner(tr("No assessment started yet. Begin from the home screen."))
         return
     }
-
-    val categories = session.categoryResults
-    val m1Total = 5
-    val m1Done = categories.count { it.answered > 0 }
-    val m2Done = session.attention != null
-    val m3Done = session.vitaminD != null
-    val growthDone = session.growth != null
-    val markersDone = session.markerAnswers.isNotEmpty()
-
+    val parts = listOf(
+        ModuleProgress.Module.MILESTONES to tr("Growth and everyday skills"),
+        ModuleProgress.Module.ATTENTION to tr("Looking and attention"),
+        ModuleProgress.Module.VITAMIN_D to tr("Sunlight and vitamin D"),
+    )
     PoshanCard(contentPadding = PaddingValues(16.dp)) {
-        ModuleStatusRow(
-            number = "1",
-            title = "Developmental milestones",
-            detail = if (m1Done == 0) "Not started" else "$m1Done of $m1Total categories",
-            complete = m1Done >= m1Total,
-            partial = m1Done in 1 until m1Total,
-        )
-
-        // The five categories, so an unfinished module 1 says which part is unfinished.
-        if (categories.isNotEmpty()) {
-            Gap(6)
-            Column(Modifier.padding(start = 34.dp)) {
-                categories.forEach { cat ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier.size(7.dp).background(
-                                when {
-                                    cat.answered == 0 -> MaterialTheme.colorScheme.outlineVariant
-                                    cat.answered >= cat.total -> c.low
-                                    else -> c.monitor
-                                },
-                                CircleShape,
-                            ),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            categoryName(cat.category),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            if (cat.answered == 0) "—" else "${cat.answered}/${cat.total}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
+        parts.forEachIndexed { i, (module, name) ->
+            val progress = ModuleProgress.of(session, session.ageMonthsAtAssessment, module)
+            if (i > 0) Gap(12)
+            ModuleStatusRow(
+                number = "${i + 1}",
+                title = name,
+                detail = when {
+                    progress.complete -> tr("Done")
+                    progress.started -> tr("{0} of {1} answered", progress.answered, progress.total)
+                    else -> tr("Not started")
+                },
+                complete = progress.complete,
+                partial = progress.started,
+            )
         }
-
         Gap(12)
         ModuleStatusRow(
-            number = "2",
-            title = "Attention & gaze",
-            detail = when {
-                m2Done && markersDone -> "Camera and questions done"
-                m2Done -> "Camera done, questions pending"
-                markersDone -> "Questions done, camera pending"
-                else -> "Not started"
-            },
-            complete = m2Done && markersDone,
-            partial = m2Done || markersDone,
-        )
-
-        Gap(12)
-        ModuleStatusRow(
-            number = "3",
-            title = "Nutrition & vitamin D",
-            detail = when {
-                m3Done && growthDone -> "Measurements and questions done"
-                growthDone -> "Measured, risk questions pending"
-                m3Done -> "Questions done, measurements pending"
-                else -> "Not started"
-            },
-            complete = m3Done && growthDone,
-            partial = m3Done || growthDone,
+            number = "+",
+            title = tr("Weight and height"),
+            detail = if (session.growthZ != null) tr("Done") else tr("Not measured yet"),
+            complete = session.growthZ != null,
+            partial = false,
         )
     }
 }
@@ -625,7 +555,7 @@ private fun ModuleStatusRow(
             if (complete) {
                 Icon(
                     Icons.Filled.Check,
-                    contentDescription = "Completed",
+                    contentDescription = tr("Completed"),
                     tint = Color.White,
                     modifier = Modifier.size(15.dp),
                 )
@@ -680,7 +610,7 @@ private fun AnsweredQuestions(session: AssessmentSession) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Questions answered",
+                tr("Questions answered"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
@@ -693,7 +623,7 @@ private fun AnsweredQuestions(session: AssessmentSession) {
             Spacer(Modifier.width(6.dp))
             Icon(
                 if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                contentDescription = if (expanded) "Collapse" else "Expand",
+                contentDescription = if (expanded) tr("Collapse") else tr("Expand"),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
             )
@@ -711,7 +641,7 @@ private fun AnsweredQuestions(session: AssessmentSession) {
                     .forEach { (band, items) ->
                         Gap(6)
                         Text(
-                            band?.label ?: "Other",
+                            band?.label?.let { tr(it) } ?: tr("Other"),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
@@ -731,7 +661,7 @@ private fun AnsweredQuestions(session: AssessmentSession) {
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Text(
-                                    question?.text ?: answer.questionId,
+                                    question?.text?.let { tr(it) } ?: answer.questionId,
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -752,10 +682,10 @@ private fun AnsweredQuestions(session: AssessmentSession) {
 }
 
 private fun answerLabel(response: ResponseType): String = when (response) {
-    ResponseType.YES_OBSERVED -> "Yes"
-    ResponseType.MAYBE -> "Maybe"
-    ResponseType.NOT_YET -> "No"
-    ResponseType.NOT_SURE -> "Not sure"
+    ResponseType.YES_OBSERVED -> tr("Yes")
+    ResponseType.MAYBE -> tr("Maybe")
+    ResponseType.NOT_YET -> tr("No")
+    ResponseType.NOT_SURE -> tr("Not sure")
 }
 
 @Composable

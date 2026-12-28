@@ -2,97 +2,63 @@ package com.teamposhan.biomed.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Colorize
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.padding
+import com.teamposhan.biomed.domain.report.stored
 import com.teamposhan.biomed.domain.risk.VitaminDRiskModel
-import com.teamposhan.biomed.domain.skin.SkinType
-import com.teamposhan.biomed.ui.theme.riskColors
 import com.teamposhan.biomed.domain.skin.SkinMeasurement
+import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.domain.skin.SunExposureFactor
+import com.teamposhan.biomed.text.Words
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.MicroIcon
 import com.teamposhan.biomed.ui.components.PoshanCard
-import com.teamposhan.biomed.ui.components.SectionLabel
 import com.teamposhan.biomed.ui.components.StatusChip
 import com.teamposhan.biomed.ui.components.WhyContent
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
+import com.teamposhan.biomed.ui.theme.riskColors
 import kotlin.math.roundToInt
 
-/**
- * The skin-tone reading, or the invitation to take one.
- *
- * Shows the category and the suggested minutes rather than the raw angle, because the angle
- * means nothing to a caregiver and a bare number invites being read as a score.
- */
+/** The invitation to take a skin reading. */
 @Composable
-internal fun SkinToneCard(ita: Double?, onMeasure: () -> Unit) {
-    val haptics = rememberAppHaptics()
-    val usable = ita?.takeIf { !it.isNaN() }
-    val guidance = usable?.let { SunExposureFactor.forIta(it) }
-
-    PoshanCard(
-        onClick = { haptics.click(); onMeasure() },
-        contentPadding = PaddingValues(18.dp),
-    ) {
+internal fun SkinToneCard(onMeasure: () -> Unit) {
+    PoshanCard(onClick = onMeasure, contentPadding = PaddingValues(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Filled.Colorize,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(10.dp))
+            Icon(Icons.Filled.Colorize, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    guidance?.category ?: "Measure skin tone",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Gap(2)
-                Text(
-                    if (usable == null) {
-                        "Uses the camera and a grey card. Takes about half a minute."
-                    } else {
-                        "About ${SunExposureFactor.suggestedMinutes(usable)} minutes of " +
-                            "midday sun, arms and legs uncovered."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(tr("Measure skin tone"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Uses the camera and a grey card. Takes about half a minute."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (usable != null) {
-                StatusChip("${usable.roundToInt()}°", MaterialTheme.colorScheme.primary)
-            }
-        }
-        if (guidance != null) {
-            Gap(10)
-            Text(guidance.message, style = MaterialTheme.typography.bodyMedium)
-            Gap(8)
-            Text(
-                "Tap to measure again",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
         }
     }
 }
@@ -109,7 +75,16 @@ internal fun SkinToneCard(ita: Double?, onMeasure: () -> Unit) {
 internal fun SkinCalculationSection(ita: Double, measurement: SkinMeasurement?) {
     val guidance = SunExposureFactor.forIta(ita)
 
-    SectionLabel("How this was calculated")
+    // Folded away. It is for whoever asks where the number came from, and it is long.
+    var open by rememberSaveable { mutableStateOf(false) }
+    PoshanCard(onClick = { open = !open }, contentPadding = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("How the skin reading was worked out"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (open && Words.language != "en") Text(tr("This part is in English."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (!open) return
     Gap(8)
 
     if (measurement != null) {
@@ -238,13 +213,13 @@ internal fun HelpStripe(onOpen: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Show me how, step by step",
+                    tr("Show me how, step by step"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
                 Text(
-                    "Pictures for every step. No medical words.",
+                    tr("Pictures for every step. No medical words."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
@@ -282,7 +257,7 @@ internal fun RiskTierCard(result: VitaminDRiskModel.Result) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    result.tier.label,
+                    tr(result.tier.label),
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Bold,
                     color = tint,
@@ -290,7 +265,7 @@ internal fun RiskTierCard(result: VitaminDRiskModel.Result) {
                 // The subject sits directly under the word at readable size. "High" alone
                 // would be read as a vitamin D level; it is a level of risk.
                 Text(
-                    result.subject,
+                    tr(result.subject),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -300,13 +275,13 @@ internal fun RiskTierCard(result: VitaminDRiskModel.Result) {
         }
 
         Gap(10)
-        Text(result.tier.plain, style = MaterialTheme.typography.bodyLarge)
+        Text(tr(result.tier.plain), style = MaterialTheme.typography.bodyLarge)
 
         Gap(8)
         // The raw count, shown against this child's own ceiling. Without the denominator
         // "9" is meaningless, and with it the tier is checkable rather than a black box.
         Text(
-            "${result.points} of ${result.maxPoints} risk points that could apply to this child",
+            tr("{0} of {1} risk points that could apply to this child", result.points, result.maxPoints),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -314,7 +289,7 @@ internal fun RiskTierCard(result: VitaminDRiskModel.Result) {
         if (result.present.isNotEmpty()) {
             Gap(14)
             Text(
-                "What is adding to the risk",
+                tr("What is adding to the risk"),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -323,9 +298,9 @@ internal fun RiskTierCard(result: VitaminDRiskModel.Result) {
                 Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
                     Text("•  ", color = tint)
                     Column(Modifier.weight(1f)) {
-                        Text(c.label, style = MaterialTheme.typography.bodyMedium)
+                        Text(stored(c.label), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            c.plain,
+                            tr(c.plain),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -337,8 +312,7 @@ internal fun RiskTierCard(result: VitaminDRiskModel.Result) {
         if (result.skinTypeMissing) {
             Gap(12)
             Text(
-                "No skin reading was taken. Skin type is the biggest single factor here, so " +
-                    "this score is likely an underestimate.",
+                tr("No skin reading was taken. Skin type is the biggest single factor here, so this score is likely an underestimate."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -346,7 +320,7 @@ internal fun RiskTierCard(result: VitaminDRiskModel.Result) {
 
         Gap(12)
         Text(
-            result.disclaimer,
+            tr(result.disclaimer),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -399,12 +373,12 @@ internal fun SkinTypeCard(ita: Double, type: SkinType) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Skin type ${type.roman}",
+                    tr("Skin type {0}", type.roman),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    "${type.itaLabel} · ${type.plain}",
+                    "${tr(type.itaLabel)} · ${tr(type.plain)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -413,9 +387,7 @@ internal fun SkinTypeCard(ita: Double, type: SkinType) {
         }
         Gap(10)
         Text(
-            "About ${SunExposureFactor.suggestedMinutes(ita)} minutes of midday sun, arms " +
-                "and legs uncovered — roughly ${type.exposureMultiplier}x what the lightest " +
-                "skin needs for the same benefit.",
+            tr("About {0} minutes of midday sun, arms and legs uncovered — roughly {1}x what the lightest skin needs for the same benefit.", SunExposureFactor.suggestedMinutes(ita), type.exposureMultiplier),
             style = MaterialTheme.typography.bodyMedium,
         )
         if (borderline) {
@@ -423,8 +395,7 @@ internal fun SkinTypeCard(ita: Double, type: SkinType) {
             // The reading's own error budget is 3-7 degrees of ITA, so a result this close to
             // a boundary could sit either side of it. Saying so is cheaper than pretending.
             Text(
-                "This reading is close to the line between two skin types, so it could go " +
-                    "either way. Take it again in better light if it matters.",
+                tr("This reading is close to the line between two skin types, so it could go either way. Take it again in better light if it matters."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -5,15 +5,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -21,10 +17,13 @@ import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.BuildConfig
 import com.teamposhan.biomed.domain.growth.GrowthInterpretation
 import com.teamposhan.biomed.domain.milestones.AgeBand
+import com.teamposhan.biomed.text.Words
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.SectionLabel
+import com.teamposhan.biomed.ui.components.pageScroll
 
 /**
  * Every calculation the app performs, written out.
@@ -41,16 +40,16 @@ import com.teamposhan.biomed.ui.components.SectionLabel
 @Composable
 fun AboutScreen() {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().pageScroll(),
     ) {
-        Gap(8)
-        Text("How Poshan calculates", style = MaterialTheme.typography.headlineSmall)
-        Gap(4)
         Text(
-            "Every number this app shows, and where it comes from.",
-            style = MaterialTheme.typography.bodyMedium,
+            tr("Every number this app shows, and where it comes from."),
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Formulas and references for whoever checks the app's work, kept in the language they
+        // were published in.
+        if (Words.language != "en") Text(tr("This part is in English."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Gap(18)
 
         // ---- 1. Milestones -------------------------------------------------
@@ -139,8 +138,10 @@ fun AboutScreen() {
             title = "BMI-for-age cut-offs",
             formula = "< −3 SD severe wasting\n" +
                 "−3 to −2 SD wasting\n" +
-                "> +1 SD overweight (≈85th percentile)\n" +
-                "> +1.645 SD obesity (≈95th percentile)",
+                "+1 to +2 SD at risk, not overweight\n" +
+                "> +2 SD overweight\n" +
+                "> +3 SD obesity",
+            explanation = "The World Health Organization's limits for children under five.",
         )
         CalcCard(
             title = "MUAC (mid-upper arm circumference)",

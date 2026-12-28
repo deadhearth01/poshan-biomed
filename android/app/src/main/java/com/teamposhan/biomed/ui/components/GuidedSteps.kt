@@ -8,12 +8,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -28,12 +26,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 
 /**
@@ -106,12 +107,7 @@ fun GuideArt(
 ) {
     val res = rememberArtRes(artKey)
     when {
-        res != 0 -> Image(
-            painter = rememberArtPainter(res),
-            contentDescription = null,
-            modifier = modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(24.dp)),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-        )
+        res != 0 -> ArtFrame(res, modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(24.dp)))
         placeholderWhenMissing -> Box(
             modifier
                 .fillMaxWidth()
@@ -121,6 +117,18 @@ fun GuideArt(
         )
         // Otherwise draw nothing at all, and take up no space.
     }
+}
+
+/**
+ * A small picture in Material's rounded shape, on the colour it was painted on.
+ *
+ * The icons were delivered on white. Set straight on a card they look like stickers.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun MicroArt(artKey: String, size: Int, modifier: Modifier = Modifier) {
+    val res = rememberArtRes(artKey)
+    if (res != 0) ArtFrame(res, modifier.size(size.dp).clip(MaterialShapes.Cookie9Sided.toShape()), size.dp)
 }
 
 /**
@@ -138,7 +146,7 @@ fun GuidedStepsScreen(
     onFinish: () -> Unit,
     onExit: () -> Unit,
     why: WhyContent? = null,
-    finishLabel: String = "I am ready",
+    finishLabel: String = tr("I am ready"),
 ) {
     var index by remember { mutableIntStateOf(0) }
     val haptics = rememberAppHaptics()
@@ -146,38 +154,10 @@ fun GuidedStepsScreen(
     val last = index == steps.lastIndex
 
     Column(Modifier.fillMaxSize()) {
-        // --- header: where am I, and how do I get out ---------------------------
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier
-                    // Clip first, then clickable: the ripple must stay inside the circle.
-                    .clip(CircleShape)
-                    .size(40.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable {
-                        haptics.back()
-                        if (index == 0) onExit() else index--
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    if (index == 0) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = if (index == 0) "Close" else "Back",
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.labelLarge)
-                Text(
-                    "Step ${index + 1} of ${steps.size}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        // Where am I. The way out is the page's own back button, which goes one step back at a time.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(tr("Step {0} of {1}", index + 1, steps.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         StepDots(count = steps.size, current = index)
 
@@ -203,25 +183,25 @@ fun GuidedStepsScreen(
                     GuideArt(s.artKey)
                     Gap(18)
                     Text(
-                        s.title,
+                        tr(s.title),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                     )
                     Gap(8)
                     Text(
-                        s.body,
+                        tr(s.body),
                         // One size up from body default: this is the text that decides
                         // whether the measurement is valid, read in an Anganwadi courtyard.
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    s.doThis?.let { Gap(14); DoRow(it, isDo = true) }
-                    s.dontDoThis?.let { Gap(8); DoRow(it, isDo = false) }
+                    s.doThis?.let { Gap(14); DoRow(tr(it), isDo = true) }
+                    s.dontDoThis?.let { Gap(8); DoRow(tr(it), isDo = false) }
                 }
             }
             if (why != null) {
                 Gap(18)
-                WhyButton(why, label = "Why does this matter?")
+                WhyButton(why, label = tr("Why does this matter?"))
             }
             Gap(24)
         }
@@ -242,14 +222,14 @@ fun GuidedStepsScreen(
             // because it is the action the screen is asking for.
             if (index > 0) {
                 PoshanOutlinedButton(
-                    "Back",
+                    tr("Back"),
                     modifier = Modifier.weight(1f),
                     onClick = { haptics.back(); index-- },
                 )
             }
             Box(Modifier.weight(1.6f)) {
                 PoshanPrimaryButton(
-                    if (last) finishLabel else "Next",
+                    if (last) finishLabel else tr("Next"),
                     icon = if (last) Icons.Filled.Check else null,
                 ) {
                     // Dynamic, not a fixed buzz: each Next is firmer than the last, so the
@@ -317,7 +297,7 @@ private fun DoRow(text: String, isDo: Boolean) {
         ) {
             Icon(
                 if (isDo) Icons.Filled.Check else Icons.Filled.Close,
-                contentDescription = if (isDo) "Do this" else "Do not do this",
+                contentDescription = if (isDo) tr("Do this") else tr("Do not do this"),
                 tint = Color.White,
                 modifier = Modifier.size(16.dp),
             )

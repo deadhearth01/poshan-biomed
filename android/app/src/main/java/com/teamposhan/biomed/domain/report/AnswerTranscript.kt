@@ -1,13 +1,16 @@
 package com.teamposhan.biomed.domain.report
 
 import com.teamposhan.biomed.data.model.AssessmentSession
+import com.teamposhan.biomed.data.model.ChildProfile
 import com.teamposhan.biomed.data.model.ResponseType
 import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
 import com.teamposhan.biomed.domain.milestones.AgeBand
 import com.teamposhan.biomed.domain.milestones.MilestoneBank
+import com.teamposhan.biomed.domain.nutrition.NutritionQuestion
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
 import com.teamposhan.biomed.domain.risk.RicketsSign
 import com.teamposhan.biomed.domain.risk.VitaminDCounselling
+import com.teamposhan.biomed.text.tr
 
 /**
  * Every question a child was asked, paired with what was answered.
@@ -26,29 +29,33 @@ object AnswerTranscript {
         val questionId: String,
         val text: String,
         val response: ResponseType?,
-        /** Extra note shown under the question, such as what to look for. */
-        val hint: String? = null,
-    ) {
-        val answered: Boolean get() = response != null
-
         /**
          * Whether this answer warrants attention.
+         *
+         * Told by the question, never by the word "yes". For a skill, "no" is the worry; for
+         * hand-flapping or bowed legs it is "yes". Marking every answer short of "yes" put the
+         * red mark on the reassuring answers of three questionnaires out of four, and left the
+         * worrying ones bare.
          *
          * "Not sure" counts. A caregiver who cannot say whether their child does an everyday
          * thing has, in effect, not seen it — which is a finding, not a missing value.
          */
-        val flagged: Boolean get() = response?.let { it.score < 1f } == true
+        val flagged: Boolean,
+        /** Extra note shown under the question, such as what to look for. */
+        val hint: String? = null,
+    ) {
+        val answered: Boolean get() = response != null
 
         /** Distinguished from other concerns because it means "unobserved", not "absent". */
         val notSure: Boolean get() = response == ResponseType.NOT_SURE
 
         val answerLabel: String
             get() = when (response) {
-                ResponseType.YES_OBSERVED -> "Yes"
-                ResponseType.MAYBE -> "Maybe"
-                ResponseType.NOT_YET -> "Not yet"
-                ResponseType.NOT_SURE -> "Not sure"
-                null -> "Not answered"
+                ResponseType.YES_OBSERVED -> tr("Yes")
+                ResponseType.MAYBE -> tr("Maybe")
+                ResponseType.NOT_YET -> tr("No")
+                ResponseType.NOT_SURE -> tr("Not sure")
+                null -> tr("Not answered")
             }
     }
 
@@ -80,32 +87,24 @@ object AnswerTranscript {
             .toSortedMap(compareBy { it.minMonths })
             .map { (band: AgeBand, questions) ->
                 Section(
-                    title = band.label,
+                    title = tr(band.label),
                     subtitle = null,
                     entries = questions.map { q ->
-                        Entry(
-                            questionId = q.id,
-                            text = q.text,
-                            response = answers[q.id]?.response,
-                            hint = categoryLabel(q.category.name),
-                        )
+                        val response = answers[q.id]?.response
+                        Entry(q.id, tr(q.text), response, flagged = response?.isConcern == true, hint = skillName(q.category))
                     },
                 )
             }
             .filter { it.hasAnything }
     }
 
-    fun nutrition(session: AssessmentSession, ageMonths: Float): List<Section> {
-        val practice = NutritionQuestionBank.forAge(ageMonths)
-        val background = NutritionQuestionBank.backgroundQuestions
-        val answers = session.nutritionAnswers
+    /** @param background the household answers, which are kept on the child and asked once */
+    fun nutrition(session: AssessmentSession, ageMonths: Float, background: Map<String, ResponseType>): List<Section> {
+        val answers = session.nutritionAnswers + background
+        fun entries(questions: List<NutritionQuestion>) = questions.map { q -> Entry(q.id, tr(q.text), answers[q.id], q.isConcerning(answers[q.id])) }
         return listOf(
-            Section("Feeding practice", null, practice.map { q ->
-                Entry(q.id, q.text, answers[q.id])
-            }),
-            Section("Household background", null, background.map { q ->
-                Entry(q.id, q.text, answers[q.id])
-            }),
+            Section(tr("Feeding"), null, entries(NutritionQuestionBank.forAge(ageMonths))),
+            Section(tr("Home and family"), null, entries(NutritionQuestionBank.backgroundQuestions)),
         ).filter { it.hasAnything }
     }
 
@@ -116,11 +115,9 @@ object AnswerTranscript {
         val answers = session.markerAnswers
         return listOf(
             Section(
-                title = "What the caregiver reported",
-                subtitle = AgeBand.forAge(ageMonths).label,
-                entries = questions.map { q ->
-                    Entry(q.id, q.text, answers[q.id], q.rationale)
-                },
+                title = tr("What the family has noticed"),
+                subtitle = tr(AgeBand.forAge(ageMonths).label),
+                entries = questions.map { q -> Entry(q.id, tr(q.text), answers[q.id], q.isConcerning(answers[q.id]), tr(q.rationale)) },
             ),
         ).filter { it.hasAnything }
     }
@@ -131,28 +128,29 @@ object AnswerTranscript {
         val answers = session.vitaminDAnswers
         return listOf(
             Section(
-                title = "Signs checked",
-                subtitle = "India's national child health screening list",
-                entries = RicketsSign.forAge(ageMonths).map { sign ->
-                    Entry(sign.id, sign.question, answers[sign.id], sign.whatToLookFor)
-                },
+                title = tr("Signs of weak bones"),
+                subtitle = tr("From India's national child health screening list"),
+                entries = RicketsSign.forAge(ageMonths).map { Entry(it.id, tr(it.question), answers[it.id], worrying(answers[it.id]), tr(it.whatToLookFor)) },
             ),
             Section(
-                title = "Background questions",
+                title = tr("Sun, food and drops"),
                 subtitle = null,
-                entries = VitaminDCounselling.forAge(ageMonths).map { item ->
-                    Entry(item.id, item.question, answers[item.id])
-                },
+                entries = VitaminDCounselling.forAge(ageMonths).map { Entry(it.id, tr(it.question), answers[it.id], worrying(answers[it.id])) },
             ),
         ).filter { it.hasAnything }
     }
 
-    private fun categoryLabel(raw: String): String = when (raw) {
-        "GROSS_MOTOR" -> "Moving about"
-        "FINE_MOTOR" -> "Using the hands"
-        "COMMUNICATION" -> "Talking and understanding"
-        "SOCIAL_EMOTIONAL" -> "Playing with people"
-        "NUTRITION" -> "Eating"
-        else -> raw.lowercase().replace('_', ' ')
+    /** For the questions of part 3, where every "yes" is a sign or a risk. */
+    private fun worrying(response: ResponseType?) = response != null && response != ResponseType.NOT_YET
+
+    /** Everything that was asked and answered, by part, for the printed report and the table file. */
+    fun all(child: ChildProfile, session: AssessmentSession): List<Pair<String, List<Section>>> {
+        val age = session.ageMonthsAtAssessment
+        return listOf(
+            tr("Growth and everyday skills") to milestones(session, age),
+            tr("Feeding") to nutrition(session, age, child.nutritionBackground),
+            tr("Looking and attention") to markers(session, age),
+            tr("Sunlight and vitamin D") to vitaminD(session, age),
+        ).filter { it.second.isNotEmpty() }
     }
 }

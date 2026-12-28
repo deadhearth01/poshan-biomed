@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="language_code">te</string>
     <string name="app_tagline">ప్రారంభ బాల్య వికాసం &amp; పోషణ స్క్రీనింగ్</string>
     <string name="language">భాష</string>
     <string name="select_language">మీ భాషను ఎంచుకోండి</string>
@@ -37,8 +38,8 @@
     <string name="reassessment">మళ్లీ అంచనా</string>
     <string name="needs_review">పరిశీలన అవసరం</string>
     <string name="app_guide">యాప్ గైడ్</string>
-    <string name="phone_login">ఫోన్ నంబర్ లాగిన్</string>
-    <string name="guest_login">అతిథి లాగిన్ (ఆఫ్లైన్)</string>
+    <string name="phone_login">మీ మొబైల్ నంబర్</string>
+    <string name="guest_login">నంబర్ లేకుండా కొనసాగండి</string>
     <string name="consent_privacy">సమ్మతి మరియు గోప్యతా ఒప్పందాలు</string>
     <string name="i_agree">నేను అంగీకరిస్తున్నాను</string>
     <string name="user_type">మీరు ఎవరు?</string>
@@ -154,17 +155,14 @@
     <string name="permissions_subtitle">మేము ఏమి అడుగుతున్నాము, ఎందుకు, ఎక్కడ ఉపయోగిస్తాము — స్పష్టంగా ఇక్కడ ఉంది. నియంత్రణ మీ చేతిలో ఉంటుంది.</string>
     <string name="permissions_camera">కెమెరా</string>
     <string name="permissions_camera_why">మీ బిడ్డ స్క్రీన్ను ఎలా చూస్తుంది, శ్రద్ధ ఎలా మారుతుంది అనేది గమనించడానికి.</string>
-    <string name="permissions_camera_use">30 సెకన్ల శ్రద్ధ తనిఖీలో మాత్రమే ఉపయోగించబడుతుంది. ఫ్రేమ్లు ఫోన్లోనే విశ్లేషించబడతాయి, బయటికి పంపబడవు.</string>
+    <string name="permissions_camera_use">చూసే ఆటలో సుమారు నాలుగు నిమిషాలు, మీరు కోరుకుంటే చర్మం ఫోటో ఒకటి తీయడానికి మాత్రమే. చిత్రాలను ఫోన్‌లోనే కొలిచి వెంటనే తొలగిస్తాం.</string>
     <string name="permissions_notifications">నోటిఫికేషన్లు</string>
     <string name="permissions_notifications_why">తనిఖీలు, టీకాలు మరియు తదుపరి స్క్రీనింగ్ తేదీలను గుర్తు చేయడానికి.</string>
     <string name="permissions_notifications_use">స్థానిక రిమైండర్ల కోసం మాత్రమే. ప్రచార సందేశాలు ఉండవు.</string>
     <string name="permissions_location">ప్రాంతం (ఐచ్ఛికం)</string>
-    <string name="permissions_location_why">ఆరోగ్య కార్యకర్తలు ఇంటి సందర్శన లేదా అంగన్వాడీ కేంద్రాన్ని నమోదు చేయవచ్చు.</string>
+    <string name="permissions_location_why">మీ ఊరిని నింపడానికి, మీ ప్రాంతంలో మధ్యాహ్నపు ఎండ ఎప్పుడు సరిపడా ఉంటుందో లెక్కించడానికి.</string>
     <string name="permissions_location_use">ఐచ్ఛికం — గ్రామం లేదా ప్రాంతాన్ని టైప్ చేయవచ్చు. దీన్ని దాటవేయవచ్చు.</string>
     <string name="permissions_optional">ఐచ్ఛికం</string>
-    <string name="permissions_dialog_hint">కొనసాగడానికి సిస్టమ్ డైలాగ్లో “Allow” నొక్కండి.</string>
-    <string name="permissions_allow">యాప్ ఉపయోగిస్తున్నప్పుడు</string>
-    <string name="permissions_dont_allow">అనుమతించవద్దు</string>
     <string name="permissions_settings_hint">వీటిని ఎప్పుడైనా Settings → Apps → Poshan → Permissions లో మార్చవచ్చు.</string>
     <string name="permissions_open_settings">సెట్టింగ్స్ తెరవండి</string>
 
@@ -212,8 +210,8 @@
     <string name="consent_bullet_no_upload">ఏ వీడియో లేదా చిత్రం అప్లోడ్ చేయబడదు</string>
     <string name="consent_bullet_offline">పూర్తిగా ఆఫ్లైన్లో వాడండి, డేటాను ఎప్పుడైనా తొలగించండి</string>
     <string name="consent_bullet_permissions">మేము కెమెరా, నోటిఫికేషన్లు మరియు (ఐచ్ఛికంగా) ప్రాంతం అడుగుతాము</string>
-    <string name="login_subtitle">అనేక పరికరాల్లో సింక్ చేయడానికి సైన్ ఇన్ చేయండి, లేదా ఖాతా లేకుండా ఆఫ్లైన్లో కొనసాగండి.</string>
-    <string name="guest_mode_note">అతిథి మోడ్లో అంతా ఈ పరికరంలోనే ఉంటుంది. తర్వాత సైన్ ఇన్ చేయవచ్చు.</string>
+    <string name="login_subtitle">ఇది మీ ప్రొఫైల్‌తో ఈ ఫోన్‌లోనే ఉంటుంది. ఇవ్వకపోయినా పర్వాలేదు.</string>
+    <string name="guest_mode_note">అన్నీ ఇంటర్నెట్ లేకుండా పనిచేస్తాయి, రికార్డులు ఈ ఫోన్‌లోనే ఉంటాయి.</string>
     <string name="allow_app_to_use">Poshan ను %1$s ఉపయోగించనివ్వాలా?</string>
     <string name="finishing">పూర్తవుతోంది</string>
     <string name="face_label">ముఖం</string>
@@ -242,7 +240,7 @@
     <string name="loading">లోడ్ అవుతోంది…</string>
     <string name="optional">ఐచ్ఛికం</string>
     <string name="required">తప్పనిసరి</string>
-    <string name="consent_body">ఈ యాప్ మీ బిడ్డ ఎదుగుదల, పెరుగుదల మరియు పోషణను పరిశీలించడంలో సహాయపడుతుంది. మొత్తం సమాచారం మీ ఫోన్‌లోనే భద్రంగా ఉంటుంది.</string>
+    <string name="consent_body">ఈ యాప్ పిల్లల అభివృద్ధి, ఎదుగుదల, పోషణను పరీక్షించడంలో సహాయపడుతుంది. ఇది పరీక్షించే సాధనం మాత్రమే, రోగ నిర్ధారణ కాదు. దీన్ని ఇంటర్నెట్ లేకుండా వాడవచ్చు. మీరు బ్యాకప్ ఆన్ చేస్తే తప్ప మీ సమాచారం ఈ ఫోన్‌లోనే ఉంటుంది.</string>
     <string name="user_type_parent_desc">ఇంట్లో నా బిడ్డ కోసం పరీక్ష</string>
     <string name="user_type_anganwadi_desc">సమాజ పరీక్ష మరియు పిల్లల జాబితా</string>
     <string name="user_type_healthcare_desc">వైద్య సమీక్ష మరియు గుర్తించిన కేసులు</string>

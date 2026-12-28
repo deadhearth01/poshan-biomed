@@ -2,9 +2,7 @@
 
 package com.teamposhan.biomed.ui.screens.gaze
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -12,19 +10,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.R
@@ -40,6 +33,7 @@ import com.teamposhan.biomed.data.model.AttentionResult
 import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.ui.components.PoshanCard
+import com.teamposhan.biomed.ui.components.ResultHero
 import com.teamposhan.biomed.ui.components.SectionLabel
 import com.teamposhan.biomed.ui.components.StatusChip
 import com.teamposhan.biomed.ui.theme.riskColors
@@ -57,7 +51,7 @@ import kotlin.math.tan
 @Composable
 fun ColumnScope.GazeFindings(result: AttentionResult, before: AttentionResult?, replay: @Composable () -> Unit = {}) {
     if (!result.calibrated) {
-        Headline(Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.outline, stringResource(R.string.gaze_old), stringResource(R.string.gaze_old_body))
+        ResultHero(Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.outline, stringResource(R.string.gaze_old), stringResource(R.string.gaze_old_body))
         return
     }
     Outcome(result)
@@ -105,29 +99,18 @@ private fun Outcome(result: AttentionResult) {
     val c = riskColors
     val quiet = MaterialTheme.colorScheme.primary
     if (result.advancedView) {
-        Headline(Icons.Filled.Visibility, quiet, stringResource(R.string.gaze_out_advanced), stringResource(R.string.gaze_out_advanced_body))
+        ResultHero(Icons.Filled.Visibility, quiet, stringResource(R.string.gaze_out_advanced), stringResource(R.string.gaze_out_advanced_body))
         return
     }
     when (GazeSummary.outcome(result)) {
-        Reading.Outcome.NOTHING_NOTED -> Headline(Icons.Filled.Check, c.low, stringResource(R.string.gaze_out_nothing), stringResource(R.string.gaze_out_nothing_body))
-        Reading.Outcome.WATCH -> Headline(Icons.Filled.Visibility, c.monitor, stringResource(R.string.gaze_out_watch), stringResource(R.string.gaze_out_watch_body))
-        Reading.Outcome.ASK -> Headline(Icons.Filled.PriorityHigh, c.review, stringResource(R.string.gaze_out_ask), stringResource(R.string.gaze_out_ask_body))
+        Reading.Outcome.NOTHING_NOTED -> ResultHero(Icons.Filled.Check, c.low, stringResource(R.string.gaze_out_nothing), stringResource(R.string.gaze_out_nothing_body))
+        Reading.Outcome.WATCH -> ResultHero(Icons.Filled.Visibility, c.monitor, stringResource(R.string.gaze_out_watch), stringResource(R.string.gaze_out_watch_body))
+        Reading.Outcome.ASK -> ResultHero(Icons.Filled.PriorityHigh, c.review, stringResource(R.string.gaze_out_ask), stringResource(R.string.gaze_out_ask_body))
         Reading.Outcome.NOT_ENOUGH ->
-            Headline(Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.outline, stringResource(R.string.gaze_out_little), stringResource(R.string.gaze_out_little_body))
-        Reading.Outcome.RECORD_ONLY -> Headline(Icons.Filled.Save, quiet, stringResource(R.string.gaze_out_record), stringResource(R.string.gaze_out_record_body))
+            ResultHero(Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.outline, stringResource(R.string.gaze_out_little), stringResource(R.string.gaze_out_little_body))
+        Reading.Outcome.RECORD_ONLY -> ResultHero(Icons.Filled.Save, quiet, stringResource(R.string.gaze_out_record), stringResource(R.string.gaze_out_record_body))
     }
 }
-
-@Composable
-private fun Headline(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, title: String, body: String) =
-    PoshanCard(container = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.size(64.dp).background(tint, MaterialShapes.Cookie9Sided.toShape()), Alignment.Center) { Icon(icon, null, Modifier.size(32.dp), Color.White) }
-            Text(title, style = MaterialTheme.typography.headlineSmall)
-        }
-        Spacer(Modifier.height(12.dp))
-        Text(body, style = MaterialTheme.typography.bodyLarge)
-    }
 
 @Composable
 private fun Seen(title: Int, said: String?, share: Float?, standsOut: Boolean, before: String?) = PoshanCard {

@@ -2,29 +2,9 @@
 
 package com.teamposhan.biomed.ui.components
 
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Check
-import com.teamposhan.biomed.data.model.ResponseType
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -46,12 +26,22 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -60,22 +50,27 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.ripple
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -85,12 +80,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -98,7 +97,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.R
 import com.teamposhan.biomed.data.model.DomainStatus
+import com.teamposhan.biomed.data.model.ResponseType
 import com.teamposhan.biomed.data.model.RiskBand
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import com.teamposhan.biomed.ui.theme.FieldCorner
 import com.teamposhan.biomed.ui.theme.riskColors
@@ -107,49 +108,63 @@ import com.teamposhan.biomed.ui.theme.riskColors
 // Scaffolds
 // ---------------------------------------------------------------------------
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The frame of a page.
+ *
+ * The title is the page's heading: large while there is room, one line once the page scrolls.
+ * Pages used to carry a small title in the bar and the same words again in large type below.
+ *
+ * @param subtitle who or what the page is about
+ * @param compact a one-line bar from the start, for a page that is itself one thing, like a question
+ */
 @Composable
 fun PoshanScaffold(
     title: String,
     onBack: (() -> Unit)? = null,
+    subtitle: String? = null,
+    compact: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
-    floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    // A phone on its side has no height to give to a heading.
+    val oneLine = compact || LocalConfiguration.current.screenHeightDp < 520
+    val scroll = if (oneLine) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     // Tints the bar once content slides under it, so the two never run together.
-    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    val colours = TopAppBarDefaults.topAppBarColors(
+        containerColor = MaterialTheme.colorScheme.background,
+        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+    )
+    // In line with what is below, which starts at 20.
+    val inset = Modifier.padding(start = if (onBack == null || !oneLine) 4.dp else 0.dp)
+    val name: @Composable () -> Unit = { Text(title, inset, maxLines = if (oneLine) 1 else 2, overflow = TextOverflow.Ellipsis) }
+    val about: (@Composable () -> Unit)? = subtitle?.let { { Text(it, inset, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+    val back: @Composable () -> Unit = {
+        if (onBack != null) {
+            FilledTonalIconButton(onClick = onBack, shapes = IconButtonDefaults.shapes(), modifier = Modifier.padding(start = 8.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back"))
+            }
+        }
+    }
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    if (onBack != null) {
-                        FilledTonalIconButton(
-                            onClick = onBack,
-                            shapes = IconButtonDefaults.shapes(),
-                            modifier = Modifier.padding(start = 8.dp),
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                        }
-                    }
-                },
-                actions = actions,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
-                scrollBehavior = scroll,
-            )
+            if (oneLine) {
+                TopAppBar(title = name, navigationIcon = back, actions = actions, colors = colours, scrollBehavior = scroll)
+            } else {
+                MediumFlexibleTopAppBar(title = name, subtitle = about, navigationIcon = back, actions = actions, colors = colours, scrollBehavior = scroll)
+            }
         },
         bottomBar = bottomBar,
-        floatingActionButton = floatingActionButton,
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing,
         content = content,
     )
 }
+
+/** The scrolling part of a page: its margins, and a little air under the title. */
+@Composable
+fun Modifier.pageScroll(): Modifier = verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 10.dp)
 
 /** Full-bleed screen that respects system bars — use for screens without a top bar. */
 @Composable
@@ -277,11 +292,11 @@ fun AnswerChoices(
                     onChoose(option.answer)
                 },
                 shapes = ListItemDefaults.segmentedShapes(i, options.size),
-                modifier = Modifier.heightIn(min = 64.dp),
+                modifier = Modifier.heightIn(min = 56.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 leadingContent = {
-                    Box(Modifier.size(36.dp).background(option.colour.copy(alpha = 0.16f), CircleShape), Alignment.Center) {
-                        Icon(option.icon, contentDescription = null, tint = option.colour, modifier = Modifier.size(20.dp))
+                    Box(Modifier.size(32.dp).background(option.colour.copy(alpha = 0.16f), CircleShape), Alignment.Center) {
+                        Icon(option.icon, contentDescription = null, tint = option.colour, modifier = Modifier.size(18.dp))
                     }
                 },
                 trailingContent = {
@@ -293,6 +308,48 @@ fun AnswerChoices(
                     selectedContentColor = MaterialTheme.colorScheme.onSurface,
                 ),
             ) { Text(stringResource(option.label), style = MaterialTheme.typography.titleMedium) }
+        }
+    }
+}
+
+/** A few short options side by side, joined into one: Material's connected button group. */
+@Composable
+fun <T> Choices(options: List<Pair<T, String>>, selected: T?, modifier: Modifier = Modifier, onChoose: (T) -> Unit) {
+    val haptics = rememberAppHaptics()
+    Row(modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+        options.forEachIndexed { i, (value, label) ->
+            ToggleButton(
+                checked = value == selected,
+                onCheckedChange = { haptics.click(); onChoose(value) },
+                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                shapes = when (i) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+            ) { Text(label, textAlign = TextAlign.Center) }
+        }
+    }
+}
+
+/** A few longer options below one another, for when the words need the width. */
+@Composable
+fun <T> PickOne(options: List<Triple<T, String, Color>>, selected: T?, modifier: Modifier = Modifier, onPick: (T) -> Unit) {
+    val haptics = rememberAppHaptics()
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        options.forEachIndexed { i, (value, label, colour) ->
+            SegmentedListItem(
+                selected = value == selected,
+                onClick = { haptics.click(); onPick(value) },
+                shapes = ListItemDefaults.segmentedShapes(i, options.size),
+                trailingContent = { if (value == selected) Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = colour) },
+                colors = ListItemDefaults.segmentedColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    selectedContainerColor = colour.copy(alpha = 0.20f).compositeOver(MaterialTheme.colorScheme.surface),
+                    selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            ) { Text(label, style = MaterialTheme.typography.titleMedium) }
         }
     }
 }
@@ -472,10 +529,10 @@ fun PoshanCard(
 fun RiskChip(band: RiskBand, modifier: Modifier = Modifier) {
     val c = riskColors
     val (label, color) = when (band) {
-        RiskBand.ON_TRACK -> "On track" to c.low
-        RiskBand.MONITOR -> "Monitor" to c.monitor
-        RiskBand.REVIEW -> "Review" to c.review
-        RiskBand.PRIORITY -> "Priority" to c.priority
+        RiskBand.ON_TRACK -> tr("On track") to c.low
+        RiskBand.MONITOR -> tr("Monitor") to c.monitor
+        RiskBand.REVIEW -> tr("Review") to c.review
+        RiskBand.PRIORITY -> tr("Priority") to c.priority
     }
     StatusChip(label, color, modifier)
 }
@@ -484,10 +541,10 @@ fun RiskChip(band: RiskBand, modifier: Modifier = Modifier) {
 fun DomainChip(status: DomainStatus, modifier: Modifier = Modifier) {
     val c = riskColors
     val (label, color) = when (status) {
-        DomainStatus.ON_TRACK -> "On track" to c.low
-        DomainStatus.CONCERN -> "Concern" to c.monitor
-        DomainStatus.DELAYED -> "Delayed" to c.priority
-        DomainStatus.NOT_ASSESSED -> "Not assessed" to MaterialTheme.colorScheme.outline
+        DomainStatus.ON_TRACK -> tr("On track") to c.low
+        DomainStatus.CONCERN -> tr("Concern") to c.monitor
+        DomainStatus.DELAYED -> tr("Delayed") to c.priority
+        DomainStatus.NOT_ASSESSED -> tr("Not assessed") to MaterialTheme.colorScheme.outline
     }
     StatusChip(label, color, modifier)
 }
@@ -508,6 +565,7 @@ fun StatusChip(label: String, color: Color, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.labelMedium,
             color = animated,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
         )
     }
 }

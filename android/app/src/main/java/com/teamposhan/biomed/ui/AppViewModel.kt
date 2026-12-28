@@ -1,6 +1,7 @@
 package com.teamposhan.biomed.ui
 
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -15,40 +16,41 @@ import com.teamposhan.biomed.data.model.DevelopmentalQuotient
 import com.teamposhan.biomed.data.model.GrowthMeasurement
 import com.teamposhan.biomed.data.model.NutritionData
 import com.teamposhan.biomed.data.model.ResponseType
+import com.teamposhan.biomed.data.model.RiskBand
 import com.teamposhan.biomed.data.model.SessionStatus
 import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
+import com.teamposhan.biomed.data.model.VitaminDResult
+import com.teamposhan.biomed.data.remote.AppwriteService
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.domain.attention.SessionReplay
-import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.domain.growth.GrowthInterpretation
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.immunization.ImmunizationSchedule
 import com.teamposhan.biomed.domain.milestones.AgeBand
 import com.teamposhan.biomed.domain.milestones.MilestoneBank
 import com.teamposhan.biomed.domain.milestones.MilestoneQuestion
-import com.teamposhan.biomed.domain.risk.CompositeRiskEngine
-import com.teamposhan.biomed.domain.risk.VitaminDEngine
-import com.teamposhan.biomed.domain.risk.VitaminDInput
+import com.teamposhan.biomed.domain.progress.ModuleProgress
 import com.teamposhan.biomed.domain.risk.AdherenceOutcome
+import com.teamposhan.biomed.domain.risk.CompositeRiskEngine
 import com.teamposhan.biomed.domain.risk.ProphylaxisAdvice
 import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
 import com.teamposhan.biomed.domain.risk.RicketsScreenResult
 import com.teamposhan.biomed.domain.risk.VitaminDCounselling
-import com.teamposhan.biomed.data.model.RiskBand
-import com.teamposhan.biomed.data.model.VitaminDResult
 import com.teamposhan.biomed.domain.risk.VitaminDRiskModel
-import com.teamposhan.biomed.domain.skin.SkinType
-import com.teamposhan.biomed.domain.progress.ModuleProgress
 import com.teamposhan.biomed.domain.scoring.Scoring
+import com.teamposhan.biomed.domain.skin.SkinType
+import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.locale.AppLocale
+import com.teamposhan.biomed.text.tr
+import java.time.LocalDate
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.util.UUID
 
 class AppViewModel(private val container: PoshanContainer) : ViewModel() {
 
@@ -141,7 +143,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         continuousSyncJob = viewModelScope.launch {
             while (true) {
                 kotlinx.coroutines.delay(intervalMs)
-                if (_syncing.value || localState() == syncedState) continue
+                if (!canBackUp || !backup.value || _syncing.value || localState() == syncedState) continue
                 if (System.currentTimeMillis() < nextSyncAt) continue
                 if (network.isOnline()) syncNow()
             }
@@ -164,19 +166,34 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
     private fun localState(): Triple<Any?, Any?, Any?> =
         Triple(repo.profile.value, repo.children.value, repo.sessions.value)
 
+    /** Whether this build has a server to back up to at all. */
+    val canBackUp: Boolean get() = AppwriteService.isConfigured
+
+    /** The person's own choice. Nothing leaves the phone while it is off. */
+    val backup: StateFlow<Boolean> = prefs.backup.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setBackup(on: Boolean) {
+        viewModelScope.launch {
+            prefs.setBackup(on)
+            syncedState = null
+            _syncState.value = null
+            if (on) syncNow()
+        }
+    }
+
     /** Push the local screening data to Appwrite. Safe to call offline. */
     fun syncNow() {
-        if (_syncing.value) return
+        if (_syncing.value || !canBackUp) return
         if (!network.isOnline()) {
             _syncState.value = com.teamposhan.biomed.data.remote.AppwriteSyncRepository.SyncReport(
-                message = OFFLINE_MESSAGE, retryable = true,
+                message = tr(OFFLINE_MESSAGE), retryable = true,
             )
             return
         }
         viewModelScope.launch {
             _syncing.value = true
             val sending = localState()
-            _syncState.value = com.teamposhan.biomed.data.remote.AppwriteSyncRepository.SyncReport(message = "Syncing…")
+            _syncState.value = com.teamposhan.biomed.data.remote.AppwriteSyncRepository.SyncReport(message = tr("Backing up…"))
             val report = runCatching {
                 sync.syncAll(
                     profile = repo.profile.value,
@@ -186,7 +203,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
             }.getOrElse {
                 com.teamposhan.biomed.data.remote.AppwriteSyncRepository.SyncReport(
                     failed = 1,
-                    message = OFFLINE_MESSAGE,
+                    message = tr(OFFLINE_MESSAGE),
                 )
             }
             if (report.failed == 0) syncedState = sending
@@ -269,7 +286,9 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
      * keeps rendering a profile that is gone.
      */
     fun deleteChild(childId: String) {
-        repo.sessionsForChild(childId).forEach { repo.deleteSession(it.id) }
+        val visits = repo.sessionsForChild(childId).map { it.id }
+        sync.forget(childId, visits)
+        visits.forEach { repo.deleteSession(it) }
         repo.removeChild(childId)
         if (_activeChild.value?.id == childId) {
             _session.value = null
@@ -416,12 +435,6 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         java.time.Instant.ofEpochMilli(session.startedAt)
             .atZone(java.time.ZoneId.systemDefault())
             .toLocalDate() == java.time.LocalDate.now()
-
-    fun resumeLatestDraft(child: ChildProfile): AssessmentSession? {
-        val draft = repo.sessionsForChild(child.id).firstOrNull { it.status == SessionStatus.DRAFT }
-        _session.value = draft
-        return draft
-    }
 
     /**
      * Every milestone in this category the child should already have reached, oldest band
@@ -683,9 +696,20 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
 
     fun toggleVaccine(id: String) {
         val current = _session.value ?: return
-        val given = current.givenVaccines.toMutableList()
-        if (given.contains(id)) given.remove(id) else given.add(id)
-        persist(rescored(current.copy(givenVaccines = given)))
+        val given = current.givenVaccines - ImmunizationSchedule.NONE_GIVEN
+        persist(rescored(current.copy(givenVaccines = if (id in given) given - id else given + id)))
+    }
+
+    /** Ticks several doses at once, for a card that is complete up to today. */
+    fun giveVaccines(ids: List<String>) {
+        val current = _session.value ?: return
+        persist(rescored(current.copy(givenVaccines = (current.givenVaccines - ImmunizationSchedule.NONE_GIVEN + ids).distinct())))
+    }
+
+    /** Someone looked, and no dose has been given. */
+    fun noVaccines() {
+        val current = _session.value ?: return
+        persist(rescored(current.copy(givenVaccines = listOf(ImmunizationSchedule.NONE_GIVEN))))
     }
 
     fun scoredCategories(): List<com.teamposhan.biomed.data.model.CategoryResult> {
@@ -697,8 +721,8 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         ).categories
     }
 
-    fun finalize(): AssessmentSession {
-        val current = _session.value ?: return AssessmentSession(id = "empty", childId = "")
+    fun finalize(): AssessmentSession? {
+        val current = _session.value ?: return null
         val finalized = withComposite(current).copy(
             completedAt = System.currentTimeMillis(),
             status = SessionStatus.COMPLETED,
@@ -707,8 +731,6 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         _session.value = finalized
         return finalized
     }
-
-    fun submitCurrent() = finalize()
 
     private fun chronologicalMonthsOf(session: AssessmentSession): Float {
         val child = repo.child(session.childId) ?: return session.ageMonthsAtAssessment
@@ -723,7 +745,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         /** Wait after a failed automatic sync before trying again. */
         const val SYNC_RETRY_MS = 30_000L
 
-        const val OFFLINE_MESSAGE = "Saved on this phone. Backs up when you are online."
+        const val OFFLINE_MESSAGE = "Saved on this phone. Backed up when you are online."
     }
 
     private fun persist(session: AssessmentSession) {

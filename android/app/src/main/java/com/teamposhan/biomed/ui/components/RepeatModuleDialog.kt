@@ -8,6 +8,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.FontWeight
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import java.time.Instant
 import java.time.ZoneId
@@ -48,7 +49,7 @@ fun RepeatModuleDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                "Already done",
+                tr("Already done"),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
@@ -56,13 +57,12 @@ fun RepeatModuleDialog(
         text = {
             Column {
                 Text(
-                    "$moduleName was completed on $date.",
+                    tr("{0} was completed on {1}.", moduleName, date),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Gap(10)
                 Text(
-                    "You can look at what was found, or do it again. Doing it again keeps " +
-                        "the earlier result — both are saved, each with its own date.",
+                    tr("You can look at what was found, or do it again. Doing it again keeps the earlier result — both are saved, each with its own date."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -70,12 +70,12 @@ fun RepeatModuleDialog(
         },
         confirmButton = {
             TextButton(onClick = { haptics.click(); onViewResult() }) {
-                Text("See the last result")
+                Text(tr("See the last result"))
             }
         },
         dismissButton = {
             TextButton(onClick = { haptics.confirm(); onRepeat() }) {
-                Text("Do it again")
+                Text(tr("Do it again"))
             }
         },
     )

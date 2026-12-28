@@ -1,6 +1,7 @@
 package com.teamposhan.biomed.domain.growth
 
 import com.teamposhan.biomed.data.model.Sex
+import com.teamposhan.biomed.text.tr
 
 /**
  * Turns what was typed into a measurement, and catches slips before they are scored.
@@ -45,7 +46,7 @@ object MeasurementInput {
 
     fun muacProblem(mm: Float?): Problem? = when {
         mm == null || mm in 60f..250f -> null
-        else -> Problem("This arm measurement is not possible. Please measure again.", blocking = true)
+        else -> Problem(tr("This arm measurement is not possible. Please measure again."), blocking = true)
     }
 
     /** [low] and [high] are the z-scores beyond which the WHO asks for a repeat measurement. */
@@ -55,11 +56,11 @@ object MeasurementInput {
     ): Problem? {
         if (value == null) return null
         if (value < min || value > max) {
-            return Problem("This cannot be right for a child. Check the number and that it is in $unit.", blocking = true)
+            return Problem(tr("This cannot be right for a child. Check the number and that it is in {0}.", unit), blocking = true)
         }
         val z = GrowthStandards.zFor(metric, sex, ageMonths, value)
         return if (z < low || z > high) {
-            Problem("Very unusual for this age. Please measure once more to be sure.", blocking = false)
+            Problem(tr("Very unusual for this age. Please measure once more to be sure."), blocking = false)
         } else {
             null
         }

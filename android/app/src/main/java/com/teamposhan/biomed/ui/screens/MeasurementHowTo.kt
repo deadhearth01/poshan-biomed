@@ -1,6 +1,5 @@
 package com.teamposhan.biomed.ui.screens
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,9 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.background
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.R
+import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.components.ArtFrame
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.rememberArtRes
 
@@ -103,22 +101,10 @@ internal fun MeasurementGuideCard(guide: MeasurementHowTo) {
 
     PoshanCard(modifier = Modifier.padding(bottom = 10.dp), contentPadding = PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(96.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = com.teamposhan.biomed.ui.components.rememberArtPainter(res, 88.dp),
-                    contentDescription = null,
-                    modifier = Modifier.size(88.dp),
-                )
-            }
+            ArtFrame(res, Modifier.size(104.dp).clip(MaterialTheme.shapes.large), 104.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(guide.title, style = MaterialTheme.typography.titleSmall)
+                Text(tr(guide.title), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.width(6.dp))
                 guide.steps.forEachIndexed { i, step ->
                     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Top) {
@@ -129,8 +115,8 @@ internal fun MeasurementGuideCard(guide: MeasurementHowTo) {
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            step,
-                            style = MaterialTheme.typography.bodySmall,
+                            tr(step),
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

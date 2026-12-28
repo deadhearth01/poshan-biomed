@@ -1,15 +1,23 @@
 package com.teamposhan.biomed.ui.components
 
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -17,239 +25,204 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import java.util.Locale
 
 /**
- * Reads a screen's content aloud.
+ * Reads the app aloud.
  *
- * An accessibility feature with a specific user in mind rather than a generic screen reader:
- * many caregivers using this app read slowly or not at all, and several screens — consent,
- * instructions, the report — carry information they are expected to act on. TalkBack exists,
- * but it requires the user to know it exists and to have turned it on.
+ * An accessibility feature with a specific person in mind rather than a generic screen reader:
+ * many caregivers read slowly or not at all, and consent, instructions and results are things
+ * they are expected to act on. TalkBack exists, but only for someone who knows it and turned it
+ * on.
+ *
+ * One engine serves the whole app, and only starts when someone first asks: each page used to
+ * start its own, which cost most of a second every time and delayed opening the app.
  *
  * ## Making it not sound like a machine
  *
- * The robotic quality of Android TTS is usually not the synthesiser — it is three defaults
- * that nobody changes:
+ * The robotic quality of Android speech is usually three defaults nobody changes:
  *
- *  1. **The wrong locale.** This previously asked for `Locale.UK`, so Indian users heard a
- *     British voice reading Indian names and place words. `en-IN` exists on essentially every
- *     device with Google TTS installed and is a different voice entirely.
- *  2. **The wrong voice within the locale.** A locale usually has several voices of
- *     differing quality, and the engine's default is often the smallest embedded one.
- *     [pickVoice] asks for the highest-quality voice that does **not** need a network, which
- *     matters twice over here: it sounds markedly better, and it still works in a village
- *     with no signal.
- *  3. **One long breath.** Handing the engine an entire page produces a flat, unbroken
- *     stream. Splitting on sentences and queueing a short silence between them gives the
- *     phrasing a person expects.
- *
- * A neural Indic voice — Piper or an AI4Bharat model through ONNX Runtime — would sound
- * better still, at the cost of roughly 20-60 MB of voice data per language plus the runtime,
- * and a phonemiser for Indic scripts. That is a real option but not a small one, and it is
- * not needed to fix what actually sounds wrong today.
+ *  1. **The wrong language.** The voice follows the script of the text. A Telugu voice reading an
+ *     English sentence is noise, and so is the reverse. English is Indian English, not British.
+ *  2. **The wrong voice within it.** The default is often the smallest one. [pickVoice] asks for
+ *     the best voice that needs no network, which matters twice in a village without signal.
+ *  3. **One long breath.** Text is read sentence by sentence with a short silence between.
  */
-class ReadAloudController(
-    private val engine: TextToSpeech?,
-    val available: Boolean,
-    private val onDone: () -> Unit = {},
-) {
-    var speaking: Boolean = false
+class Speaker(private val context: Context) {
+
+    /** Whoever is being read for, or null when silent. */
+    var reader by mutableStateOf<Any?>(null)
         private set
 
-    /**
-     * Speaks [text], one sentence at a time with a short gap between them.
-     *
-     * The gaps are what carry the phrasing. Without them a paragraph arrives as a single
-     * run-on utterance, which is most of the "computer voice" impression.
-     */
-    fun speak(text: String) {
-        val tts = engine ?: return
-        if (text.isBlank()) return
-        tts.stop()
+    /** A language this phone has no voice for, once one has been asked for. */
+    var missing by mutableStateOf<Locale?>(null)
 
-        val sentences = splitSentences(text)
-        sentences.forEachIndexed { i, sentence ->
-            val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-            tts.speak(sentence, mode, null, "$UTTERANCE_ID-$i")
-            if (i < sentences.lastIndex) {
-                tts.playSilentUtterance(PAUSE_MS, TextToSpeech.QUEUE_ADD, "$UTTERANCE_ID-gap-$i")
+    private val main = Handler(Looper.getMainLooper())
+    private var engine: TextToSpeech? = null
+    private var ready = false
+    private var waiting: String? = null
+
+    fun read(reader: Any, text: String) {
+        if (text.isBlank()) return
+        this.reader = reader
+        val tts = engine
+        if (tts != null && ready) return say(tts, text)
+        waiting = text
+        if (tts == null) engine = TextToSpeech(context) { status ->
+            // Posted, because a phone with no engine calls back before the constructor returns.
+            main.post {
+                ready = status == TextToSpeech.SUCCESS
+                val started = engine
+                val next = waiting
+                waiting = null
+                if (!ready || started == null) {
+                    engine = null
+                    this.reader = null
+                    missing = next?.let(::localeOf)
+                } else {
+                    started.setOnUtteranceProgressListener(progress)
+                    if (next != null && this.reader != null) say(started, next)
+                }
             }
         }
-        speaking = true
     }
 
-    fun stop() {
+    /** Stops, if it is reading for [reader]. */
+    fun stop(reader: Any) {
+        if (this.reader !== reader) return
+        waiting = null
         engine?.stop()
-        speaking = false
+        this.reader = null
     }
 
-    internal fun markStopped() {
-        speaking = false
-        onDone()
+    fun release() {
+        engine?.stop()
+        engine?.shutdown()
+        engine = null
+        ready = false
+        reader = null
+    }
+
+    private fun say(tts: TextToSpeech, text: String) {
+        tts.stop()
+        val sentences = sentencesOf(text)
+        var speaking: Locale? = null
+        sentences.forEachIndexed { i, sentence ->
+            val locale = localeOf(sentence)
+            if (locale != speaking) {
+                if (!use(tts, locale)) {
+                    tts.stop()
+                    reader = null
+                    missing = locale
+                    return
+                }
+                speaking = locale
+            }
+            tts.speak(sentence, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, if (i == sentences.lastIndex) LAST else "s$i")
+            if (i < sentences.lastIndex) tts.playSilentUtterance(PAUSE_MS, TextToSpeech.QUEUE_ADD, "gap$i")
+        }
+    }
+
+    private fun use(tts: TextToSpeech, locale: Locale): Boolean {
+        val found = listOf(locale, Locale(locale.language)).any { runCatching { tts.setLanguage(it) }.getOrDefault(-2) >= TextToSpeech.LANG_AVAILABLE }
+        if (!found) return false
+        pickVoice(tts, locale)?.let { runCatching { tts.voice = it } }
+        // Slightly slow and low: it is read by someone following along on the screen.
+        tts.setSpeechRate(0.92f)
+        tts.setPitch(0.96f)
+        return true
+    }
+
+    private val progress = object : UtteranceProgressListener() {
+        override fun onStart(id: String?) = Unit
+        override fun onDone(id: String?) {
+            if (id == LAST) main.post { reader = null }
+        }
+
+        @Deprecated("Required by the platform interface")
+        override fun onError(id: String?) {
+            main.post { reader = null }
+        }
     }
 
     private companion object {
-        const val UTTERANCE_ID = "poshan-read-aloud"
+        const val LAST = "last"
 
         /** Long enough to hear as a full stop, short enough not to sound like a fault. */
         const val PAUSE_MS = 260L
-
-        /**
-         * Sentence split that keeps the terminator.
-         *
-         * Deliberately crude: abbreviations and decimals will occasionally split early. That
-         * costs a small extra pause, whereas a clever splitter that runs two sentences
-         * together costs the phrasing this exists to produce.
-         */
-        fun splitSentences(text: String): List<String> =
-            text.split(Regex("(?<=[.!?।])\\s+"))
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
     }
 }
 
-val LocalReadAloud = compositionLocalOf<ReadAloudController?> { null }
+/** Sentences with their full stop. Crude on purpose: an early split only costs a short pause. */
+internal fun sentencesOf(text: String): List<String> =
+    text.split(Regex("(?<=[.!?\u0964])\\s+|\\n+")).map { it.trim() }.filter { it.isNotEmpty() }
 
-/**
- * The best offline voice for [locale], or null to leave the engine's default alone.
- *
- * Network voices are excluded outright. This app is used where there is no signal, and a
- * voice that silently fails offline is worse than a plainer one that always works.
- */
+/** The language a sentence is written in, told by its script. */
+internal fun localeOf(text: String): Locale = when {
+    text.any { it in '\u0C00'..'\u0C7F' } -> Locale("te", "IN")
+    text.any { it in '\u0900'..'\u097F' } -> Locale("hi", "IN")
+    else -> Locale("en", "IN")
+}
+
+/** The best voice that works without a network, or null to leave the engine's own choice. */
 private fun pickVoice(tts: TextToSpeech, locale: Locale): Voice? = runCatching {
     tts.voices
         ?.filter { voice ->
             voice.locale.language == locale.language &&
                 (voice.locale.country.isEmpty() || voice.locale.country == locale.country) &&
                 !voice.isNetworkConnectionRequired &&
-                !voice.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+                TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty()
         }
-        // Higher quality first; among equals, prefer an exact country match.
-        ?.maxWithOrNull(
-            compareBy<Voice> { it.quality }
-                .thenBy { if (it.locale.country == locale.country) 1 else 0 }
-        )
+        ?.maxWithOrNull(compareBy<Voice> { it.quality }.thenBy { if (it.locale.country == locale.country) 1 else 0 })
 }.getOrNull()
 
-/**
- * Creates a TTS engine bound to the composition's lifetime and the active locale.
- *
- * Re-created when the language changes: a single engine whose locale is mutated mid-session
- * tends to keep the old voice on some devices.
- */
+val LocalSpeaker = compositionLocalOf<Speaker?> { null }
+
+/** Makes one [Speaker] available to every page inside, and offers the voice when it is missing. */
 @Composable
-fun rememberReadAloud(): ReadAloudController {
+fun ProvideSpeaker(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val locales = LocalConfiguration.current.locales
-    val language = if (locales.isEmpty) "en" else locales[0].language
-
-    var controller by remember(language) {
-        mutableStateOf(ReadAloudController(engine = null, available = false))
+    val speaker = remember { Speaker(context.applicationContext) }
+    DisposableEffect(speaker) { onDispose { speaker.release() } }
+    CompositionLocalProvider(LocalSpeaker provides speaker, content = content)
+    if (speaker.missing != null) {
+        AlertDialog(
+            onDismissRequest = { speaker.missing = null },
+            title = { Text(tr("This phone has no voice for this language yet")) },
+            text = { Text(tr("Download it once while you have internet. After that, reading aloud works offline too.")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    speaker.missing = null
+                    runCatching { context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }) { Text(tr("Get the voice")) }
+            },
+            dismissButton = { TextButton(onClick = { speaker.missing = null }) { Text(tr("Not now")) } },
+        )
     }
-
-    DisposableEffect(language) {
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context) { status ->
-            val tts = engine
-            if (status == TextToSpeech.SUCCESS && tts != null) {
-                val locale = when (language) {
-                    "hi" -> Locale("hi", "IN")
-                    "te" -> Locale("te", "IN")
-                    // Indian English, not British. The previous Locale.UK gave every user
-                    // in the field a voice from the wrong country.
-                    else -> Locale("en", "IN")
-                }
-                var result = tts.setLanguage(locale)
-                if (result == TextToSpeech.LANG_MISSING_DATA ||
-                    result == TextToSpeech.LANG_NOT_SUPPORTED
-                ) {
-                    // Fall back within the language before giving up: a device with generic
-                    // English but no en-IN should still speak.
-                    result = tts.setLanguage(Locale(locale.language))
-                }
-                val ok = result != TextToSpeech.LANG_MISSING_DATA &&
-                    result != TextToSpeech.LANG_NOT_SUPPORTED
-
-                if (ok) {
-                    pickVoice(tts, locale)?.let { runCatching { tts.voice = it } }
-                    // Slightly slower and very slightly lower than default: instructional
-                    // content, read by someone following along with the screen.
-                    tts.setSpeechRate(0.92f)
-                    tts.setPitch(0.96f)
-                }
-
-                controller = ReadAloudController(engine = tts, available = ok)
-
-                tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) = Unit
-                    override fun onDone(utteranceId: String?) {
-                        // Only the queue's tail ends the session; the per-sentence
-                        // utterances in between must not reset the button.
-                        if (utteranceId?.contains("-gap-") == false) controller.markStopped()
-                    }
-
-                    @Deprecated("Required by the platform interface")
-                    override fun onError(utteranceId: String?) {
-                        controller.markStopped()
-                    }
-                })
-            }
-        }
-        onDispose {
-            engine?.stop()
-            engine?.shutdown()
-        }
-    }
-
-    return controller
 }
 
 /**
- * Speaker button for an app bar.
+ * Speaker button.
  *
- * [textProvider] is a lambda rather than a string so the caller can assemble the page's
- * spoken form lazily — reading a whole screen aloud means composing text that does not exist
- * as a single value anywhere on it.
+ * [text] is asked for only when pressed: reading a whole page means putting together words that
+ * do not exist as one value anywhere on it.
  */
 @Composable
-fun ReadAloudAction(
-    textProvider: () -> String,
-    modifier: Modifier = Modifier,
-) {
-    val controller = LocalReadAloud.current ?: rememberReadAloud()
-    var speaking by remember { mutableStateOf(false) }
-    val haptics = com.teamposhan.biomed.ui.haptics.rememberAppHaptics()
-
-    // Stop speaking when the screen goes away; otherwise the voice follows the user.
-    DisposableEffect(Unit) {
-        onDispose { controller.stop() }
-    }
-
-    IconButton(
-        onClick = {
-            haptics.tick()
-            if (speaking) {
-                controller.stop()
-                speaking = false
-            } else {
-                controller.speak(textProvider())
-                speaking = true
-            }
-        },
-        modifier = modifier,
-        enabled = controller.available,
-    ) {
+fun ReadAloudAction(text: () -> String, modifier: Modifier = Modifier) {
+    val speaker = LocalSpeaker.current ?: return
+    val haptics = rememberAppHaptics()
+    val me = remember { Any() }
+    val reading = speaker.reader === me
+    // Otherwise the voice follows the reader to the next page.
+    DisposableEffect(me) { onDispose { speaker.stop(me) } }
+    IconButton(onClick = { haptics.tick(); if (reading) speaker.stop(me) else speaker.read(me, text()) }, modifier = modifier) {
         Icon(
-            if (speaking) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-            contentDescription = if (speaking) "Stop reading" else "Read this page aloud",
-            tint = if (controller.available) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            },
+            if (reading) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+            contentDescription = if (reading) tr("Stop reading") else tr("Read aloud"),
+            tint = MaterialTheme.colorScheme.primary,
         )
     }
 }

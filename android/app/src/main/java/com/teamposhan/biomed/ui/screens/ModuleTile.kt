@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.teamposhan.biomed.ui.components.rememberArtPainter
 
 /** Visual state of a module tile on the home plan. */
 enum class TileState { DONE, CURRENT, AVAILABLE, LOCKED }

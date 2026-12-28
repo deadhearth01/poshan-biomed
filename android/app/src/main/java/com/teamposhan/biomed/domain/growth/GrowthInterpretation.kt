@@ -11,8 +11,13 @@ import com.teamposhan.biomed.data.model.MuacBand
  *
  * Weight-for-age  : < -3 SD severe underweight, < -2 SD underweight, > +2 SD high weight
  * Length/height   : < -3 SD severe stunting, < -2 SD stunting, -2..-1 SD monitor, > +2 SD tall
- * BMI-for-age     : > +1 SD overweight (~85th), > +1.645 SD obesity (~95th)
+ * BMI-for-age     : > +3 SD obesity, > +2 SD overweight, +1..+2 SD at risk, < -2 SD wasting
  * MUAC (6-59 mo)  : < 115 mm SAM, 115-125 mm MAM, >= 125 mm normal
+ *
+ * The upper BMI limits are the WHO's for children under five (de Onis 2010,
+ * doi:10.3945/ajcn.2010.29786). The +1 and +1.645 SD used here before are for school-age
+ * children: on a toddler they call one healthy child in six overweight, and a parent told that
+ * may cut down the food of a child who needs it.
  */
 object GrowthInterpretation {
 
@@ -52,7 +57,7 @@ object GrowthInterpretation {
         )
         z > 2f -> GrowthFinding(
             "High weight-for-age",
-            "Above +2 SD. Possible overweight — review portion size and sugar intake.",
+            "Above +2 SD. Weight for height shows whether this is overweight or simply a big child.",
             DomainStatus.CONCERN,
         )
         else -> GrowthFinding("Weight normal", "Weight-for-age is within the normal range (-2 to +2 SD).", DomainStatus.ON_TRACK)
@@ -86,15 +91,20 @@ object GrowthInterpretation {
     }
 
     fun bmiForAge(z: Float): GrowthFinding = when {
-        z > 1.645f -> GrowthFinding(
+        z > 3f -> GrowthFinding(
             "Obesity",
-            "BMI-for-age is above the 95th percentile (+1.645 SD). Advise nutrition counselling and activity.",
+            "Weight for height is above +3 SD. Advise nutrition counselling and active play.",
+            DomainStatus.CONCERN,
+        )
+        z > 2f -> GrowthFinding(
+            "Overweight",
+            "Weight for height is above +2 SD. Look at sweet drinks, snacks and play, and measure again in a month.",
             DomainStatus.CONCERN,
         )
         z > 1f -> GrowthFinding(
-            "Overweight",
-            "BMI-for-age is above +1 SD (about the 85th percentile). Monitor weight gain and diet.",
-            DomainStatus.CONCERN,
+            "Slightly heavy for height",
+            "Between +1 and +2 SD. Not overweight. Keep feeding as usual and measure again at the next visit.",
+            DomainStatus.ON_TRACK,
         )
         z < -3f -> GrowthFinding(
             "Severe wasting",

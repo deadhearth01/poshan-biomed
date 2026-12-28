@@ -31,10 +31,10 @@ object AppLocale {
         }
     }
 
-    /** The tag actually in effect, falling back to the system language then English. */
+    /** The language on screen: the one chosen here, else the phone's own when the app has it. */
     fun current(): String {
-        val app = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-        if (app.isNotBlank()) return app.substringBefore(",")
-        return ENGLISH
+        val app = AppCompatDelegate.getApplicationLocales()
+        val language = (if (app.isEmpty) LocaleListCompat.getAdjustedDefault() else app)[0]?.language
+        return language.takeIf { code -> supported.any { it.first == code } } ?: ENGLISH
     }
 }

@@ -26,7 +26,8 @@ object Routes {
     const val ASSESSMENT_INTRO = "assessment_intro"
     const val CATEGORY_OVERVIEW = "category_overview"
     const val CATEGORY_INTRO = "category_intro/{category}"
-    const val QUESTION = "question/{category}"
+    /** [question] with `only` set corrects one answer and returns. */
+    const val QUESTION = "question/{category}?only={only}"
     const val CATEGORY_REVIEW = "category_review/{category}"
     const val NUTRITION = "nutrition"
 
@@ -74,6 +75,6 @@ object Routes {
 
     fun moduleDetail(module: String) = "module_detail/$module"
     fun categoryIntro(category: String) = "category_intro/$category"
-    fun question(category: String) = "question/$category"
+    fun question(category: String, only: String? = null) = "question/$category" + (only?.let { "?only=$it" } ?: "")
     fun categoryReview(category: String) = "category_review/$category"
 }

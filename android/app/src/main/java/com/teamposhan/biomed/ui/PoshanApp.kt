@@ -2,30 +2,22 @@
 
 package com.teamposhan.biomed.ui
 
-import com.teamposhan.biomed.ui.screens.gaze.GazeResultScreen
-import com.teamposhan.biomed.ui.screens.gaze.GazeSessionScreen
-import com.teamposhan.biomed.ui.screens.gaze.GazeIntroScreen
-import com.teamposhan.biomed.domain.attention.stoodOut
-import com.teamposhan.biomed.gaze.SessionPlan
-import androidx.compose.ui.res.stringResource
-import com.teamposhan.biomed.R
-import androidx.compose.animation.core.tween
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.Modifier
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,83 +25,99 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.teamposhan.biomed.R
 import com.teamposhan.biomed.data.local.PoshanContainer
 import com.teamposhan.biomed.data.model.AssessmentCategory
-import com.teamposhan.biomed.data.model.UserRole
+import com.teamposhan.biomed.data.model.AssessmentSession
+import com.teamposhan.biomed.data.model.AttentionResult
+import com.teamposhan.biomed.data.model.Sex
 import com.teamposhan.biomed.domain.age.AgeCalculator
+import com.teamposhan.biomed.domain.attention.stoodOut
+import com.teamposhan.biomed.domain.growth.GrowthStandards
+import com.teamposhan.biomed.domain.growth.SampleGrowthData
 import com.teamposhan.biomed.domain.milestones.AgeBand
+import com.teamposhan.biomed.domain.report.ReportBuilder
+import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
+import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.locale.AppLocale
+import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.NavItem
 import com.teamposhan.biomed.ui.components.PoshanBottomBar
+import com.teamposhan.biomed.ui.components.PoshanLoader
 import com.teamposhan.biomed.ui.components.PoshanScaffold
+import com.teamposhan.biomed.ui.components.ProvideSpeaker
+import com.teamposhan.biomed.ui.components.ReadAloudAction
 import com.teamposhan.biomed.ui.components.RepeatModuleDialog
-import com.teamposhan.biomed.ui.screens.ModuleDetail
-import com.teamposhan.biomed.ui.screens.ModuleDetailScreen
-import com.teamposhan.biomed.ui.screens.ProfileScreen
 import com.teamposhan.biomed.ui.navigation.Routes
-import com.teamposhan.biomed.ui.screens.AssessmentResultsScreen
+import com.teamposhan.biomed.ui.screens.AboutAction
+import com.teamposhan.biomed.ui.screens.AboutScreen
 import com.teamposhan.biomed.ui.screens.AssessmentIntroScreen
+import com.teamposhan.biomed.ui.screens.AssessmentResultsScreen
 import com.teamposhan.biomed.ui.screens.AssessmentReviewScreen
+import com.teamposhan.biomed.ui.screens.Backup
 import com.teamposhan.biomed.ui.screens.CategoryIntroScreen
 import com.teamposhan.biomed.ui.screens.CategoryOverviewScreen
 import com.teamposhan.biomed.ui.screens.CategoryReviewScreen
 import com.teamposhan.biomed.ui.screens.ChildFormScreen
 import com.teamposhan.biomed.ui.screens.ChildListScreen
+import com.teamposhan.biomed.ui.screens.ChildSwitcherAction
+import com.teamposhan.biomed.ui.screens.ChildTimelineScreen
 import com.teamposhan.biomed.ui.screens.ConsentScreen
+import com.teamposhan.biomed.ui.screens.EarlyMarkerIntroScreen
+import com.teamposhan.biomed.ui.screens.EarlyMarkerQuestionScreen
+import com.teamposhan.biomed.ui.screens.EarlyMarkerResultScreen
+import com.teamposhan.biomed.ui.screens.GrowthChartDetailScreen
+import com.teamposhan.biomed.ui.screens.GrowthChartsHubScreen
+import com.teamposhan.biomed.ui.screens.GrowthPoint
 import com.teamposhan.biomed.ui.screens.GuideScreen
 import com.teamposhan.biomed.ui.screens.HomeScreen
 import com.teamposhan.biomed.ui.screens.ImmunizationScreen
 import com.teamposhan.biomed.ui.screens.LanguageScreen
 import com.teamposhan.biomed.ui.screens.LoginScreen
-import com.teamposhan.biomed.ui.screens.NutritionScreen
-import com.teamposhan.biomed.ui.screens.PermissionsScreen
-import com.teamposhan.biomed.ui.screens.ProfileSetupScreen
-import com.teamposhan.biomed.ui.screens.QuestionScreen
-import com.teamposhan.biomed.data.model.Sex
-import com.teamposhan.biomed.domain.growth.GrowthStandards
-import com.teamposhan.biomed.domain.growth.SampleGrowthData
-import com.teamposhan.biomed.ui.screens.GrowthPoint
-import com.teamposhan.biomed.ui.screens.ChildSwitcherAction
-import com.teamposhan.biomed.ui.screens.AboutAction
-import com.teamposhan.biomed.ui.screens.ProfileAction
-import com.teamposhan.biomed.ui.screens.EarlyMarkerIntroScreen
+import com.teamposhan.biomed.ui.screens.ModuleDetail
+import com.teamposhan.biomed.ui.screens.ModuleDetailScreen
 import com.teamposhan.biomed.ui.screens.NutritionBackgroundScreen
 import com.teamposhan.biomed.ui.screens.NutritionQuestionScreen
 import com.teamposhan.biomed.ui.screens.NutritionResultScreen
-import com.teamposhan.biomed.ui.screens.EarlyMarkerQuestionScreen
-import com.teamposhan.biomed.ui.screens.EarlyMarkerResultScreen
-import com.teamposhan.biomed.ui.screens.AboutScreen
-import com.teamposhan.biomed.ui.screens.ChildTimelineScreen
-import com.teamposhan.biomed.ui.screens.GrowthChartDetailScreen
-import com.teamposhan.biomed.ui.screens.GrowthChartsHubScreen
-import com.teamposhan.biomed.ui.screens.growthHistoryFor
+import com.teamposhan.biomed.ui.screens.NutritionScreen
+import com.teamposhan.biomed.ui.screens.PermissionsScreen
+import com.teamposhan.biomed.ui.screens.ProfileAction
+import com.teamposhan.biomed.ui.screens.ProfileScreen
+import com.teamposhan.biomed.ui.screens.ProfileSetupScreen
+import com.teamposhan.biomed.ui.screens.QuestionScreen
 import com.teamposhan.biomed.ui.screens.ReportScreen
-import com.teamposhan.biomed.ui.screens.ResultScreen
 import com.teamposhan.biomed.ui.screens.UserTypeScreen
 import com.teamposhan.biomed.ui.screens.VitaminDScreen
+import com.teamposhan.biomed.ui.screens.aboutSpokenText
+import com.teamposhan.biomed.ui.screens.categoryName
+import com.teamposhan.biomed.ui.screens.gaze.GazeIntroScreen
+import com.teamposhan.biomed.ui.screens.gaze.GazeResultScreen
+import com.teamposhan.biomed.ui.screens.gaze.GazeSessionScreen
+import com.teamposhan.biomed.ui.screens.growthHistoryFor
 import com.teamposhan.biomed.ui.theme.PoshanTheme
-import androidx.compose.material3.Text
 
 // Children is reached from the app-bar action on Home rather than a tab: switching child
 // is a context change, not a destination, and it kept stealing a third of the bottom bar.
-private val bottomItems = listOf(
-    NavItem(Routes.HOME, "Home", Icons.Filled.Home),
-    NavItem(Routes.REPORT, "Report", Icons.Filled.BarChart),
+@Composable
+private fun bottomItems() = listOf(
+    NavItem(Routes.HOME, tr("Home"), Icons.Filled.Home),
+    NavItem(Routes.REPORT, tr("Report"), Icons.Filled.BarChart),
 )
 
 @Composable
-fun PoshanApp(container: PoshanContainer) {
+fun PoshanApp(container: PoshanContainer, nav: NavHostController = rememberNavController()) {
     val vm: AppViewModel = viewModel(factory = AppViewModelFactory(container))
-    val nav = rememberNavController()
 
     // Push local changes to the cloud every few seconds for as long as the app is open.
     //
@@ -123,853 +131,618 @@ fun PoshanApp(container: PoshanContainer) {
         onDispose { vm.stopContinuousSync() }
     }
 
+    PoshanTheme {
+        // Wait until we know whether onboarding is done, so the app resumes where it left off.
+        val onboarded by vm.onboarded.collectAsState()
+        when (val done = onboarded) {
+            null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { PoshanLoader() }
+            else -> ProvideSpeaker { Pages(vm, nav, if (done) Routes.HOME else Routes.LANGUAGE) }
+        }
+    }
+}
+
+@Composable
+private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
     val role by vm.role.collectAsState()
     val children by vm.children.collectAsState()
     val activeChild by vm.activeChild.collectAsState()
     val session by vm.session.collectAsState()
     val sessions by vm.sessions.collectAsState()
-    val syncState by vm.syncState.collectAsState()
-    val syncing by vm.syncing.collectAsState()
-    val gaze by vm.lastGaze.collectAsState()
-    val onboarded by vm.onboarded.collectAsState()
     // Typed once on the sign-in page; the profile page starts from it instead of asking again.
-    var phone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("") }
 
-    PoshanTheme {
-        // Wait until we know whether onboarding is done, so the app resumes where it left off.
-        val start = onboarded
-        if (start == null) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
-            ) {
-                com.teamposhan.biomed.ui.components.PoshanLoader()
+    val child = activeChild
+    val visitAge = child?.let { vm.visitAgeMonths(it) } ?: 12f
+    val about = child?.let { "${it.name} · ${AgeCalculator.format(vm.ageMonths(it))}" }
+    val mine = sessions.filter { it.childId == child?.id }
+    // Derived from observed state, and preferring the visit in progress. Reading the repository
+    // directly did not recompose when an answer was saved, so finished parts kept showing as
+    // not started.
+    val latest = child?.let { c -> session?.takeIf { it.childId == c.id } ?: mine.maxByOrNull { it.startedAt } }
+    val home = { nav.popBackStack(Routes.HOME, inclusive = false) }
+
+    val motion = MaterialTheme.motionScheme
+    NavHost(
+        navController = nav,
+        startDestination = start,
+        enterTransition = { slideInHorizontally(motion.defaultSpatialSpec()) { it / 8 } + fadeIn(motion.defaultEffectsSpec()) },
+        exitTransition = { fadeOut(motion.fastEffectsSpec()) },
+        popEnterTransition = { fadeIn(motion.defaultEffectsSpec()) },
+        popExitTransition = { slideOutHorizontally(motion.fastSpatialSpec()) { it / 8 } + fadeOut(motion.fastEffectsSpec()) },
+    ) {
+        // ---- first run --------------------------------------------------------
+
+        composable(Routes.LANGUAGE) {
+            LanguageScreen(current = AppLocale.current()) { code ->
+                vm.setLanguage(code)
+                nav.navigate(Routes.GUIDE)
             }
-            return@PoshanTheme
+        }
+        composable(Routes.GUIDE) { GuideScreen { nav.navigate(Routes.LOGIN) } }
+        composable(Routes.LOGIN) {
+            LoginScreen(onPhoneLogin = { phone = it; nav.navigate(Routes.CONSENT) }, onGuest = { nav.navigate(Routes.CONSENT) })
+        }
+        composable(Routes.CONSENT) {
+            ConsentScreen(vm.canBackUp) { backup ->
+                vm.setBackup(backup)
+                nav.navigate(Routes.PERMISSIONS)
+            }
+        }
+        composable(Routes.PERMISSIONS) { PermissionsScreen { nav.navigate(Routes.USER_TYPE) } }
+        composable(Routes.USER_TYPE) {
+            UserTypeScreen { picked ->
+                vm.setRoleHint(picked)
+                nav.navigate(Routes.PROFILE_SETUP)
+            }
+        }
+        composable(Routes.PROFILE_SETUP) {
+            ProfileSetupScreen(role = role, initialPhone = phone) { profile ->
+                vm.completeOnboarding(role, profile)
+                nav.navigate(Routes.HOME) { popUpTo(Routes.LANGUAGE) { inclusive = true } }
+            }
         }
 
-        val motion = MaterialTheme.motionScheme
-        NavHost(
-            navController = nav,
-            startDestination = if (start) Routes.HOME else Routes.LANGUAGE,
-            enterTransition = { slideInHorizontally(motion.defaultSpatialSpec()) { it / 8 } + fadeIn(motion.defaultEffectsSpec()) },
-            exitTransition = { fadeOut(motion.fastEffectsSpec()) },
-            popEnterTransition = { fadeIn(motion.defaultEffectsSpec()) },
-            popExitTransition = { slideOutHorizontally(motion.fastSpatialSpec()) { it / 8 } + fadeOut(motion.fastEffectsSpec()) },
-        ) {
-            composable(Routes.LANGUAGE) {
-                LanguageScreen(current = AppLocale.current()) { code ->
-                    vm.setLanguage(code)
-                    nav.navigate(Routes.GUIDE)
-                }
-            }
-            composable(Routes.GUIDE) { GuideScreen { nav.navigate(Routes.LOGIN) } }
-            composable(Routes.LOGIN) {
-                LoginScreen(onPhoneLogin = { phone = it; nav.navigate(Routes.CONSENT) }, onGuest = { nav.navigate(Routes.CONSENT) })
-            }
-            composable(Routes.CONSENT) { ConsentScreen { nav.navigate(Routes.PERMISSIONS) } }
-            composable(Routes.PERMISSIONS) { PermissionsScreen { nav.navigate(Routes.USER_TYPE) } }
-            composable(Routes.USER_TYPE) {
-                UserTypeScreen { picked ->
-                    vm.setRoleHint(picked)
-                    nav.navigate(Routes.PROFILE_SETUP)
-                }
-            }
-            composable(Routes.PROFILE_SETUP) {
-                ProfileSetupScreen(role = role, initialPhone = phone) { profile ->
-                    vm.completeOnboarding(role, profile)
-                    nav.navigate(Routes.HOME) { popUpTo(Routes.LANGUAGE) { inclusive = true } }
-                }
-            }
+        // ---- the two tabs -----------------------------------------------------
 
-            // ---- main shell with bottom navigation --------------------------------
+        composable(Routes.HOME) {
+            val syncState by vm.syncState.collectAsState()
+            val syncing by vm.syncing.collectAsState()
+            val backup by vm.backup.collectAsState()
+            MainShell(
+                nav, Routes.HOME, stringResource(R.string.app_name), compact = true,
+                actions = {
+                    ReadAloudAction({
+                        if (child == null) tr("No child added yet. Tap add child to begin.")
+                        else "${child.name}, ${AgeCalculator.format(vm.ageMonths(child))}. " + tr("Tap the highlighted card to continue the screening.")
+                    })
+                    AboutAction(onClick = { nav.navigate(Routes.ABOUT) })
+                    ProfileAction(onClick = { nav.navigate(Routes.PROFILE) })
+                    ChildSwitcherAction(child = child, childCount = children.size, onClick = { nav.navigate(Routes.CHILD_LIST) })
+                },
+            ) {
+                // Set when someone opens a part this child has already finished: its name, where
+                // it leads, and the visit that holds the finished result.
+                var repeat by remember { mutableStateOf<Triple<String, String, AssessmentSession>?>(null) }
 
-            composable(Routes.HOME) {
-                MainShell(
-                    nav,
-                    Routes.HOME,
-                    actions = {
-                        com.teamposhan.biomed.ui.components.ReadAloudAction(
-                            textProvider = {
-                                val c = activeChild
-                                if (c == null) {
-                                    "No child added yet. Tap add child to begin."
-                                } else {
-                                    "${c.name}, ${AgeCalculator.format(vm.ageMonths(c))}. " +
-                                        "Tap the highlighted card to continue the screening."
-                                }
-                            },
-                        )
-                        ProfileAction(onClick = { nav.navigate(Routes.PROFILE) })
-                        AboutAction(onClick = { nav.navigate(Routes.ABOUT) })
-                        ChildSwitcherAction(
-                            child = activeChild,
-                            childCount = children.size,
-                            onClick = { nav.navigate(Routes.CHILD_LIST) },
-                        )
-                    },
-                ) {
-                    // Derived from observed state, and preferring the in-progress draft.
-                    // Reading the repo directly here did not recompose when an answer was
-                    // saved, so finished modules kept showing as not started.
-                    val latest = activeChild?.let { c ->
-                        session?.takeIf { it.childId == c.id }
-                            ?: sessions.filter { it.childId == c.id }.maxByOrNull { it.startedAt }
-                    }
-                    // Set when someone opens a module this child has already finished: where it
-                    // leads, and the visit that holds the finished result.
-                    var repeatPrompt by remember {
-                        mutableStateOf<Triple<String, String, com.teamposhan.biomed.data.model.AssessmentSession>?>(null)
-                    }
-
-                    // Opens a module, asking first if it has been done before. Half-finished
-                    // ones resume silently: the saved answers simply show through.
-                    val openModule: (AppViewModel.Module, String, String) -> Unit =
-                        { module, name, route ->
-                            val child = activeChild
-                            if (child == null) {
-                                nav.navigate(Routes.CHILD_FORM)
-                            } else {
-                                when (val opening = vm.openingOf(child, module)) {
-                                    is AppViewModel.Opening.DoneBefore ->
-                                        repeatPrompt = Triple(name, route, opening.session)
-                                    AppViewModel.Opening.Enter -> {
-                                        vm.startSession(child)
-                                        nav.navigate(route)
-                                    }
-                                }
-                            }
+                // Opens a part of the visit, asking first if it has been done before.
+                // Half-finished ones resume silently: the saved answers simply show through.
+                fun open(module: AppViewModel.Module, name: String, route: String) {
+                    if (child == null) return nav.navigate(Routes.CHILD_FORM)
+                    when (val opening = vm.openingOf(child, module)) {
+                        is AppViewModel.Opening.DoneBefore -> repeat = Triple(name, route, opening.session)
+                        AppViewModel.Opening.Enter -> {
+                            vm.startSession(child)
+                            nav.navigate(route)
                         }
-
-                    repeatPrompt?.let { (name, route, done) ->
-                        RepeatModuleDialog(
-                            moduleName = name,
-                            completedAt = done.completedAt ?: done.startedAt,
-                            onViewResult = {
-                                repeatPrompt = null
-                                nav.navigate(Routes.sessionReport(done.id))
-                            },
-                            onRepeat = {
-                                repeatPrompt = null
-                                // A separate assessment, so the earlier one survives
-                                // with its own date instead of being written over.
-                                activeChild?.let { vm.startSession(it, forceNew = true) }
-                                nav.navigate(route)
-                            },
-                            onDismiss = { repeatPrompt = null },
-                        )
                     }
+                }
 
-                    HomeScreen(
-                        role = role,
-                        child = activeChild,
-                        latest = latest,
-                        sessions = activeChild?.let { c -> sessions.filter { it.childId == c.id } } ?: emptyList(),
-                        syncMessage = syncState?.message,
-                        syncing = syncing,
-                        onSync = { vm.syncNow() },
-                        onStartAssessment = {
-                            openModule(
-                                AppViewModel.Module.MILESTONES,
-                                "Growth and everyday skills",
-                                Routes.ASSESSMENT_INTRO,
-                            )
+                repeat?.let { (name, route, done) ->
+                    RepeatModuleDialog(
+                        moduleName = name,
+                        completedAt = done.completedAt ?: done.startedAt,
+                        onViewResult = {
+                            repeat = null
+                            nav.navigate(Routes.sessionReport(done.id))
                         },
-                        onAttention = {
-                            val child = activeChild
-                            if (child == null) {
-                                nav.navigate(Routes.CHILD_FORM)
-                            } else {
-                                // Under 9 months there is no camera task worth running —
-                                // the probes depend on skills the child does not have yet —
-                                // so the module IS the caregiver questionnaire.
-                                val route = if (vm.visitAgeMonths(child) < SessionPlan.MIN_MONTHS) {
-                                    Routes.EARLY_MARKERS_INTRO
-                                } else {
-                                    Routes.ATTENTION_INTRO
-                                }
-                                openModule(
-                                    AppViewModel.Module.ATTENTION,
-                                    "Looking and attention",
-                                    route,
-                                )
-                            }
+                        onRepeat = {
+                            repeat = null
+                            // A separate assessment, so the earlier one survives with its own
+                            // date instead of being written over.
+                            child?.let { vm.startSession(it, forceNew = true) }
+                            nav.navigate(route)
                         },
-                        onVitaminD = {
-                            openModule(
-                                AppViewModel.Module.VITAMIN_D,
-                                "Sunlight and vitamin D",
-                                Routes.VITAMIN_D,
-                            )
-                        },
-                        onImmunization = {
-                            val child = activeChild
-                            if (child == null) {
-                                nav.navigate(Routes.CHILD_FORM)
-                            } else {
-                                vm.startSession(child)
-                                nav.navigate(Routes.IMMUNIZATION)
-                            }
-                        },
-                        onReport = { nav.navigate(Routes.REPORT) },
-                        onAddChild = { nav.navigate(Routes.CHILD_FORM) },
-                        onOpenChild = { nav.navigate(Routes.CHILD_LIST) },
-                        onGrowthCharts = { nav.navigate(Routes.GROWTH) },
+                        onDismiss = { repeat = null },
                     )
                 }
-            }
 
-            composable(Routes.CHILD_LIST) {
-                MainShell(nav, Routes.CHILD_LIST, title = "Children") {
-                    ChildListScreen(
-                        children = children,
-                        onOpen = { child ->
-                            vm.setActiveChild(child)
-                            nav.navigate(Routes.childDetail(child.id))
-                        },
-                        onEdit = { child -> nav.navigate(Routes.childEdit(child.id)) },
-                        onDelete = { child -> vm.deleteChild(child.id) },
-                        onAdd = { nav.navigate(Routes.CHILD_FORM) },
-                    )
-                }
-            }
-
-            composable(
-                Routes.MODULE_DETAIL,
-                arguments = listOf(navArgument("module") { type = NavType.StringType }),
-            ) { entry ->
-                val module = runCatching {
-                    ModuleDetail.valueOf(entry.arguments?.getString("module").orEmpty())
-                }.getOrDefault(ModuleDetail.MILESTONES)
-                val child = activeChild
-                val latestSession = session ?: child?.let { vm.latestFor(it.id) }
-                PoshanScaffold(title = "Answers", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        ModuleDetailScreen(
-                            child = child,
-                            session = latestSession,
-                            module = module,
-                            onDone = { nav.popBackStack() },
-                        )
-                    }
-                }
-            }
-
-            composable(
-                Routes.CHILD_EDIT,
-                arguments = listOf(navArgument("childId") { type = NavType.StringType }),
-            ) { entry ->
-                val childId = entry.arguments?.getString("childId")
-                val existing = children.firstOrNull { it.id == childId }
-                PoshanScaffold(title = "Edit child", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        if (existing == null) {
-                            // Deleted from another screen while this one was open.
-                            LaunchedEffect(Unit) { nav.popBackStack() }
-                        } else {
-                            ChildFormScreen(existing = existing) { updated ->
-                                vm.updateChild(updated)
-                                // Keep the active child in step, or the home screen would go
-                                // on showing the values as they were before the edit.
-                                if (activeChild?.id == updated.id) vm.setActiveChild(updated)
-                                nav.popBackStack()
-                            }
-                        }
-                    }
-                }
-            }
-
-            composable(Routes.PROFILE) {
-                val profile by vm.profile.collectAsState()
-                PoshanScaffold(title = "Your profile", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        ProfileScreen(
-                            profile = profile,
-                            onSave = { vm.updateProfile(it) },
-                            onDone = { nav.popBackStack() },
-                        )
-                    }
-                }
-            }
-
-            composable(Routes.CHILD_FORM) {
-                PoshanScaffold(title = "Child details", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(
-                        Modifier.padding(padding)
-                    ) {
-                        ChildFormScreen(existing = null, createdBy = role) { child ->
-                            vm.addChild(child)
-                            vm.setActiveChild(child)
-                            nav.popBackStack()
-                        }
-                    }
-                }
-            }
-
-            composable(
-                Routes.CHILD_DETAIL,
-                arguments = listOf(navArgument("childId") { type = NavType.StringType }),
-            ) { entry ->
-                val childId = entry.arguments?.getString("childId").orEmpty()
-                val child = children.firstOrNull { it.id == childId }
-                PoshanScaffold(title = child?.name ?: "Child", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        if (child != null) {
-                            ChildTimelineScreen(
-                                child = child,
-                                sessions = sessions.filter { it.childId == child.id },
-                                onOpenReport = { session ->
-                                    vm.setActiveChild(child)
-                                    nav.navigate(Routes.sessionReport(session.id))
-                                },
-                                onOpenCharts = {
-                                    vm.setActiveChild(child)
-                                    nav.navigate(Routes.GROWTH)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-
-            // ---- assessment flow --------------------------------------------------
-
-            composable(Routes.ASSESSMENT_INTRO) {
-                val child = activeChild
-                PoshanScaffold(title = "Screening", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        if (child != null) {
-                            AssessmentIntroScreen(
-                                childName = child.name,
-                                ageLabel = "${AgeCalculator.format(vm.ageMonths(child))} · ${AgeBand.forAge(vm.ageMonths(child)).label}",
-                                onStart = { nav.navigate(Routes.CATEGORY_OVERVIEW) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            composable(Routes.CATEGORY_OVERVIEW) {
-                PoshanScaffold(title = "Categories", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        CategoryOverviewScreen(
-                            categories = vm.scoredCategories(),
-                            nutritionDone = session?.nutrition != null,
-                            onOpenCategory = { nav.navigate(Routes.categoryIntro(it.name)) },
-                            // Feeding questions first, then the measurements screen.
-                        onOpenNutrition = { nav.navigate(Routes.NUTRITION_QUESTIONS) },
-                            onReview = { nav.navigate(Routes.ASSESSMENT_REVIEW) },
-                        )
-                    }
-                }
-            }
-
-            composable(
-                Routes.CATEGORY_INTRO,
-                arguments = listOf(navArgument("category") { type = NavType.StringType }),
-            ) { entry ->
-                val category = categoryOf(entry.arguments?.getString("category"))
-                PoshanScaffold(title = "Category", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        CategoryIntroScreen(
-                            category = category,
-                            questionCount = vm.questionsFor(category).size,
-                            onStart = { nav.navigate(Routes.question(category.name)) },
-                        )
-                    }
-                }
-            }
-
-            composable(
-                Routes.QUESTION,
-                arguments = listOf(navArgument("category") { type = NavType.StringType }),
-            ) { entry ->
-                val category = categoryOf(entry.arguments?.getString("category"))
-                val questions = vm.questionsFor(category)
-                val answersById = session?.answers?.associateBy { it.questionId } ?: emptyMap()
-                PoshanScaffold(
-                    title = "",
-                    onBack = { nav.popBackStack() },
-                ) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        QuestionScreen(
-                            category = category,
-                            questions = questions,
-                            answersById = answersById,
-                            currentBand = vm.currentBand(),
-                            onAnswer = { q, r -> vm.answer(q.id, q.category, r) },
-                            onFinish = { nav.navigate(Routes.categoryReview(category.name)) },
-                        )
-                    }
-                }
-            }
-
-            composable(
-                Routes.CATEGORY_REVIEW,
-                arguments = listOf(navArgument("category") { type = NavType.StringType }),
-            ) { entry ->
-                val category = categoryOf(entry.arguments?.getString("category"))
-                val questions = vm.questionsFor(category)
-                val answersById = session?.answers?.associateBy { it.questionId } ?: emptyMap()
-                PoshanScaffold(title = "Review", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        CategoryReviewScreen(
-                            category = category,
-                            questions = questions,
-                            answersById = answersById,
-                            onEdit = { nav.navigate(Routes.question(category.name)) },
-                            onContinue = { nav.popBackStack(Routes.CATEGORY_OVERVIEW, inclusive = false) },
-                        )
-                    }
-                }
-            }
-
-            composable(Routes.NUTRITION) {
-                PoshanScaffold(title = "Nutrition & growth", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        NutritionScreen(
-                            ageMonths = activeChild?.let { vm.visitAgeMonths(it) } ?: 12f,
-                            // Needed for the z-scores that decide whether the arm
-                            // measurement is prompted.
-                            sex = activeChild?.sex
-                                ?: com.teamposhan.biomed.data.model.Sex.OTHER,
-                            initial = session?.nutrition,
-                            measurement = session?.growth,
-                            onSave = { nutrition, measurement ->
-                                vm.saveNutrition(nutrition)
-                                vm.saveGrowth(measurement)
-                                nav.popBackStack()
-                            },
-                        )
-                    }
-                }
-            }
-
-            // ---- nutrition questionnaire -----------------------------------------
-
-            composable(Routes.NUTRITION_QUESTIONS) {
-                val child = activeChild
-                PoshanScaffold(title = "Feeding", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        NutritionQuestionScreen(
-                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
-                            answers = session?.nutritionAnswers ?: emptyMap(),
-                            onAnswer = { q, r -> vm.answerNutrition(q.id, r) },
-                            onFinish = {
-                                // The background set is asked once; skip straight past it
-                                // when this child already has it on file.
-                                val hasBackground = (child?.nutritionBackground?.size ?: 0) >= 10
-                                if (hasBackground) {
-                                    nav.navigate(Routes.NUTRITION_RESULT)
-                                } else {
-                                    nav.navigate(Routes.NUTRITION_BACKGROUND)
-                                }
-                            },
-                        )
-                    }
-                }
-            }
-
-            composable(Routes.NUTRITION_BACKGROUND) {
-                val child = activeChild
-                PoshanScaffold(title = "Background", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        NutritionBackgroundScreen(
-                            answers = child?.nutritionBackground ?: emptyMap(),
-                            onAnswer = { q, r -> vm.answerNutritionBackground(q.id, r) },
-                            onFinish = { nav.navigate(Routes.NUTRITION_RESULT) },
-                        )
-                    }
-                }
-            }
-
-            composable(Routes.NUTRITION_RESULT) {
-                val child = activeChild
-                PoshanScaffold(title = "Feeding", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        NutritionResultScreen(
-                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
-                            answers = (session?.nutritionAnswers ?: emptyMap()) +
-                                (child?.nutritionBackground ?: emptyMap()),
-                            onDone = { nav.popBackStack(Routes.HOME, inclusive = false) },
-                        )
-                    }
-                }
-            }
-
-            composable(Routes.ASSESSMENT_REVIEW) {
-                PoshanScaffold(title = "Review", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        AssessmentReviewScreen(
-                            categories = vm.scoredCategories(),
-                            nutrition = session?.nutrition,
-                            growthZ = session?.growthZ,
-                            dq = vm.liveDq(),
-                            onSubmit = {
-                                vm.finalize()
-                                nav.navigate(Routes.RESULT) { popUpTo(Routes.HOME) { inclusive = false } }
-                            },
-                        )
-                    }
-                }
-            }
-
-            // ---- module 2 ---------------------------------------------------------
-
-            composable(Routes.ATTENTION_INTRO) {
-                val child = activeChild
-                PoshanScaffold(title = stringResource(R.string.gaze_title), onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        if (child != null) GazeIntroScreen(child.name, vm.visitAgeMonths(child)) { nav.navigate(Routes.ATTENTION_SESSION) }
-                    }
-                }
-            }
-
-            composable(Routes.ATTENTION_SESSION) {
-                val child = activeChild ?: return@composable
-                GazeSessionScreen(
-                    childName = child.name,
-                    ageMonths = vm.visitAgeMonths(child),
-                    before = remember { vm.gazeBefore().stoodOut() },
-                    onComplete = { result, replay ->
-                        vm.saveGaze(result, replay)
-                        // Going back from the result should not start the camera again.
-                        nav.navigate(Routes.ATTENTION_RESULT) { popUpTo(Routes.ATTENTION_INTRO) }
-                    },
-                    onUnsupported = { nav.navigate(Routes.EARLY_MARKERS_INTRO) { popUpTo(Routes.ATTENTION_INTRO) { inclusive = true } } },
-                    onStopped = { nav.popBackStack() },
-                )
-            }
-
-            // ---- module 2, caregiver-report half ----------------------------------
-
-            composable(Routes.EARLY_MARKERS_INTRO) {
-                val child = activeChild
-                PoshanScaffold(title = "Early markers", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        if (child != null) {
-                            EarlyMarkerIntroScreen(
-                                childName = child.name,
-                                ageMonths = vm.ageMonths(child),
-                                onStart = { nav.navigate(Routes.EARLY_MARKERS_QUESTIONS) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            composable(Routes.EARLY_MARKERS_QUESTIONS) {
-                val child = activeChild
-                PoshanScaffold(title = "", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        EarlyMarkerQuestionScreen(
-                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
-                            answers = session?.markerAnswers ?: emptyMap(),
-                            onAnswer = { q, r -> vm.answerMarker(q.id, r) },
-                            onFinish = { nav.navigate(Routes.EARLY_MARKERS_RESULT) },
-                        )
-                    }
-                }
-            }
-
-            composable(Routes.EARLY_MARKERS_RESULT) {
-                val child = activeChild
-                PoshanScaffold(
-                    title = "Early markers",
-                    onBack = { nav.popBackStack() },
-                    actions = {
-                        com.teamposhan.biomed.ui.components.ReadAloudAction(
-                            textProvider = { "Early marker questions complete." },
-                        )
-                    },
-                ) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        EarlyMarkerResultScreen(
-                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
-                            answers = session?.markerAnswers ?: emptyMap(),
-                            onDone = { nav.popBackStack(Routes.HOME, inclusive = false) },
-                        )
-                    }
-                }
-            }
-
-            composable(Routes.ATTENTION_RESULT) {
-                val played = gaze?.takeIf { it.sessionId == session?.id }
-                PoshanScaffold(title = stringResource(R.string.gaze_title), onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        GazeResultScreen(
-                            result = played?.result ?: session?.attention ?: com.teamposhan.biomed.data.model.AttentionResult(),
-                            before = remember(session?.id) { vm.gazeBefore() },
-                            replay = played?.replay,
-                            earlierKept = played?.earlierKept == true,
-                            onAgain = { nav.navigate(Routes.ATTENTION_SESSION) { popUpTo(Routes.ATTENTION_INTRO) } },
-                            // The camera half is only half of module 2; the marker questions
-                            // capture what a camera cannot see.
-                            onContinue = { nav.navigate(Routes.EARLY_MARKERS_INTRO) },
-                        )
-                    }
-                }
-            }
-
-            // ---- module 3 + tracking ---------------------------------------------
-
-            composable(Routes.VITAMIN_D) {
-                val child = activeChild
-                PoshanScaffold(title = "Vitamin D", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        VitaminDScreen(
-                            ageMonths = child?.let { vm.visitAgeMonths(it) } ?: 12f,
-                            // Latitude drives the sun-window calculation, which is
-                            // deterministic and offline. Null simply hides that card.
-                            latitude = vm.lastKnownLatitude(),
-                            answers = session?.vitaminDAnswers ?: emptyMap(),
-                            prophylaxisStatus = runCatching {
-                                com.teamposhan.biomed.domain.risk.ProphylaxisStatus.valueOf(
-                                    session?.prophylaxisStatus ?: "NOT_ASKED"
-                                )
-                            }.getOrDefault(com.teamposhan.biomed.domain.risk.ProphylaxisStatus.NOT_ASKED),
-                            skinIta = session?.skinItaDegrees,
-                            onSkinIta = { vm.setSkinIta(it) },
-                            onProphylaxisStatus = { vm.setProphylaxisStatus(it) },
-                            onAnswer = { id, response -> vm.answerVitaminD(id, response) },
-                            onSave = {
-                                vm.completeVitaminD()
-                                nav.popBackStack(Routes.HOME, inclusive = false)
-                            },
-                        )
-                    }
-                }
-            }
-
-            composable(Routes.IMMUNIZATION) {
-                val child = activeChild
-                PoshanScaffold(title = "Immunization", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        if (child != null) {
-                            ImmunizationScreen(
-                                // Vaccines follow actual age, not age corrected for early birth.
-                                ageMonths = vm.chronologicalMonths(child),
-                                given = session?.givenVaccines?.toSet() ?: emptySet(),
-                                onToggle = { vm.toggleVaccine(it) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            // ---- results ----------------------------------------------------------
-
-            composable(Routes.RESULT) {
-                val child = activeChild
-                val latestSession = session ?: child?.let { vm.latestFor(it.id) }
-                PoshanScaffold(title = "Result", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        AssessmentResultsScreen(
-                            child = child,
-                            session = latestSession,
-                            liveDq = vm.liveDq(),
-                            liveCategories = vm.scoredCategories(),
-                            onReport = { nav.navigate(Routes.REPORT) },
-                            onDone = { nav.popBackStack(Routes.HOME, inclusive = false) },
-                        )
-                    }
-                }
-            }
-
-            // A specific historical assessment, addressed by id. The plain REPORT route
-            // always shows the latest, which is wrong when reading back a past visit.
-            composable(
-                Routes.SESSION_REPORT,
-                arguments = listOf(navArgument("sessionId") { type = NavType.StringType }),
-            ) { entry ->
-                val sessionId = entry.arguments?.getString("sessionId").orEmpty()
-                val target = sessions.firstOrNull { it.id == sessionId }
-                val child = children.firstOrNull { it.id == target?.childId } ?: activeChild
-                PoshanScaffold(
-                    title = "Report",
-                    onBack = { nav.popBackStack() },
-                    actions = {
-                        com.teamposhan.biomed.ui.components.ReadAloudAction(
-                            textProvider = {
-                                child?.let {
-                                    com.teamposhan.biomed.domain.report.ReportBuilder.build(it, target)
-                                } ?: "No report available."
-                            },
-                        )
-                    },
-                ) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        ReportScreen(
-                            child = child,
-                            session = target,
-                            history = sessions.filter { it.childId == child?.id },
-                            doctorName = vm.profile.value?.doctorName.orEmpty(),
-                            doctorPhone = vm.profile.value?.doctorPhone.orEmpty(),
-                            onOpenModule = { nav.navigate(Routes.moduleDetail(it.name)) },
-                            onOpenChart = { metric, sample ->
-                                nav.navigate(Routes.growthChart(metric.name, sample))
-                            },
-                            onDone = { nav.popBackStack() },
-                        )
-                    }
-                }
-            }
-
-            composable(Routes.ABOUT) {
-                PoshanScaffold(
-                    title = "About",
-                    onBack = { nav.popBackStack() },
-                    actions = {
-                        com.teamposhan.biomed.ui.components.ReadAloudAction(
-                            textProvider = { com.teamposhan.biomed.ui.screens.aboutSpokenText() },
-                        )
-                    },
-                ) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        AboutScreen()
-                    }
-                }
-            }
-
-            composable(Routes.REPORT) {
-                val child = activeChild
-                val latestSession = session ?: child?.let { vm.latestFor(it.id) }
-                PoshanScaffold(
-                    title = "Report",
-                    onBack = { nav.popBackStack() },
-                    actions = {
-                        com.teamposhan.biomed.ui.components.ReadAloudAction(
-                            textProvider = {
-                                child?.let {
-                                    com.teamposhan.biomed.domain.report.ReportBuilder.build(it, latestSession)
-                                } ?: "No child selected."
-                            },
-                        )
-                    },
-                ) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        ReportScreen(
-                            child = child,
-                            session = latestSession,
-                            history = sessions.filter { it.childId == child?.id },
-                            doctorName = vm.profile.value?.doctorName.orEmpty(),
-                            doctorPhone = vm.profile.value?.doctorPhone.orEmpty(),
-                            onOpenModule = { nav.navigate(Routes.moduleDetail(it.name)) },
-                            onOpenChart = { metric, sample ->
-                                nav.navigate(Routes.growthChart(metric.name, sample))
-                            },
-                            onDone = { nav.popBackStack(Routes.HOME, inclusive = false) },
-                        )
-                    }
-                }
-            }
-
-            composable(Routes.GROWTH) {
-                val child = activeChild
-                val latestSession = session ?: child?.let { vm.latestFor(it.id) }
-                PoshanScaffold(title = "Growth charts", onBack = { nav.popBackStack() }) { padding ->
-                    androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-                        GrowthChartsHubScreen(
-                            child = child,
-                            sessions = sessions.filter { it.childId == child?.id },
-                            latest = latestSession,
-                            onOpenChart = { metric, sample ->
-                                nav.navigate(Routes.growthChart(metric.name, sample))
-                            },
-                            onRecordMeasurement = {
-                                child?.let { vm.startSession(it) }
-                                nav.navigate(Routes.NUTRITION)
-                            },
-                        )
-                    }
-                }
-            }
-
-            // The WHO sheet, opened full screen from a chart in the report.
-            composable(
-                Routes.GROWTH_CHART,
-                arguments = listOf(
-                    navArgument("metric") { type = NavType.StringType },
-                    navArgument("sample") { type = NavType.BoolType; defaultValue = false },
-                ),
-            ) { entry ->
-                val metric = runCatching {
-                    GrowthStandards.Metric.valueOf(entry.arguments?.getString("metric").orEmpty())
-                }.getOrDefault(GrowthStandards.Metric.WEIGHT_FOR_AGE)
-                val sample = entry.arguments?.getBoolean("sample") ?: false
-                val child = activeChild
-                val latestSession = session ?: child?.let { vm.latestFor(it.id) }
-                val childSessions = sessions.filter { it.childId == child?.id }
-                val realAge = latestSession?.ageMonthsAtAssessment
-                    ?: child?.let { AgeCalculator.assessmentMonths(it) }
-                    ?: 0f
-                val ageMonths = if (sample && realAge <= 0f) {
-                    SampleGrowthData.FALLBACK_AGE_MONTHS
-                } else {
-                    realAge
-                }
-                val seed = child?.id?.hashCode() ?: 0
-                val sampleMeasurement = if (sample) {
-                    SampleGrowthData.latestMeasurement(child?.sex ?: Sex.MALE, ageMonths, seed)
-                } else {
-                    null
-                }
-                GrowthChartDetailScreen(
+                HomeScreen(
+                    role = role,
                     child = child,
-                    metric = metric,
-                    history = if (sample) {
-                        SampleGrowthData.history(metric, child?.sex ?: Sex.MALE, ageMonths, seed)
-                            .map { (month, value) -> GrowthPoint(month, value) }
-                    } else {
-                        growthHistoryFor(metric, childSessions, latestSession)
+                    latest = latest,
+                    sessions = mine,
+                    backup = if (vm.canBackUp) Backup(backup, syncing, syncState?.message, syncState?.failed == 0) else null,
+                    onBackup = vm::setBackup,
+                    onSync = { vm.syncNow() },
+                    onStartAssessment = { open(AppViewModel.Module.MILESTONES, tr("Growth and everyday skills"), Routes.ASSESSMENT_INTRO) },
+                    // Under 9 months there is no camera task worth running: the probes depend on
+                    // skills the child does not have yet, so the questions are the whole part.
+                    onAttention = {
+                        val young = child != null && vm.visitAgeMonths(child) < SessionPlan.MIN_MONTHS
+                        open(AppViewModel.Module.ATTENTION, tr("Looking and attention"), if (young) Routes.EARLY_MARKERS_INTRO else Routes.ATTENTION_INTRO)
                     },
-                    ageMonths = ageMonths,
-                    muacMm = sampleMeasurement?.muacMm ?: latestSession?.growth?.muacMm,
-                    isSample = sample,
-                    onBack = { nav.popBackStack() },
+                    onVitaminD = { open(AppViewModel.Module.VITAMIN_D, tr("Sunlight and vitamin D"), Routes.VITAMIN_D) },
+                    onImmunization = {
+                        if (child == null) nav.navigate(Routes.CHILD_FORM) else {
+                            vm.startSession(child)
+                            nav.navigate(Routes.IMMUNIZATION)
+                        }
+                    },
+                    onReport = { nav.navigate(Routes.REPORT) },
+                    onAddChild = { nav.navigate(Routes.CHILD_FORM) },
+                    onOpenChild = { if (child == null) nav.navigate(Routes.CHILD_LIST) else nav.navigate(Routes.childDetail(child.id)) },
+                    onGrowthCharts = { nav.navigate(Routes.GROWTH) },
                 )
             }
+        }
+
+        composable(Routes.REPORT) {
+            MainShell(
+                nav, Routes.REPORT, tr("Report"), subtitle = about,
+                actions = { ReadAloudAction({ child?.let { ReportBuilder.build(it, latest) } ?: tr("No child selected.") }) },
+            ) {
+                ReportScreen(
+                    child = child,
+                    session = latest,
+                    history = mine,
+                    doctorName = vm.profile.value?.doctorName.orEmpty(),
+                    doctorPhone = vm.profile.value?.doctorPhone.orEmpty(),
+                    onOpenModule = { nav.navigate(Routes.moduleDetail(it.name)) },
+                    onOpenChart = { metric, sample -> nav.navigate(Routes.growthChart(metric.name, sample)) },
+                )
+            }
+        }
+
+        // ---- children and profile ---------------------------------------------
+
+        composable(Routes.CHILD_LIST) {
+            Page(nav, tr("Children")) {
+                ChildListScreen(
+                    children = children,
+                    onOpen = { chosen ->
+                        // Choosing a child is choosing who the home page is about.
+                        vm.setActiveChild(chosen)
+                        home()
+                    },
+                    onEdit = { nav.navigate(Routes.childEdit(it.id)) },
+                    onDelete = { vm.deleteChild(it.id) },
+                    onAdd = { nav.navigate(Routes.CHILD_FORM) },
+                )
+            }
+        }
+
+        composable(Routes.CHILD_FORM) {
+            Page(nav, tr("Child details")) {
+                ChildFormScreen(existing = null, createdBy = role) { added ->
+                    vm.addChild(added)
+                    vm.setActiveChild(added)
+                    home()
+                }
+            }
+        }
+
+        composable(Routes.CHILD_EDIT, listOf(navArgument("childId") { type = NavType.StringType })) { entry ->
+            val existing = children.firstOrNull { it.id == entry.arguments?.getString("childId") }
+            Page(nav, tr("Edit child")) {
+                if (existing == null) {
+                    // Deleted from another screen while this one was open.
+                    LaunchedEffect(Unit) { nav.popBackStack() }
+                } else {
+                    ChildFormScreen(existing = existing) { updated ->
+                        vm.updateChild(updated)
+                        // Keep the active child in step, or the home screen would go on showing
+                        // the values as they were before the edit.
+                        if (child?.id == updated.id) vm.setActiveChild(updated)
+                        nav.popBackStack()
+                    }
+                }
+            }
+        }
+
+        composable(Routes.CHILD_DETAIL, listOf(navArgument("childId") { type = NavType.StringType })) { entry ->
+            val shown = children.firstOrNull { it.id == entry.arguments?.getString("childId") }
+            Page(nav, shown?.name ?: tr("Child"), shown?.let { "${AgeCalculator.format(vm.ageMonths(it))} · ${tr(AgeBand.forAge(vm.ageMonths(it)).label)}" }) {
+                if (shown != null) {
+                    ChildTimelineScreen(
+                        child = shown,
+                        sessions = sessions.filter { it.childId == shown.id },
+                        onOpenReport = {
+                            vm.setActiveChild(shown)
+                            nav.navigate(Routes.sessionReport(it.id))
+                        },
+                        onOpenCharts = {
+                            vm.setActiveChild(shown)
+                            nav.navigate(Routes.GROWTH)
+                        },
+                    )
+                }
+            }
+        }
+
+        composable(Routes.PROFILE) {
+            val profile by vm.profile.collectAsState()
+            Page(nav, tr("Your profile")) {
+                ProfileScreen(profile = profile, language = AppLocale.current(), onLanguage = vm::setLanguage, onSave = { vm.updateProfile(it) }, onDone = { nav.popBackStack() })
+            }
+        }
+
+        // ---- part 1: skills, feeding and growth -------------------------------
+
+        composable(Routes.ASSESSMENT_INTRO) {
+            Page(nav, stringResource(R.string.assessment_introduction), about) {
+                AssessmentIntroScreen(onStart = { nav.navigate(Routes.CATEGORY_OVERVIEW) })
+            }
+        }
+
+        composable(Routes.CATEGORY_OVERVIEW) {
+            Page(nav, stringResource(R.string.category_overview), about) {
+                CategoryOverviewScreen(
+                    categories = remember(session) { vm.scoredCategories() },
+                    session = session,
+                    background = child?.nutritionBackground.orEmpty(),
+                    onOpenCategory = { nav.navigate(Routes.categoryIntro(it.name)) },
+                    onFeeding = { nav.navigate(Routes.NUTRITION_QUESTIONS) },
+                    onMeasure = { nav.navigate(Routes.NUTRITION) },
+                    onReview = { nav.navigate(Routes.ASSESSMENT_REVIEW) },
+                )
+            }
+        }
+
+        composable(Routes.CATEGORY_INTRO, listOf(navArgument("category") { type = NavType.StringType })) { entry ->
+            val category = categoryOf(entry.arguments?.getString("category"))
+            Page(nav, categoryName(category)) {
+                CategoryIntroScreen(category, vm.questionsFor(category).size) { nav.navigate(Routes.question(category.name)) }
+            }
+        }
+
+        composable(
+            Routes.QUESTION,
+            listOf(navArgument("category") { type = NavType.StringType }, navArgument("only") { type = NavType.StringType; nullable = true }),
+        ) { entry ->
+            val category = categoryOf(entry.arguments?.getString("category"))
+            val only = entry.arguments?.getString("only")
+            Page(nav, categoryName(category), compact = true) {
+                QuestionScreen(
+                    questions = vm.questionsFor(category),
+                    answersById = session?.answers?.associateBy { it.questionId }.orEmpty(),
+                    currentBand = vm.currentBand(),
+                    only = only,
+                    onAnswer = { q, r -> vm.answer(q.id, q.category, r) },
+                    // Back from the review leads to the overview, not through every question again.
+                    onFinish = {
+                        if (only != null) nav.popBackStack()
+                        else nav.navigate(Routes.categoryReview(category.name)) { popUpTo(Routes.CATEGORY_OVERVIEW) }
+                    },
+                )
+            }
+        }
+
+        composable(Routes.CATEGORY_REVIEW, listOf(navArgument("category") { type = NavType.StringType })) { entry ->
+            val category = categoryOf(entry.arguments?.getString("category"))
+            Page(nav, stringResource(R.string.category_review), categoryName(category)) {
+                CategoryReviewScreen(
+                    questions = vm.questionsFor(category),
+                    answersById = session?.answers?.associateBy { it.questionId }.orEmpty(),
+                    onEdit = { nav.navigate(Routes.question(category.name, only = it.id)) },
+                    onContinue = { if (!nav.popBackStack(Routes.CATEGORY_OVERVIEW, inclusive = false)) nav.popBackStack() },
+                )
+            }
+        }
+
+        composable(Routes.NUTRITION_QUESTIONS) {
+            Page(nav, tr("Feeding"), compact = true) {
+                NutritionQuestionScreen(
+                    ageMonths = visitAge,
+                    answers = session?.nutritionAnswers.orEmpty(),
+                    onAnswer = { q, r -> vm.answerNutrition(q.id, r) },
+                    onFinish = {
+                        // The background set is asked once; skip past it when it is on file.
+                        val known = (child?.nutritionBackground?.size ?: 0) >= 10
+                        nav.navigate(if (known) Routes.NUTRITION_RESULT else Routes.NUTRITION_BACKGROUND)
+                    },
+                )
+            }
+        }
+
+        composable(Routes.NUTRITION_BACKGROUND) {
+            Page(nav, tr("Home and family"), tr("Asked once, not at every visit")) {
+                NutritionBackgroundScreen(
+                    answers = child?.nutritionBackground.orEmpty(),
+                    onAnswer = { q, r -> vm.answerNutritionBackground(q.id, r) },
+                    onFinish = { nav.navigate(Routes.NUTRITION_RESULT) },
+                )
+            }
+        }
+
+        composable(Routes.NUTRITION_RESULT) {
+            Page(nav, tr("Feeding"), about) {
+                NutritionResultScreen(
+                    ageMonths = visitAge,
+                    answers = session?.nutritionAnswers.orEmpty() + child?.nutritionBackground.orEmpty(),
+                    measured = session?.growthZ != null,
+                    onMeasure = { nav.navigate(Routes.NUTRITION) { popUpTo(Routes.NUTRITION_QUESTIONS) { inclusive = true } } },
+                    onDone = { if (!nav.popBackStack(Routes.CATEGORY_OVERVIEW, inclusive = false)) home() },
+                )
+            }
+        }
+
+        composable(Routes.NUTRITION) {
+            Page(nav, tr("Weight, height and food"), about) {
+                NutritionScreen(
+                    ageMonths = visitAge,
+                    // Needed for the z-scores that decide whether the arm measurement is asked for.
+                    sex = child?.sex ?: Sex.OTHER,
+                    initial = session?.nutrition,
+                    measurement = session?.growth,
+                    onSave = { nutrition, measurement ->
+                        vm.saveNutrition(nutrition)
+                        vm.saveGrowth(measurement)
+                        nav.popBackStack()
+                    },
+                )
+            }
+        }
+
+        composable(Routes.ASSESSMENT_REVIEW) {
+            Page(nav, stringResource(R.string.assessment_review), about) {
+                AssessmentReviewScreen(
+                    categories = remember(session) { vm.scoredCategories() },
+                    session = session,
+                    background = child?.nutritionBackground.orEmpty(),
+                    dq = vm.liveDq(),
+                    onSubmit = {
+                        vm.finalize()
+                        nav.navigate(Routes.RESULT) { popUpTo(Routes.HOME) { inclusive = false } }
+                    },
+                )
+            }
+        }
+
+        // ---- part 2: the watching game, then what the family has noticed ------
+
+        composable(Routes.ATTENTION_INTRO) {
+            Page(nav, stringResource(R.string.gaze_title), about) {
+                if (child != null) GazeIntroScreen(visitAge) { nav.navigate(Routes.ATTENTION_SESSION) }
+            }
+        }
+
+        composable(Routes.ATTENTION_SESSION) {
+            if (child != null) GazeSessionScreen(
+                childName = child.name,
+                ageMonths = visitAge,
+                before = remember { vm.gazeBefore().stoodOut() },
+                onComplete = { result, replay ->
+                    vm.saveGaze(result, replay)
+                    // Going back from the result should not start the camera again.
+                    nav.navigate(Routes.ATTENTION_RESULT) { popUpTo(Routes.ATTENTION_INTRO) }
+                },
+                onUnsupported = { nav.navigate(Routes.EARLY_MARKERS_INTRO) { popUpTo(Routes.ATTENTION_INTRO) { inclusive = true } } },
+                onStopped = { nav.popBackStack() },
+            )
+        }
+
+        composable(Routes.ATTENTION_RESULT) {
+            val gaze by vm.lastGaze.collectAsState()
+            val played = gaze?.takeIf { it.sessionId == session?.id }
+            Page(nav, stringResource(R.string.gaze_title), about) {
+                GazeResultScreen(
+                    result = played?.result ?: session?.attention ?: AttentionResult(),
+                    before = remember(session?.id) { vm.gazeBefore() },
+                    replay = played?.replay,
+                    earlierKept = played?.earlierKept == true,
+                    onAgain = { nav.navigate(Routes.ATTENTION_SESSION) { popUpTo(Routes.ATTENTION_INTRO) } },
+                    // The camera is only half of this part; the questions capture what it cannot see.
+                    onContinue = { nav.navigate(Routes.EARLY_MARKERS_INTRO) },
+                )
+            }
+        }
+
+        composable(Routes.EARLY_MARKERS_INTRO) {
+            Page(nav, tr("What you have noticed"), about) {
+                if (child != null) EarlyMarkerIntroScreen(visitAge) { nav.navigate(Routes.EARLY_MARKERS_QUESTIONS) }
+            }
+        }
+
+        composable(Routes.EARLY_MARKERS_QUESTIONS) {
+            Page(nav, tr("What you have noticed"), compact = true) {
+                EarlyMarkerQuestionScreen(
+                    ageMonths = visitAge,
+                    answers = session?.markerAnswers.orEmpty(),
+                    onAnswer = { q, r -> vm.answerMarker(q.id, r) },
+                    onFinish = { nav.navigate(Routes.EARLY_MARKERS_RESULT) { popUpTo(Routes.EARLY_MARKERS_INTRO) } },
+                )
+            }
+        }
+
+        composable(Routes.EARLY_MARKERS_RESULT) {
+            Page(nav, tr("What you have noticed"), about) {
+                EarlyMarkerResultScreen(ageMonths = visitAge, answers = session?.markerAnswers.orEmpty(), onDone = { home() })
+            }
+        }
+
+        // ---- part 3 and vaccines ----------------------------------------------
+
+        composable(Routes.VITAMIN_D) {
+            Page(nav, tr("Sunlight and vitamin D"), compact = true) {
+                VitaminDScreen(
+                    ageMonths = visitAge,
+                    // Latitude drives the sun-window calculation, which is worked out offline.
+                    // Null simply hides that card.
+                    latitude = vm.lastKnownLatitude(),
+                    answers = session?.vitaminDAnswers.orEmpty(),
+                    prophylaxisStatus = runCatching { ProphylaxisStatus.valueOf(session?.prophylaxisStatus ?: "NOT_ASKED") }.getOrDefault(ProphylaxisStatus.NOT_ASKED),
+                    skinIta = session?.skinItaDegrees,
+                    onSkinIta = { vm.setSkinIta(it) },
+                    onProphylaxisStatus = { vm.setProphylaxisStatus(it) },
+                    onAnswer = { id, response -> vm.answerVitaminD(id, response) },
+                    onSave = {
+                        vm.completeVitaminD()
+                        home()
+                    },
+                )
+            }
+        }
+
+        composable(Routes.IMMUNIZATION) {
+            Page(nav, stringResource(R.string.immunization), about) {
+                if (child != null) {
+                    ImmunizationScreen(
+                        // Vaccines follow actual age, not age corrected for early birth.
+                        ageMonths = vm.chronologicalMonths(child),
+                        given = session?.givenVaccines?.toSet().orEmpty(),
+                        onToggle = { vm.toggleVaccine(it) },
+                        onGiveAll = { vm.giveVaccines(it) },
+                        onNone = { vm.noVaccines() },
+                    )
+                }
+            }
+        }
+
+        // ---- results ----------------------------------------------------------
+
+        composable(Routes.RESULT) {
+            Page(nav, tr("Result"), about) {
+                AssessmentResultsScreen(
+                    child = child,
+                    session = latest,
+                    liveDq = vm.liveDq(),
+                    liveCategories = vm.scoredCategories(),
+                    onReport = { nav.navigate(Routes.REPORT) },
+                    onDone = { home() },
+                )
+            }
+        }
+
+        // Every question and answer of one part, opened from the report.
+        composable(Routes.MODULE_DETAIL, listOf(navArgument("module") { type = NavType.StringType })) { entry ->
+            val module = runCatching { ModuleDetail.valueOf(entry.arguments?.getString("module").orEmpty()) }.getOrDefault(ModuleDetail.MILESTONES)
+            val name = when (module) {
+                ModuleDetail.MILESTONES -> tr("Everyday skills")
+                ModuleDetail.NUTRITION -> tr("Feeding")
+                ModuleDetail.ATTENTION -> tr("What you have noticed")
+                ModuleDetail.VITAMIN_D -> tr("Sunlight and vitamin D")
+            }
+            Page(nav, name, about) { ModuleDetailScreen(child = child, session = latest, module = module, onDone = { nav.popBackStack() }) }
+        }
+
+        // One past visit, addressed by id. The Report tab always shows the latest, which is
+        // wrong when reading back an earlier one.
+        composable(Routes.SESSION_REPORT, listOf(navArgument("sessionId") { type = NavType.StringType })) { entry ->
+            val target = sessions.firstOrNull { it.id == entry.arguments?.getString("sessionId") }
+            val whose = children.firstOrNull { it.id == target?.childId } ?: child
+            Page(
+                nav, tr("Report"), whose?.let { "${it.name} · ${AgeCalculator.format(target?.ageMonthsAtAssessment ?: vm.ageMonths(it))}" },
+                actions = { ReadAloudAction({ whose?.let { ReportBuilder.build(it, target) } ?: tr("No child selected.") }) },
+            ) {
+                ReportScreen(
+                    child = whose,
+                    session = target,
+                    history = sessions.filter { it.childId == whose?.id },
+                    doctorName = vm.profile.value?.doctorName.orEmpty(),
+                    doctorPhone = vm.profile.value?.doctorPhone.orEmpty(),
+                    onOpenModule = { nav.navigate(Routes.moduleDetail(it.name)) },
+                    onOpenChart = { metric, sample -> nav.navigate(Routes.growthChart(metric.name, sample)) },
+                )
+            }
+        }
+
+        composable(Routes.ABOUT) {
+            Page(nav, tr("How Poshan calculates"), actions = { ReadAloudAction({ aboutSpokenText() }) }) { AboutScreen() }
+        }
+
+        composable(Routes.GROWTH) {
+            Page(nav, tr("Growth charts"), about) {
+                GrowthChartsHubScreen(
+                    child = child,
+                    sessions = mine,
+                    latest = latest,
+                    onOpenChart = { metric, sample -> nav.navigate(Routes.growthChart(metric.name, sample)) },
+                    onRecordMeasurement = {
+                        child?.let { vm.startSession(it) }
+                        nav.navigate(Routes.NUTRITION)
+                    },
+                )
+            }
+        }
+
+        // The WHO sheet, opened full screen from a chart in the report.
+        composable(
+            Routes.GROWTH_CHART,
+            listOf(navArgument("metric") { type = NavType.StringType }, navArgument("sample") { type = NavType.BoolType; defaultValue = false }),
+        ) { entry ->
+            val metric = runCatching { GrowthStandards.Metric.valueOf(entry.arguments?.getString("metric").orEmpty()) }.getOrDefault(GrowthStandards.Metric.WEIGHT_FOR_AGE)
+            val sample = entry.arguments?.getBoolean("sample") ?: false
+            val realAge = latest?.ageMonthsAtAssessment ?: child?.let { AgeCalculator.assessmentMonths(it) } ?: 0f
+            val ageMonths = if (sample && realAge <= 0f) SampleGrowthData.FALLBACK_AGE_MONTHS else realAge
+            val seed = child?.id?.hashCode() ?: 0
+            val sex = child?.sex ?: Sex.MALE
+            GrowthChartDetailScreen(
+                child = child,
+                metric = metric,
+                history = if (sample) SampleGrowthData.history(metric, sex, ageMonths, seed).map { (month, value) -> GrowthPoint(month, value) }
+                else growthHistoryFor(metric, mine, latest),
+                ageMonths = ageMonths,
+                muacMm = if (sample) SampleGrowthData.latestMeasurement(sex, ageMonths, seed).muacMm else latest?.growth?.muacMm,
+                isSample = sample,
+                onBack = { nav.popBackStack() },
+            )
         }
     }
 }
 
-/** Wraps a main destination with the bottom navigation bar. */
+/** A page with its title, who it is about, and the way back. */
+@Composable
+private fun Page(
+    nav: NavHostController,
+    title: String,
+    subtitle: String? = null,
+    compact: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // Through the same door as the phone's back gesture, so a page that is itself a row of steps
+    // goes back one step from either.
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    PoshanScaffold(title, onBack = { back?.onBackPressed() ?: nav.popBackStack() }, subtitle = subtitle, compact = compact, actions = actions) {
+        Column(Modifier.padding(it), content = content)
+    }
+}
+
+/** One of the two tabs. */
 @Composable
 private fun MainShell(
     nav: NavHostController,
     route: String,
-    title: String? = null,
+    title: String,
+    subtitle: String? = null,
+    compact: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
-    content: @Composable () -> Unit,
-) {
-    val backStackEntry by nav.currentBackStackEntryAsState()
-    val current = backStackEntry?.destination?.route ?: route
-    PoshanScaffold(
-        title = title ?: "",
-        actions = actions,
-        bottomBar = {
-            PoshanBottomBar(
-                items = bottomItems,
-                // Children no longer has a tab, so keep Home lit while it is open rather
-                // than leaving the bar with nothing selected.
-                selectedRoute = if (bottomItems.any { it.route == current }) current else Routes.HOME,
-                onSelect = { target ->
-                    if (target != current) {
-                        nav.navigate(target) {
-                            popUpTo(Routes.HOME) { inclusive = target == Routes.HOME }
-                            launchSingleTop = true
-                        }
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
-            content()
-        }
-    }
-}
+    content: @Composable ColumnScope.() -> Unit,
+) = PoshanScaffold(
+    title, subtitle = subtitle, compact = compact, actions = actions,
+    bottomBar = {
+        PoshanBottomBar(
+            items = bottomItems(),
+            selectedRoute = route,
+            onSelect = { target ->
+                if (target != route) nav.navigate(target) {
+                    popUpTo(Routes.HOME) { inclusive = target == Routes.HOME }
+                    launchSingleTop = true
+                }
+            },
+        )
+    },
+) { Column(Modifier.padding(it), content = content) }
 
 private fun categoryOf(name: String?): AssessmentCategory =
     AssessmentCategory.entries.firstOrNull { it.name == name } ?: AssessmentCategory.GROSS_MOTOR
