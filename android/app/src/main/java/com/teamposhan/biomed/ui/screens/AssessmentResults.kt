@@ -66,6 +66,7 @@ import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.domain.skin.SunExposureFactor
 import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.components.Actions
 import com.teamposhan.biomed.ui.components.DomainChip
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
@@ -194,12 +195,9 @@ fun AssessmentResultsScreen(
             Gap(16)
         }
 
-        Box(Modifier.padding(20.dp)) {
-            Column {
-                PoshanOutlinedButton(tr("Share the report"), onClick = onReport, icon = Icons.Filled.Share)
-                Gap(10)
-                PoshanPrimaryButton(tr("Done"), onClick = onDone, icon = Icons.Filled.Check)
-            }
+        Actions {
+            PoshanOutlinedButton(tr("Share the report"), onClick = onReport, icon = Icons.Filled.Share)
+            PoshanPrimaryButton(tr("Done"), onClick = onDone, icon = Icons.Filled.Check)
         }
     }
 

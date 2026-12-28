@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -43,6 +42,7 @@ import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.domain.attention.SessionReplay
 import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.gaze.Scene
+import com.teamposhan.biomed.ui.components.Actions
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanTonalButton
@@ -71,7 +71,7 @@ fun GazeResultScreen(
             Text(stringResource(R.string.screening_not_diagnosis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
         }
-        Column(Modifier.padding(20.dp), Arrangement.spacedBy(10.dp)) {
+        Actions {
             if (worthRepeating) PoshanTonalButton(stringResource(R.string.gaze_again), icon = Icons.Filled.Replay, onClick = onAgain)
             PoshanPrimaryButton(stringResource(R.string.gaze_next), icon = Icons.AutoMirrored.Filled.ArrowForward, onClick = onContinue)
         }

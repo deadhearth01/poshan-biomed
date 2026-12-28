@@ -65,6 +65,7 @@ import com.teamposhan.biomed.domain.milestones.MilestoneQuestion
 import com.teamposhan.biomed.domain.nutrition.NutritionResult
 import com.teamposhan.biomed.domain.nutrition.NutritionStatus
 import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.components.Actions
 import com.teamposhan.biomed.ui.components.ArtFrame
 import com.teamposhan.biomed.ui.components.Asked
 import com.teamposhan.biomed.ui.components.DomainChip
@@ -148,7 +149,7 @@ fun AssessmentIntroScreen(onStart: () -> Unit) {
             InfoBanner(stringResource(R.string.screening_not_diagnosis))
             Gap(8)
         }
-        Column(Modifier.padding(20.dp), Arrangement.spacedBy(10.dp)) {
+        Actions {
             PoshanPrimaryButton(tr("Start"), icon = Icons.AutoMirrored.Filled.ArrowForward, onClick = onStart)
             PoshanTonalButton(tr("Show me how first"), onClick = { showGuide = true })
         }

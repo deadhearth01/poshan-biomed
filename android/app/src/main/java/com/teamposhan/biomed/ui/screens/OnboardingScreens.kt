@@ -13,7 +13,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,6 +68,7 @@ import com.teamposhan.biomed.R
 import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
 import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.components.Actions
 import com.teamposhan.biomed.ui.components.ArtFrame
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
@@ -113,7 +114,7 @@ fun LanguageScreen(current: String, onSelect: (String) -> Unit) {
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 // Small enough that all three languages are on a small phone without scrolling.
-                modifier = Modifier.fillMaxWidth(0.6f).aspectRatio(1.26f),
+                modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth(0.6f).aspectRatio(1.26f),
             )
             Spacer(Modifier.height(16.dp))
             Text(
@@ -287,7 +288,7 @@ fun ConsentScreen(canBackUp: Boolean, onAgree: (backup: Boolean) -> Unit) {
         }
         // Beside the button it unlocks. In the text it was below the edge of a small phone, and all
         // that could be seen was a grey button.
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Actions {
             Tick(agreed, stringResource(R.string.i_agree), null) { agreed = it }
             PoshanPrimaryButton(stringResource(R.string.continue_label), enabled = agreed) { onAgree(backup) }
         }
@@ -435,24 +436,13 @@ fun PermissionsScreen(onContinue: () -> Unit) {
                 icon = Icons.Filled.Shield,
             )
         }
-        Box(Modifier.padding(20.dp)) {
-            Column {
-                if (!allRequired) {
-                    // Required permissions still missing: offer the dialog again rather
-                    // than letting the caregiver walk into a module that cannot work.
-                    PoshanPrimaryButton(
-                        stringResource(R.string.permissions_allow_all),
-                        onClick = { haptics.click(); requestAll() },
-                    )
-                    Gap(10)
-                    com.teamposhan.biomed.ui.components.PoshanTonalButton(
-                        stringResource(R.string.continue_label),
-                        onClick = onContinue,
-                    )
-                } else {
-                    PoshanPrimaryButton(stringResource(R.string.continue_label), onClick = onContinue)
-                }
-            }
+        Actions {
+            // Permissions still missing: offer the dialog again rather than letting the caregiver
+            // walk into a part that cannot work.
+            if (!allRequired) {
+                PoshanPrimaryButton(stringResource(R.string.permissions_allow_all)) { haptics.click(); requestAll() }
+                PoshanTonalButton(stringResource(R.string.continue_label), onClick = onContinue)
+            } else PoshanPrimaryButton(stringResource(R.string.continue_label), onClick = onContinue)
         }
     }
 }

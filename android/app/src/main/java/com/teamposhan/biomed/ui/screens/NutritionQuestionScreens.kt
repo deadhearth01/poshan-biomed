@@ -3,7 +3,6 @@
 package com.teamposhan.biomed.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,6 +33,7 @@ import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
 import com.teamposhan.biomed.domain.nutrition.NutritionResult
 import com.teamposhan.biomed.domain.nutrition.RiskPolarity
 import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.components.Actions
 import com.teamposhan.biomed.ui.components.Asked
 import com.teamposhan.biomed.ui.components.Choices
 import com.teamposhan.biomed.ui.components.Gap
@@ -161,7 +161,7 @@ fun NutritionResultScreen(
             InfoBanner(tr("Weight, height and the arm say how this child is growing. These answers say what to talk about."))
             Gap(20)
         }
-        Column(Modifier.padding(20.dp), Arrangement.spacedBy(10.dp)) {
+        Actions {
             if (measured) PoshanPrimaryButton(tr("Done"), icon = Icons.Filled.Check, onClick = onDone)
             else {
                 PoshanPrimaryButton(tr("Measure weight and height"), icon = Icons.AutoMirrored.Filled.ArrowForward, onClick = onMeasure)

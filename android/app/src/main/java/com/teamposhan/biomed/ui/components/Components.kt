@@ -85,6 +85,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -95,6 +96,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
 import com.teamposhan.biomed.R
 import com.teamposhan.biomed.data.model.DomainStatus
 import com.teamposhan.biomed.data.model.ResponseType
@@ -254,6 +256,23 @@ fun PoshanOutlinedButton(
         enabled = enabled,
         contentPadding = ButtonDefaults.contentPaddingFor(ButtonHeight),
     ) { ButtonLabel(text, icon) }
+}
+
+/**
+ * The buttons at the foot of a page: under one another on a phone held upright, side by side
+ * when there is width for it. Stacked on a phone lying on its side they hid most of the page.
+ */
+@Composable
+fun Actions(content: @Composable () -> Unit) = Layout(content, Modifier.fillMaxWidth().padding(20.dp)) { buttons, space ->
+    val gap = 10.dp.roundToPx()
+    val beside = buttons.size > 1 && space.maxWidth >= 560.dp.roundToPx()
+    val width = if (beside) (space.maxWidth - gap * (buttons.size - 1)) / buttons.size else space.maxWidth
+    val placed = buttons.map { it.measure(Constraints(minWidth = width, maxWidth = width)) }
+    val height = if (beside) placed.maxOf { it.height } else placed.sumOf { it.height } + gap * (placed.size - 1).coerceAtLeast(0)
+    layout(space.maxWidth, height) {
+        var at = 0
+        for (button in placed) if (beside) { button.placeRelative(at, (height - button.height) / 2); at += width + gap } else { button.placeRelative(0, at); at += button.height + gap }
+    }
 }
 
 // ---------------------------------------------------------------------------

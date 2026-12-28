@@ -55,7 +55,7 @@ class AppTourTest {
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun tour(language: String) {
+    private fun tour(language: String, look: String = language) {
         val container = PoshanContainer(RuntimeEnvironment.getApplication())
         val child = ChildProfile("c", "Asha", LocalDate.now().minusDays(440).toEpochDay(), Sex.FEMALE)
         container.repository.setProfile(UserProfile("p", UserRole.PARENT, "Meena"))
@@ -96,7 +96,7 @@ class AppTourTest {
         pages.forEachIndexed { i, route ->
             if (route != Routes.HOME) rule.runOnUiThread { nav.navigate(route) }
             settle()
-            shot("tour-$language-%02d-%s".format(i, route.replace(Regex("[^A-Za-z_]"), "_").take(28)))
+            shot("tour-$look-%02d-%s".format(i, route.replace(Regex("[^A-Za-z_]"), "_").take(28)))
             if (route != Routes.HOME) rule.runOnUiThread { nav.popBackStack() }
         }
         Words.onMissing = {}
@@ -114,4 +114,10 @@ class AppTourTest {
 
     @Test @Config(sdk = [34], application = Application::class, qualifiers = "hi-rIN-w360dp-h760dp-xhdpi")
     fun `every page in Hindi on a small phone`() = tour("hi")
+
+    @Test @Config(sdk = [34], application = Application::class, qualifiers = "w393dp-h852dp-night-xhdpi")
+    fun `every page in the dark`() = tour("en", "dark")
+
+    @Test @Config(sdk = [34], application = Application::class, qualifiers = "te-rIN-w760dp-h360dp-land-xhdpi")
+    fun `every page in Telugu with the phone on its side`() = tour("te", "side")
 }
