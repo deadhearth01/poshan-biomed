@@ -299,7 +299,7 @@
     <string name="prompt_stay_quiet">Stay quiet — let your child look around.</string>
     <string name="prompt_steady">Stay quiet and keep the phone steady.</string>
     <string name="response_yes">Yes</string>
-    <string name="response_maybe">Maybe, sometimes</string>
+    <string name="response_maybe">Sometimes</string>
     <string name="response_no">No</string>
     <string name="about_title">How Poshan calculates</string>
     <string name="about_action">How the app calculates</string>

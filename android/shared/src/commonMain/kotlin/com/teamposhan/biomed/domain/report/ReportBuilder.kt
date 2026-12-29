@@ -18,7 +18,6 @@ import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.immunization.DoseState
 import com.teamposhan.biomed.domain.immunization.DoseStatus
 import com.teamposhan.biomed.domain.immunization.ImmunizationSchedule
-import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
 import com.teamposhan.biomed.domain.markers.EarlyMarkerResult
 import com.teamposhan.biomed.domain.milestones.BandCoverage
 import com.teamposhan.biomed.domain.nutrition.NutritionStatus
@@ -27,11 +26,14 @@ import com.teamposhan.biomed.domain.report.Report.Line
 import com.teamposhan.biomed.domain.report.Report.Point
 import com.teamposhan.biomed.domain.report.Report.Row
 import com.teamposhan.biomed.domain.report.Report.Say
+import com.teamposhan.biomed.domain.report.Report.Table
 import com.teamposhan.biomed.domain.risk.ProphylaxisAdvice
 import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
 import com.teamposhan.biomed.domain.risk.RicketsScreenResult
+import com.teamposhan.biomed.domain.scoring.MilestoneScores
 import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.domain.skin.SunExposureFactor
+import com.teamposhan.biomed.text.today
 import com.teamposhan.biomed.text.tr
 
 /**
@@ -69,7 +71,7 @@ object ReportBuilder {
 
     /** A few lines for a text message: who, what stood out, and that the rest can be sent. */
     fun message(child: ChildProfile, session: AssessmentSession?): String = buildString {
-        append("Poshan: ${child.name}, ${AgeCalculator.format(session?.ageMonthsAtAssessment ?: AgeCalculator.assessmentMonths(child))}. ")
+        append("Poshan: ${child.name}, ${AgeCalculator.real(child, session?.let { epochDayOf(it.startedAt) } ?: today())}. ")
         val lines = session?.let { summary(child, it) }.orEmpty()
         (lines.firstOrNull() as? Row)?.let { append("${it.value}. ") }
         lines.filterIsInstance<Point>().filter { it.worry }.take(4).forEach { append("${it.text.trimEnd('.')}. ") }
@@ -80,14 +82,14 @@ object ReportBuilder {
         add(Row(tr("Child"), child.name))
         add(Row(tr("Date of birth"), shortDate(child.dateOfBirthEpochDay)))
         add(Row(tr("Sex"), when (child.sex) { Sex.FEMALE -> tr("Girl"); Sex.MALE -> tr("Boy"); Sex.OTHER -> tr("Other") }))
-        add(Row(tr("Age today"), AgeCalculator.format(AgeCalculator.chronologicalMonths(child))))
+        add(Row(tr("Age today"), AgeCalculator.real(child)))
         if (child.bornPremature) {
             add(Row(tr("Born early"), child.gestationalAgeWeeks?.let { tr("at {0} weeks", it) } ?: tr("Yes")))
-            AgeCalculator.correctedMonths(child)?.let { add(Row(tr("Age corrected for early birth"), AgeCalculator.format(it))) }
+            AgeCalculator.counted(child)?.let { add(Row(tr("Age corrected for early birth"), it)) }
         }
         if (session != null) {
             add(Row(tr("Date of this visit"), shortDate(epochDayOf(session.completedAt ?: session.startedAt))))
-            add(Row(tr("Age at this visit"), AgeCalculator.format(session.ageMonthsAtAssessment)))
+            add(Row(tr("Age at this visit"), AgeCalculator.real(child, epochDayOf(session.startedAt))))
             add(Row(tr("Recorded by"), roleName(session.assessorRole)))
         }
         if (child.village.isNotBlank()) add(Row(tr("Village or area"), child.village))
@@ -116,7 +118,7 @@ object ReportBuilder {
             session.categoryResults.filter { it.status == DomainStatus.DELAYED }.forEach { c ->
                 add(c.earliestMissBand?.let { tr("{0}: late since {1}", skillName(c.category), tr(it)) } ?: tr("{0}: late for this age", skillName(c.category)))
             }
-            val markers = EarlyMarkerResult.evaluate(EarlyMarkerBank.forAge(session.ageMonthsAtAssessment), session.markerAnswers)
+            val markers = EarlyMarkerResult.of(session)
             if (markers.regressionReported) add(tr("A skill the child once had has been lost. This needs a doctor on its own."))
             else if (markers.signal == EarlyMarkerResult.Signal.REFER) add(tr(markers.signal.guidance))
             session.attention?.let { if (it.calibrated && !it.inconclusive && it.band >= RiskBand.REVIEW) add(GazeSummary.conclusion(it)) }
@@ -150,6 +152,7 @@ object ReportBuilder {
             add(Row(tr("Score, where 100 is usual for the age"), "${dq.dq.toInt()}", worry = dq.dq < 70f))
             add(Row(tr("Has the skills of a child of"), AgeCalculator.format(dq.developmentalAgeMonths)))
         }
+        scores(session)
         session.categoryResults.forEach { c ->
             add(Heading(skillName(c.category)))
             add(Row(statusName(c.status), tr("{0} of {1} answered", c.answered, c.total), worry = c.status == DomainStatus.DELAYED))
@@ -159,6 +162,32 @@ object ReportBuilder {
         if (covered.isNotEmpty()) {
             add(Heading(tr("Answered at all visits, by age")))
             covered.forEach { add(Row(tr(it.band.label), tr("{0} of {1} answered", it.answered, it.total) + if (it.concerns > 0) ", " + tr("{0} worth a look", it.concerns) else "")) }
+        }
+    }
+
+    /** The points for each kind of skill and for each age, so that it is plain where the child is behind. */
+    private fun MutableList<Line>.scores(session: AssessmentSession) {
+        val result = MilestoneScores.of(session.answers, session.ageMonthsAtAssessment)
+        if (result.all.answered == 0) return
+        fun row(name: String, s: MilestoneScores.Score) = listOf(name, s.label, "${s.yes}", "${s.sometimes}", "${s.notYet}", "${s.notSure}")
+        fun behind(scores: List<MilestoneScores.Score>) = scores.indices.filter { i -> scores[i].share?.let { it < 0.75f } == true }.toSet()
+        val columns = listOf(tr("Points"), tr("Yes"), tr("Sometimes"), tr("Not yet"), tr("Parent not sure"))
+        add(Heading(tr("Points for each kind of skill")))
+        val kinds = result.areas.map { it.score }
+        add(Table(listOf(tr("Skill")) + columns, result.areas.map { row(skillName(it.category), it.score) } + listOf(row(tr("All together"), result.all)), behind(kinds)))
+        if (result.byAge.size > 1) {
+            add(Heading(tr("Points for each age")))
+            val ages = result.byAge.toList()
+            add(Table(
+                listOf(tr("Age")) + result.areas.map { skillName(it.category) } + tr("All together"),
+                ages.map { (band, all) -> listOf(tr(band.label)) + result.areas.map { it.byAge[band]?.label ?: "-" } + all.label },
+                behind(ages.map { it.second }),
+            ))
+        }
+        add(Say(tr("Yes is 1 point, Sometimes is half a point, Not yet is 0. What the parent is not sure of is left out of the points.")))
+        if (result.notSure.isNotEmpty()) {
+            add(Heading(tr("The parent was not sure. Please check:")))
+            result.notSure.forEach { add(Point(tr(it.text))) }
         }
     }
 
@@ -172,7 +201,8 @@ object ReportBuilder {
         measure(tr("Weight"), g?.weightKg?.let { it.fixed(1) + " kg" }, z?.weightForAge)
         measure(GrowthStandards.measurementLabel(age), g?.heightCm?.let { it.fixed(1) + " cm" }, z?.heightForAge)
         z?.bmiForAge?.let { score -> measure(tr("Weight for height"), GrowthStandards.bmi(g?.weightKg, g?.heightCm)?.let { it.fixed(1) } ?: "-", score) }
-        measure(tr("Arm circumference"), g?.muacMm?.let { it.fixed(0) + " mm" }, z?.muacForAge)
+        // Measured only when the charts ask for it, so its absence is nothing to report.
+        g?.muacMm?.let { measure(tr("Arm circumference"), it.fixed(0) + " mm", z?.muacForAge) }
         GrowthInterpretation.findings(z, g?.muacMm, age).filter { it.severity != DomainStatus.ON_TRACK && it.severity != DomainStatus.NOT_ASSESSED }
             .forEach { add(Point("${tr(it.label)}. ${tr(it.detail)}", worry = true)) }
         if (z != null) add(Say(tr("Zero is exactly average for the age. Between -2 and +2 is where 95 of 100 healthy children are.")))
@@ -190,7 +220,7 @@ object ReportBuilder {
 
     /**
      * Both halves. The camera game and the family's answers are separate instruments, and the
-     * answers are the only half that works below nine months.
+     * answers are the only half for a child under two years.
      */
     private fun attention(session: AssessmentSession): List<Line> = buildList {
         add(Heading(tr("The watching game")))
@@ -203,11 +233,12 @@ object ReportBuilder {
             }
         }
         add(Heading(tr("What the family has noticed")))
-        val m = EarlyMarkerResult.evaluate(EarlyMarkerBank.forAge(session.ageMonthsAtAssessment), session.markerAnswers)
+        val m = EarlyMarkerResult.of(session)
         if (m.answered == 0) add(Say(tr("Not checked at this visit."))) else {
             add(Row(tr(m.signal.label), tr("{0} of {1} answered", m.answered, m.total), worry = m.signal == EarlyMarkerResult.Signal.REFER))
             if (m.regressionReported) add(Point(tr("A skill the child once had has been lost. This needs a doctor on its own."), worry = true))
             m.criticalMarkers.forEach { add(Point(tr(it), worry = true)) }
+            m.notSure.forEach { add(Point(tr(it) + " " + tr("Parent not sure"))) }
             add(Say(tr(m.signal.guidance)))
         }
     }

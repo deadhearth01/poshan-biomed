@@ -1,5 +1,8 @@
 package com.teamposhan.biomed.ui
 
+import com.teamposhan.biomed.ui.dev.DeveloperDoor
+import com.teamposhan.biomed.domain.growth.GrowthLog
+import com.teamposhan.biomed.data.model.RiskBand
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -58,8 +61,8 @@ class DeveloperModeTest {
 
     /** It is filled from the disk's thread, which does not go by the clock of the test. */
     private fun filled(practice: PoshanContainer) {
-        repeat(100) { if (rule.onAllNodesWithText("Asha (practice)").fetchSemanticsNodes().isEmpty()) { Thread.sleep(50); pass(100) } }
-        assertEquals(3, practice.repository.children.value.size)
+        repeat(100) { if (rule.onAllNodesWithText("Asha (sample)").fetchSemanticsNodes().isEmpty()) { Thread.sleep(50); pass(100) } }
+        assertEquals(4, practice.repository.children.value.size)
         pass(1_000)
     }
 
@@ -83,8 +86,8 @@ class DeveloperModeTest {
         rule.mainClock.autoAdvance = false
         rule.setContent { nav = rememberNavController(); PoshanApp(practice, nav, DeveloperMode(app)) }
         filled(practice)
-        assertEquals(listOf("Asha (practice)", "Ravi (practice)", "Kiran (practice)"), practice.repository.children.value.map { it.name })
-        rule.onNodeWithText("Asha (practice)").assertIsDisplayed()
+        assertEquals(listOf("Ravi (sample)", "Lakshmi (sample)", "Kiran (sample)", "Asha (sample)"), practice.repository.children.value.map { it.name })
+        rule.onNodeWithText("Asha (sample)").assertIsDisplayed()
         assertEquals(Routes.HOME, nav.currentDestination?.route)
         shot("1-home")
 
@@ -100,8 +103,8 @@ class DeveloperModeTest {
         }
 
         // The four-year-old has a history.
-        val kiran = practice.repository.children.value.last()
-        assertEquals(listOf(30, 18, 9), practice.repository.sessionsForChild(kiran.id).map { Math.round(it.ageMonthsAtAssessment) })
+        val kiran = practice.repository.child("practice-48")!!
+        assertEquals(listOf(36, 30, 18, 9), practice.repository.sessionsForChild(kiran.id).map { Math.round(it.ageMonthsAtAssessment) })
 
         practice.repository.flush()
         assertEquals(listOf("Real child"), PoshanContainer(app).repository.children.value.map { it.name })
@@ -158,11 +161,37 @@ class DeveloperModeTest {
         rule.mainClock.autoAdvance = false
         rule.setContent { nav = rememberNavController(); PoshanApp(practice, nav, DeveloperMode(app)) }
         filled(practice)
-        rule.runOnUiThread { androidx.lifecycle.ViewModelProvider(rule.activity, AppViewModelFactory(practice))["practice", AppViewModel::class.java].setActiveChild(practice.repository.children.value.last()) }
+        rule.runOnUiThread { androidx.lifecycle.ViewModelProvider(rule.activity, AppViewModelFactory(practice))["practice", AppViewModel::class.java].setActiveChild(practice.repository.child("practice-48")!!) }
         rule.runOnUiThread { nav.navigate(Routes.TIMELINE) }
         pass(1_000)
         rule.onNodeWithText("Check to do now: 4 years").assertIsDisplayed()
         rule.onNodeWithText("18 months").performClick(); pass(600)
         shot("4-timeline-long")
+    }
+
+    @Test fun `sample data is the app itself, full, and without the bar of pages`() {
+        val app = RuntimeEnvironment.getApplication()
+        val practice = PoshanContainer(app, practice = true)
+        val mode = DeveloperMode(app).apply { set(on = true, sample = true) }
+        lateinit var nav: NavHostController
+        rule.mainClock.autoAdvance = false
+        rule.setContent { nav = rememberNavController(); PoshanApp(practice, nav, mode); DeveloperDoor(mode) }
+        filled(practice)
+        rule.onNodeWithContentDescription("Next page").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Sample data").assertIsDisplayed()
+        shot("5-sample-home")
+        // Every part has something in it, for a child who grows well and for one who does not.
+        for (child in practice.repository.children.value) {
+            val visits = practice.repository.sessionsForChild(child.id)
+            assertTrue(child.name, visits.size >= 2 && visits.all { it.composite != null && it.growthZ != null && it.givenVaccines.isNotEmpty() && it.vitaminD != null })
+            assertEquals(child.name, visits.size + 1, GrowthLog.of(child, visits).size)
+            assertEquals("every visit is on its own day", visits.size, visits.map { it.startedAt / 86_400_000 }.distinct().size)
+        }
+        fun last(id: String) = practice.repository.sessionsForChild(id).maxBy { it.startedAt }
+        assertTrue(last("practice-48").composite!!.reasons.toString(), last("practice-48").composite!!.band <= RiskBand.MONITOR)
+        assertTrue(last("practice-30").composite!!.band >= RiskBand.REVIEW)
+        rule.runOnUiThread { mode.shaken.value = true }; pass(1_000)
+        rule.onNodeWithText("Hide sample data").performClick(); pass(300)
+        assertEquals(false, mode.on.value)
     }
 }

@@ -77,7 +77,7 @@ fun GrowthChartDetailScreen(
         GrowthStandards.lmsAt(metric, sex, latest?.ageMonths ?: ageMonths)
     }
 
-    PoshanScaffold(info.title, onBack, subtitle = child?.let { "${it.name} · ${AgeCalculator.format(ageMonths)} · ${sexLabel(it.sex)}" }) { pad ->
+    PoshanScaffold(info.title, onBack, subtitle = child?.let { "${it.name} · ${AgeCalculator.real(it)} · ${sexLabel(it.sex)}" }) { pad ->
         Column(
             Modifier
                 .fillMaxSize()

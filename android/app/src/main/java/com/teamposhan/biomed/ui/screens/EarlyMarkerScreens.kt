@@ -24,8 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.ResponseType
-import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
 import com.teamposhan.biomed.domain.markers.EarlyMarkerQuestion
 import com.teamposhan.biomed.domain.markers.EarlyMarkerResult
 import com.teamposhan.biomed.domain.markers.MarkerWeight
@@ -48,8 +48,7 @@ import com.teamposhan.biomed.ui.theme.riskColors
 
 /** Before the questions about what the family has noticed: the half of part 2 a camera cannot see. */
 @Composable
-fun EarlyMarkerIntroScreen(ageMonths: Float, onStart: () -> Unit) {
-    val questions = remember(ageMonths) { EarlyMarkerBank.forAge(ageMonths) }
+fun EarlyMarkerIntroScreen(questions: List<EarlyMarkerQuestion>, onStart: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).pageScroll()) {
             PoshanCard {
@@ -95,12 +94,11 @@ fun EarlyMarkerIntroScreen(ageMonths: Float, onStart: () -> Unit) {
  */
 @Composable
 fun EarlyMarkerQuestionScreen(
-    ageMonths: Float,
+    questions: List<EarlyMarkerQuestion>,
     answers: Map<String, ResponseType>,
     onAnswer: (EarlyMarkerQuestion, ResponseType) -> Unit,
     onFinish: () -> Unit,
 ) {
-    val questions = remember(ageMonths) { EarlyMarkerBank.forAge(ageMonths) }
     QuestionPages(
         questions = remember(questions) {
             questions.map { q ->
@@ -124,9 +122,8 @@ fun EarlyMarkerQuestionScreen(
 
 /** Outcome of the marker questionnaire — a referral signal, never a probability. */
 @Composable
-fun EarlyMarkerResultScreen(ageMonths: Float, answers: Map<String, ResponseType>, onDone: () -> Unit) {
-    val questions = remember(ageMonths) { EarlyMarkerBank.forAge(ageMonths) }
-    val result = remember(questions, answers) { EarlyMarkerResult.evaluate(questions, answers) }
+fun EarlyMarkerResultScreen(session: AssessmentSession, onDone: () -> Unit) {
+    val result = remember(session.markerAnswers, session.answers) { EarlyMarkerResult.of(session) }
     val c = riskColors
     val (icon, tint) = when (result.signal) {
         EarlyMarkerResult.Signal.REFER -> Icons.Filled.PriorityHigh to c.priority
@@ -158,6 +155,13 @@ fun EarlyMarkerResultScreen(ageMonths: Float, answers: Map<String, ResponseType>
                         Text(tr(marker), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
+            }
+            if (result.notSure.isNotEmpty()) {
+                Gap(16)
+                SectionLabel(tr("You were not sure of these"))
+                Text(tr("They are left out of the result. Watch for them in the next days."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Gap(6)
+                result.notSure.forEach { PoshanCard(modifier = Modifier.padding(bottom = 8.dp), contentPadding = PaddingValues(16.dp)) { Text(tr(it), style = MaterialTheme.typography.bodyLarge) } }
             }
             Gap(14)
             InfoBanner(tr("This is not a diagnosis and does not say your child has autism. It says whether some things are worth a closer look by someone qualified."))

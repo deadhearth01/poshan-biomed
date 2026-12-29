@@ -163,15 +163,14 @@ private fun WhySheetBody(content: WhyContent) {
  */
 object WhyLibrary {
 
-    val notSureIsFlagged = WhyContent(
-        title = "Why does \"Not sure\" count as a concern?",
-        plain = "These are everyday things a parent usually notices. If you genuinely cannot " +
-            "say whether your child does one, that is worth looking into — so the app marks " +
-            "it for follow-up rather than guessing on your behalf.",
-        technical = "\"Not sure\" scores 0 like \"No\", and additionally raises a flag. It is " +
-            "never averaged away into a middle value.",
-        limitation = "A flag is not a diagnosis. It means this question is worth revisiting " +
-            "with the health worker at the next visit.",
+    val notSure = WhyContent(
+        title = "What if I am not sure?",
+        plain = "Then choose \"Not sure\". It does not count against your child. The report " +
+            "lists it on its own, so that the doctor or health worker can look at it with you.",
+        technical = "\"Not sure\" is left out of the points and of the number of points there " +
+            "were to get.",
+        limitation = "The more is not sure, the less the points say. Watch your child for a " +
+            "few days and change the answer then.",
     )
 
     val catchUpQuestions = WhyContent(

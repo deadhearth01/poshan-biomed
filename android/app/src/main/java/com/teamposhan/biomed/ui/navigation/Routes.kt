@@ -1,10 +1,18 @@
 package com.teamposhan.biomed.ui.navigation
 
+
+
 object Routes {
     const val LANGUAGE = "language"
     const val GUIDE = "guide"
     const val LOGIN = "login"
     const val LOGIN_CODE = "login_code"
+
+    /** The code from another phone instead of the one from the SMS. */
+    const val LOGIN_PHONE = "login_phone"
+
+    /** The six digits that log in on another phone, right without internet. */
+    const val YOUR_CODE = "your_code"
     const val CONSENT = "consent"
     const val PERMISSIONS = "permissions"
     const val USER_TYPE = "user_type"
@@ -43,6 +51,8 @@ object Routes {
 
     const val NUTRITION_RESULT = "nutrition_result"
     const val GROWTH = "growth"
+    /** The plus button: a weight and height of any day so far. */
+    const val MEASURE = "measure"
     const val ASSESSMENT_REVIEW = "assessment_review"
     const val RESULT = "result"
 

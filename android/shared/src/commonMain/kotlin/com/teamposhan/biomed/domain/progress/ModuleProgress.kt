@@ -66,7 +66,7 @@ object ModuleProgress {
 
     private fun milestones(session: AssessmentSession?, ageMonths: Float): Progress {
         // Every band up to this child's age, which is what the questionnaire actually asks.
-        val questions = MilestoneBank.upTo(ageMonths)
+        val questions = MilestoneBank.asked(ageMonths)
         val nutrition = NutritionQuestionBank.forAge(ageMonths)
         val questionIds = questions.mapTo(HashSet()) { it.id }
         val answeredMilestones = session?.answers
@@ -86,9 +86,8 @@ object ModuleProgress {
 
     private fun attention(session: AssessmentSession?, ageMonths: Float): Progress {
         val markers = EarlyMarkerBank.forAge(ageMonths)
-        val answeredMarkers = session?.markerAnswers
-            ?.count { entry -> markers.any { it.id == entry.key } }
-            ?: 0
+        // Some of them the first part has answered already.
+        val answeredMarkers = session?.let { EarlyMarkerBank.answers(it).size } ?: 0
 
         // Below the gaze threshold the module IS the questionnaire — there is no camera task
         // to complete, so counting one would leave it permanently one short of done.

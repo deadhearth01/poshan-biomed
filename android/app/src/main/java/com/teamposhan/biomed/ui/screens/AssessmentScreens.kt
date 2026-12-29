@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,13 +23,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.R
@@ -52,14 +48,10 @@ import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.CategoryResult
 import com.teamposhan.biomed.data.model.DevelopmentalQuotient
 import com.teamposhan.biomed.data.model.DomainStatus
-import com.teamposhan.biomed.data.model.GrowthMeasurement
 import com.teamposhan.biomed.data.model.GrowthZ
-import com.teamposhan.biomed.data.model.NutritionData
 import com.teamposhan.biomed.data.model.ResponseType
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.growth.GrowthInterpretation
-import com.teamposhan.biomed.domain.growth.MeasurementInput
-import com.teamposhan.biomed.domain.growth.MuacTrigger
 import com.teamposhan.biomed.domain.milestones.AgeBand
 import com.teamposhan.biomed.domain.milestones.MilestoneQuestion
 import com.teamposhan.biomed.domain.nutrition.NutritionResult
@@ -75,9 +67,9 @@ import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanProgress
-import com.teamposhan.biomed.ui.components.PoshanTextField
 import com.teamposhan.biomed.ui.components.PoshanTonalButton
 import com.teamposhan.biomed.ui.components.QuestionPages
+import com.teamposhan.biomed.ui.components.ScoreCard
 import com.teamposhan.biomed.ui.components.SectionLabel
 import com.teamposhan.biomed.ui.components.StatTile
 import com.teamposhan.biomed.ui.components.WhyButton
@@ -106,13 +98,13 @@ fun categoryDesc(category: AssessmentCategory): String = when (category) {
 // ---------------------------------------------------------------------------
 
 @Composable
-fun AssessmentIntroScreen(onStart: () -> Unit) {
+fun AssessmentIntroScreen(ageMonths: Float, onStart: () -> Unit) {
     // Same shape as modules 2 and 3: what this is, then how to do it, then start.
     var showGuide by rememberSaveable { mutableStateOf(false) }
     if (showGuide) {
         GuidedStepsScreen(
-            title = tr("Before you start"),
-            steps = GuideContent.module1,
+            title = tr("Let's get ready"),
+            steps = GuideContent.module1(ageMonths),
             why = GuideContent.whyModule1,
             finishLabel = tr("Start"),
             onFinish = onStart,
@@ -284,7 +276,7 @@ fun QuestionScreen(
             // about younger skills.
             val catchUp = currentBand != null && q.band.minMonths < currentBand.minMonths
             Asked(
-                id = q.id, text = tr(q.text), art = MilestoneArt.forQuestion(q.id) ?: MilestoneArt.forCategory(q.category.name),
+                id = q.id, skill = true, text = tr(q.text), art = MilestoneArt.forQuestion(q.id) ?: MilestoneArt.forCategory(q.category.name),
                 tag = if (catchUp) tr("From an earlier age: {0}", tr(q.band.label)) else tr(q.band.label), tagStandsOut = catchUp,
             )
         }
@@ -295,7 +287,7 @@ fun QuestionScreen(
         onAnswer = { id, response -> questions.firstOrNull { it.id == id }?.let { onAnswer(it, response) } },
         onFinish = onFinish,
         only = only,
-    ) { WhyButton(if (it.tagStandsOut) WhyLibrary.catchUpQuestions else WhyLibrary.notSureIsFlagged, label = if (it.tagStandsOut) tr("Why this age?") else tr("About these answers")) }
+    ) { WhyButton(if (it.tagStandsOut) WhyLibrary.catchUpQuestions else WhyLibrary.notSure, label = if (it.tagStandsOut) tr("Why this age?") else tr("About these answers")) }
 }
 
 /** What was answered in one part. Tapping an answer corrects that one alone. */
@@ -325,14 +317,14 @@ fun CategoryReviewScreen(
                     shapes = ListItemDefaults.segmentedShapes(i, questions.size),
                     supportingContent = {
                         Text(
-                            responseLabel(r),
+                            responseLabel(r) + when (r) { null -> ""; ResponseType.NOT_SURE -> "  ·  " + tr("no points"); ResponseType.MAYBE -> "  ·  " + tr("{0} points", "0.5"); ResponseType.YES_OBSERVED -> "  ·  " + tr("1 point"); else -> "  ·  " + tr("{0} points", 0) },
                             style = MaterialTheme.typography.labelLarge,
                             color = when (r) {
                                 ResponseType.YES_OBSERVED -> riskColors.low
                                 ResponseType.MAYBE -> riskColors.monitor
                                 ResponseType.NOT_YET -> riskColors.priority
                                 ResponseType.NOT_SURE -> riskColors.review
-                                null -> MaterialTheme.colorScheme.onSurfaceVariant
+                                null -> MaterialTheme.colorScheme.error
                             },
                         )
                     },
@@ -356,221 +348,6 @@ private fun responseLabel(r: ResponseType?): String = when (r) {
     null -> stringResource(R.string.response_not_observed)
 }
 
-// ---------------------------------------------------------------------------
-// Nutrition
-// ---------------------------------------------------------------------------
-
-/**
- * The arm field when it has not been prompted.
- *
- * Present but quiet. MUAC is an independent criterion for severe acute malnutrition, so a
- * worker who wants to record it must always be able to — the growth trigger changes whether
- * the app *asks*, never whether it *accepts*.
- */
-@Composable
-private fun MuacOptionalField(value: String, onChange: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(value.isNotBlank()) }
-    if (!expanded) {
-        TextButton(onClick = { expanded = true }) {
-            Text(tr("Record the arm measurement anyway"))
-        }
-    } else {
-        MeasurementGuideCard(MeasurementHowTo.muac)
-        Spacer(Modifier.height(10.dp))
-        PoshanTextField(
-            value, onChange, tr("Arm circumference"),
-            suffix = "mm",
-            keyboardType = KeyboardType.Number,
-            supportingText = tr("Optional. Under 115 mm is severe, 115-125 mm is moderate"),
-        )
-    }
-}
-
-@Composable
-fun NutritionScreen(
-    ageMonths: Float,
-    sex: com.teamposhan.biomed.data.model.Sex,
-    initial: NutritionData?,
-    measurement: GrowthMeasurement?,
-    onSave: (NutritionData, GrowthMeasurement) -> Unit,
-) {
-    var weight by rememberSaveable { mutableStateOf(measurement?.weightKg?.toString() ?: "") }
-    var height by rememberSaveable { mutableStateOf(measurement?.heightCm?.toString() ?: "") }
-    var muac by rememberSaveable { mutableStateOf(measurement?.muacMm?.toString() ?: "") }
-    val weightKg = MeasurementInput.number(weight)
-    val heightCm = MeasurementInput.number(height)
-    val muacMm = MeasurementInput.muacMm(muac)
-    val weightProblem = MeasurementInput.weightProblem(weightKg, ageMonths, sex)
-    val heightProblem = MeasurementInput.heightProblem(heightCm, ageMonths, sex)
-    val muacProblem = MeasurementInput.muacProblem(muacMm)
-    var meals by remember { mutableStateOf(initial?.mealsPerDay?.toString() ?: "") }
-    var feedingStatus by remember { mutableStateOf(initial?.feedingStatus ?: "Breastfeeding") }
-    var difficulty by remember { mutableStateOf(initial?.feedingDifficulty ?: false) }
-    var illness by remember { mutableStateOf(initial?.recentIllness ?: false) }
-    var access by remember { mutableStateOf(initial?.foodAccessConcern ?: false) }
-    val groups = remember { mutableStateOf(initial?.foodGroups?.toSet() ?: emptySet()) }
-
-    val lengthLabel = com.teamposhan.biomed.domain.growth.GrowthStandards.measurementLabel(ageMonths)
-    val lengthHint = com.teamposhan.biomed.domain.growth.GrowthStandards.measurementHint(ageMonths)
-    // The arm tape is prompted by the growth numbers, not asked for on every child. See
-    // MuacTrigger for why, and for the sensitivity that trade costs.
-    val muacDecision = remember(sex, ageMonths, weight, height) {
-        MuacTrigger.evaluate(sex, ageMonths, weightKg, heightCm)
-    }
-    val muacApplicable = muacDecision !is MuacTrigger.Decision.OutOfAgeRange
-
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).pageScroll()) {
-
-            SectionLabel(stringResource(R.string.growth_measurements))
-
-            // --- weight ---
-            MeasurementGuideCard(MeasurementHowTo.weight)
-            Spacer(Modifier.height(10.dp))
-            PoshanTextField(
-                weight, { weight = it }, stringResource(R.string.weight), suffix = "kg", keyboardType = KeyboardType.Decimal,
-                supportingText = weightProblem?.message, isError = weightProblem != null,
-            )
-
-            Spacer(Modifier.height(18.dp))
-
-            // --- length / height ---
-            MeasurementGuideCard(MeasurementHowTo.length(ageMonths))
-            Spacer(Modifier.height(10.dp))
-            PoshanTextField(
-                height, { height = it }, lengthLabel,
-                suffix = "cm",
-                keyboardType = KeyboardType.Decimal,
-                supportingText = heightProblem?.message ?: lengthHint,
-                isError = heightProblem != null,
-            )
-
-            Spacer(Modifier.height(18.dp))
-
-            // --- arm circumference, prompted by the growth numbers ---
-            when (val d = muacDecision) {
-                is MuacTrigger.Decision.OutOfAgeRange -> Unit
-
-                is MuacTrigger.Decision.NeedsWeightAndHeight -> {
-                    InfoBanner(
-                        tr("Enter weight and height first. If either is low for this age, the app will ask for the arm measurement as well."),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    MuacOptionalField(muac) { muac = it }
-                }
-
-                is MuacTrigger.Decision.NotNeeded -> {
-                    InfoBanner(
-                        tr("Weight and height are both in the normal range (lowest {0} SD), so the arm need not be measured today.", "%+.1f".format(d.worstZ)),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    MuacOptionalField(muac) { muac = it }
-                }
-
-                is MuacTrigger.Decision.Required -> {
-                    PoshanCard(
-                        container = riskColors.reviewSoft,
-                        contentPadding = PaddingValues(16.dp),
-                    ) {
-                        Text(
-                            tr("Please measure the arm"),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Gap(6)
-                        Text(
-                            tr("This child's {0} is {1} SD, below the normal range. The arm shows whether they are dangerously thin and need care today.", tr(d.trigger), "%+.1f".format(d.worstZ)),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        WhyButton(WhyLibrary.muacCutoffs)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    MeasurementGuideCard(MeasurementHowTo.muac)
-                    Spacer(Modifier.height(10.dp))
-                    PoshanTextField(
-                        muac, { muac = it }, tr("Arm circumference"),
-                        suffix = "mm",
-                        keyboardType = KeyboardType.Number,
-                        supportingText = muacProblem?.message ?: tr("Under 115 mm is severe, 115-125 mm is moderate"),
-                        isError = muacProblem != null,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(20.dp))
-            SectionLabel(stringResource(R.string.feeding_nutrition_questions))
-            Text(tr("Feeding"), style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Breastfeeding", "Mixed", "Family food").forEach { opt ->
-                    FilterChip(selected = feedingStatus == opt, onClick = { feedingStatus = opt }, label = { Text(tr(opt)) })
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(tr("Food groups eaten yesterday"), style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(8.dp))
-            val allGroups = listOf("Grains", "Dal/Legumes", "Milk", "Eggs", "Meat/Fish", "Vegetables", "Fruits", "Fats/Oil")
-            allGroups.chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { g ->
-                        FilterChip(
-                            selected = groups.value.contains(g),
-                            onClick = {
-                                groups.value = if (groups.value.contains(g)) groups.value - g else groups.value + g
-                            },
-                            label = { Text(tr(g)) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            Spacer(Modifier.height(8.dp))
-            PoshanTextField(meals, { meals = it }, tr("Meals per day"), keyboardType = KeyboardType.Number, filter = { input -> input.filter { c -> c.isDigit() }.take(2) })
-            Spacer(Modifier.height(16.dp))
-            ToggleRow(tr("Feeding difficulty"), difficulty) { difficulty = it }
-            ToggleRow(tr("Illness in the last 2 weeks"), illness) { illness = it }
-            ToggleRow(tr("Difficulty accessing food"), access) { access = it }
-            Spacer(Modifier.height(16.dp))
-            InfoBanner(stringResource(R.string.screening_not_diagnosis))
-            Spacer(Modifier.height(16.dp))
-        }
-        Box(Modifier.padding(20.dp)) {
-            PoshanPrimaryButton(
-                stringResource(R.string.save),
-                enabled = listOf(weightProblem, heightProblem, muacProblem).none { it?.blocking == true },
-            ) {
-                onSave(
-                    NutritionData(
-                        feedingStatus = feedingStatus,
-                        foodGroups = groups.value.toList(),
-                        mealsPerDay = meals.toIntOrNull(),
-                        feedingDifficulty = difficulty,
-                        recentIllness = illness,
-                        foodAccessConcern = access,
-                        dietaryDiversityScore = groups.value.size,
-                    ),
-                    GrowthMeasurement(
-                        weightKg = weightKg,
-                        heightCm = heightCm,
-                        muacMm = muacMm,
-                    ),
-                )
-            }
-        }
-    }
-}
-
-/** Illustration + numbered steps for a measurement, so field workers get it right. */
-@Composable
-private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
-
 @Composable
 fun GrowthResultCard(z: GrowthZ?) {
     if (z == null) return
@@ -592,6 +369,7 @@ fun AssessmentReviewScreen(
     val feeding = session?.let { NutritionStatus.feeding(it, background) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).pageScroll(), Arrangement.spacedBy(10.dp)) {
+            ScoreCard(session)
             categories.forEach { c ->
                 ReviewRow(categoryName(c.category), tr("{0} of {1} answered", c.answered, c.total), c.concerns, c.status, c.redFlags.map { tr(it) })
             }

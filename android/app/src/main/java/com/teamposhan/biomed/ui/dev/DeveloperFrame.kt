@@ -23,10 +23,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -35,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -78,12 +78,12 @@ internal fun stops(childId: String?, visitId: String?): List<Stop> = buildList {
     fun group(name: String, vararg pages: Pair<String, String?>) = pages.forEach { (page, route) -> if (route != null) add(Stop(name, page, route)) }
     val category = AssessmentCategory.entries.first().name
     group(
-        "First run", "Language" to Routes.LANGUAGE, "How the app works" to Routes.GUIDE, "Mobile number" to Routes.LOGIN, "SMS code" to Routes.LOGIN_CODE,
+        "First run", "Language" to Routes.LANGUAGE, "How the app works" to Routes.GUIDE, "Mobile number" to Routes.LOGIN, "SMS code" to Routes.LOGIN_CODE, "Code from another phone" to Routes.LOGIN_PHONE,
         "Privacy" to Routes.CONSENT, "What the app may use" to Routes.PERMISSIONS, "Who are you" to Routes.USER_TYPE, "About you" to Routes.PROFILE_SETUP,
     )
     group(
         "Home and children", "Home" to Routes.HOME, "Timeline" to Routes.TIMELINE, "Children" to Routes.CHILD_LIST, "Add a child" to Routes.CHILD_FORM, "Child" to childId?.let(Routes::childDetail),
-        "Edit child" to childId?.let(Routes::childEdit), "Profile" to Routes.PROFILE,
+        "Edit child" to childId?.let(Routes::childEdit), "Profile" to Routes.PROFILE, "Your code" to Routes.YOUR_CODE,
     )
     group(
         "Growth and skills", "Start" to Routes.ASSESSMENT_INTRO, "What to check" to Routes.CATEGORY_OVERVIEW, "One part" to Routes.categoryIntro(category),
@@ -219,18 +219,46 @@ private fun Line(name: String, choices: List<Pair<String, Boolean>>, onChoose: (
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { choices.forEachIndexed { i, (label, on) -> FilterChip(on, { onChoose(i) }, { Text(label) }) } }
 }
 
-/** After the phone was shaken. Asked, because what is written in the practice copy is not kept with the real records. */
+/**
+ * What a shake opens: the app with made-up children, or developer mode. Both use the practice
+ * copy, so the real records stay as they are and come back when it is left.
+ */
 @Composable
 internal fun DeveloperDoor(mode: DeveloperMode) {
     val on by mode.on.collectAsState()
+    val sample by mode.sample.collectAsState()
     val shaken by mode.shaken.collectAsState()
-    if (shaken && !on) PoshanTheme {
-        AlertDialog(
-            onDismissRequest = { mode.shaken.value = false },
-            title = { Text("Open developer mode?") },
-            text = { Text("You get a practice copy with practice children. Your real records are kept apart and come back when you leave it. Do not write real records in it.") },
-            confirmButton = { TextButton({ mode.shaken.value = false; mode.set(true) }) { Text("Open") } },
-            dismissButton = { TextButton({ mode.shaken.value = false }) { Text("Cancel") } },
-        )
+    // In developer mode itself a shake opens the list of pages.
+    if (shaken && (!on || sample)) PoshanTheme {
+        fun go(on: Boolean, sample: Boolean) { mode.shaken.value = false; mode.set(on, sample) }
+        ModalBottomSheet(onDismissRequest = { mode.shaken.value = false }) {
+            Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 28.dp), Arrangement.spacedBy(12.dp)) {
+                Text("For showing and testing", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Both use made-up children. Your real records are kept apart and come back when you leave. Do not write real records in it.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (sample) PoshanPrimaryButton("Hide sample data") { go(on = false, sample = false) }
+                else PoshanPrimaryButton("Show sample data") { go(on = true, sample = true) }
+                PoshanTonalButton("Open developer mode") { go(on = true, sample = false) }
+            }
+        }
+    }
+}
+
+/** The app as a family has it after some years of use. A small label says that it is not real. */
+@Composable
+internal fun SampleFrame(mode: DeveloperMode, vm: AppViewModel, app: @Composable () -> Unit) {
+    val children by vm.children.collectAsState()
+    val onboarded by vm.onboarded.collectAsState()
+    // Also when the practice copy was left in the middle of something else.
+    LaunchedEffect(onboarded) { if (onboarded == false || (onboarded == true && children.none { it.id.startsWith("practice-") })) vm.practiceWithChildren() }
+    PoshanTheme {
+        app()
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            // At the edge, where no page has anything to touch.
+            Box(
+                Modifier.align(Alignment.CenterEnd).size(width = 34.dp, height = 44.dp).clip(RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp)).background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.85f))
+                    .clickable(role = Role.Button) { mode.shaken.value = true },
+                Alignment.Center,
+            ) { Icon(Icons.Filled.Science, "Sample data", Modifier.size(20.dp), MaterialTheme.colorScheme.onTertiary) }
+        }
     }
 }

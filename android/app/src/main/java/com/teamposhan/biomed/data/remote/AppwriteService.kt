@@ -5,6 +5,7 @@ import com.teamposhan.biomed.BuildConfig
 import io.appwrite.Client
 import io.appwrite.services.Account
 import io.appwrite.services.Databases
+import io.appwrite.services.Functions
 import io.appwrite.services.Storage
 
 /**
@@ -24,6 +25,7 @@ object AppwriteService {
     val account: Account by lazy { Account(client) }
     val databases: Databases by lazy { Databases(client) }
     val storage: Storage by lazy { Storage(client) }
+    val functions: Functions by lazy { Functions(client) }
 
     val isConfigured: Boolean
         get() = BuildConfig.APPWRITE_ENABLED && BuildConfig.APPWRITE_PROJECT_ID.isNotBlank()

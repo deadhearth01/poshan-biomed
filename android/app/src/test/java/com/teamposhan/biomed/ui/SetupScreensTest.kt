@@ -59,10 +59,10 @@ class SetupScreensTest {
         rule.onNodeWithText("They are kept on this phone, and a safe copy with Poshan.").assertIsDisplayed()
         rule.onNodeWithText("Read the full text").performClick()
         repeat(15) { pass(100) }
-        rule.onNodeWithText("What you agree to").assertIsDisplayed()
+        rule.onNodeWithText("Consent and Privacy").assertIsDisplayed()
         shot("2-privacy-full", ShadowDialog.getLatestDialog().window!!.decorView)
-        rule.onNodeWithText("You, and the Poshan team. Others see it only if you send them the report yourself.").assertExists()
-        rule.onNodeWithText("Not a doctor").assertExists()
+        rule.onNodeWithText("Used for the attention and skin checks. Images are processed on this phone and are never saved or uploaded.").assertExists()
+        rule.onNodeWithText("contact@poshan.com", substring = true).assertExists()
         rule.onNodeWithText("OK").performClick(); repeat(10) { pass(100) }
         assertEquals(0, agreed)
         rule.onNodeWithText("I agree, continue").performClick(); pass(200)

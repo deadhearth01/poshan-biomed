@@ -288,6 +288,8 @@ fun Actions(content: @Composable () -> Unit) = Layout(content, Modifier.fillMaxW
 fun AnswerChoices(
     selected: ResponseType?,
     yesIsGood: Boolean = true,
+    /** A skill that may still come is "Not yet", and not a flat "No". */
+    skill: Boolean = false,
     modifier: Modifier = Modifier,
     onChoose: (ResponseType) -> Unit,
 ) {
@@ -296,15 +298,15 @@ fun AnswerChoices(
     val options = listOf(
         AnswerOption(ResponseType.YES_OBSERVED, R.string.response_yes, Icons.Filled.Check, if (yesIsGood) c.low else c.review),
         AnswerOption(ResponseType.MAYBE, R.string.response_maybe, Icons.Filled.Remove, c.monitor),
-        AnswerOption(ResponseType.NOT_YET, R.string.response_no, Icons.Filled.Close, if (yesIsGood) c.review else c.low),
-        AnswerOption(ResponseType.NOT_SURE, R.string.response_not_sure, Icons.AutoMirrored.Filled.HelpOutline, c.priority),
+        AnswerOption(ResponseType.NOT_YET, if (skill) R.string.response_not_yet else R.string.response_no, Icons.Filled.Close, if (yesIsGood) c.review else c.low),
+        AnswerOption(ResponseType.NOT_SURE, R.string.response_not_sure, Icons.AutoMirrored.Filled.HelpOutline, MaterialTheme.colorScheme.onSurfaceVariant),
     )
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         options.forEachIndexed { i, option ->
             SegmentedListItem(
                 selected = selected == option.answer,
                 onClick = {
-                    if (option.answer == ResponseType.NOT_SURE) haptics.reject() else haptics.click()
+                    haptics.click()
                     onChoose(option.answer)
                 },
                 shapes = ListItemDefaults.segmentedShapes(i, options.size),

@@ -33,7 +33,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -47,16 +49,23 @@ import com.teamposhan.biomed.data.local.PoshanContainer
 import com.teamposhan.biomed.data.model.AssessmentCategory
 import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.AttentionResult
+import com.teamposhan.biomed.data.model.GrowthMeasurement
 import com.teamposhan.biomed.data.model.Sex
+import com.teamposhan.biomed.data.model.UserRole
+import com.teamposhan.biomed.data.remote.AppUpdate
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.attention.stoodOut
+import com.teamposhan.biomed.domain.growth.GrowthLog
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.growth.SampleGrowthData
-import com.teamposhan.biomed.domain.milestones.AgeBand
+import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
+import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
 import com.teamposhan.biomed.domain.report.ReportBuilder
 import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
 import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.locale.AppLocale
+import com.teamposhan.biomed.text.epochDayOf
+import com.teamposhan.biomed.text.today
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.BarRoom
 import com.teamposhan.biomed.ui.components.NavItem
@@ -66,8 +75,10 @@ import com.teamposhan.biomed.ui.components.PoshanScaffold
 import com.teamposhan.biomed.ui.components.ProvideSpeaker
 import com.teamposhan.biomed.ui.components.ReadAloudAction
 import com.teamposhan.biomed.ui.components.RepeatModuleDialog
+import com.teamposhan.biomed.ui.components.UpdateDialog
 import com.teamposhan.biomed.ui.dev.DeveloperFrame
 import com.teamposhan.biomed.ui.dev.DeveloperMode
+import com.teamposhan.biomed.ui.dev.SampleFrame
 import com.teamposhan.biomed.ui.navigation.Routes
 import com.teamposhan.biomed.ui.screens.AboutAction
 import com.teamposhan.biomed.ui.screens.AboutScreen
@@ -95,13 +106,13 @@ import com.teamposhan.biomed.ui.screens.HomeScreen
 import com.teamposhan.biomed.ui.screens.ImmunizationScreen
 import com.teamposhan.biomed.ui.screens.LanguageScreen
 import com.teamposhan.biomed.ui.screens.LoginReminder
+import com.teamposhan.biomed.ui.screens.MeasureScreen
 import com.teamposhan.biomed.ui.screens.ModuleDetail
 import com.teamposhan.biomed.ui.screens.ModuleDetailScreen
 import com.teamposhan.biomed.ui.screens.NumberScreen
 import com.teamposhan.biomed.ui.screens.NutritionBackgroundScreen
 import com.teamposhan.biomed.ui.screens.NutritionQuestionScreen
 import com.teamposhan.biomed.ui.screens.NutritionResultScreen
-import com.teamposhan.biomed.ui.screens.NutritionScreen
 import com.teamposhan.biomed.ui.screens.PermissionsScreen
 import com.teamposhan.biomed.ui.screens.ProfileAction
 import com.teamposhan.biomed.ui.screens.ProfileScreen
@@ -111,6 +122,7 @@ import com.teamposhan.biomed.ui.screens.ReportScreen
 import com.teamposhan.biomed.ui.screens.TimelineScreen
 import com.teamposhan.biomed.ui.screens.UserTypeScreen
 import com.teamposhan.biomed.ui.screens.VitaminDScreen
+import com.teamposhan.biomed.ui.screens.YourCodeScreen
 import com.teamposhan.biomed.ui.screens.aboutSpokenText
 import com.teamposhan.biomed.ui.screens.categoryName
 import com.teamposhan.biomed.ui.screens.gaze.GazeIntroScreen
@@ -129,7 +141,7 @@ private fun bottomItems() = listOf(
 )
 
 @Composable
-fun PoshanApp(container: PoshanContainer, nav: NavHostController = rememberNavController(), developer: DeveloperMode? = null) {
+fun PoshanApp(container: PoshanContainer, nav: NavHostController = rememberNavController(), developer: DeveloperMode? = null, updates: Boolean = false) {
     val vm: AppViewModel = viewModel(key = if (container.practice) "practice" else null, factory = AppViewModelFactory(container))
 
     // Push local changes to the cloud every few seconds for as long as the app is open.
@@ -145,8 +157,16 @@ fun PoshanApp(container: PoshanContainer, nav: NavHostController = rememberNavCo
     }
 
     if (container.practice && developer != null) {
-        DeveloperFrame(developer, vm, nav) { Shell(vm, nav) }
-    } else PoshanTheme { Shell(vm, nav) }
+        val sample by developer.sample.collectAsState()
+        if (sample) SampleFrame(developer, vm) { Shell(vm, nav) } else DeveloperFrame(developer, vm, nav) { Shell(vm, nav) }
+    } else PoshanTheme {
+        Shell(vm, nav)
+        val update by vm.update.collectAsState()
+        val context = LocalContext.current
+        // On coming back too: the app often stays open for days.
+        if (updates) LifecycleResumeEffect(Unit) { vm.lookForUpdate(); onPauseOrDispose { } }
+        update?.let { new -> UpdateDialog(new, { AppUpdate.fetch(context, new, it) }, { AppUpdate.install(context, it) }, vm::updateLater) }
+    }
 }
 
 @Composable
@@ -171,7 +191,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
 
     val child = activeChild
     val visitAge = child?.let { vm.visitAgeMonths(it) } ?: 12f
-    val about = child?.let { "${it.name} · ${AgeCalculator.format(vm.ageMonths(it))}" }
+    val about = child?.let { "${it.name} · ${AgeCalculator.real(it)}" }
     val mine = sessions.filter { it.childId == child?.id }
     // Derived from observed state, and preferring the visit in progress. Reading the repository
     // directly did not recompose when an answer was saved, so finished parts kept showing as
@@ -217,19 +237,32 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
             NumberScreen(
                 login, online = online, canLogIn = vm.canLogIn, later = later, onBack = { nav.popBackStack() },
                 onSend = { vm.sendCode(it); asked = true }, onTyping = vm::clearLoginProblem, onWithout = ::on,
+                onOtherPhone = { vm.keepNumberForLater(it); nav.navigate(Routes.LOGIN_PHONE) },
             )
         }
-        composable(Routes.LOGIN_CODE) {
+        for ((route, fromPhone) in listOf(Routes.LOGIN_CODE to false, Routes.LOGIN_PHONE to true)) composable(route) {
             val login by vm.login.collectAsState()
             CodeScreen(
-                login, onBack = { vm.clearLoginProblem(); nav.popBackStack() }, onCode = vm::confirmCode, onAgain = { vm.sendCode(login.phone) },
+                login, onBack = { vm.clearLoginProblem(); nav.popBackStack() }, onCode = { vm.confirmCode(it, fromPhone) }, onAgain = { vm.sendCode(login.phone) },
+                fromPhone = fromPhone,
+                onOther = {
+                    vm.clearLoginProblem()
+                    if (fromPhone) nav.popBackStack(Routes.LOGIN, inclusive = false) else { vm.keepNumberForLater(login.phone); nav.navigate(Routes.LOGIN_PHONE) { popUpTo(Routes.LOGIN) } }
+                },
                 onTyping = vm::clearLoginProblem,
                 onLater = { phone = login.phone; vm.clearLoginProblem(); if (later) home() else nav.navigate(Routes.CONSENT) },
                 onDone = {
                     phone = login.phone
-                    // Whether a copy may be kept is a question of its own, asked after the login.
+                    // What agreeing means is asked after the login, once.
                     if (later && vm.backup.value) home() else nav.navigate(Routes.CONSENT) { popUpTo(Routes.LOGIN) { inclusive = true } }
                 },
+            )
+        }
+        composable(Routes.YOUR_CODE) {
+            YourCodeScreen(
+                ready = vm.codeReady, code = vm.offlineLogin::code, secondsLeft = vm.offlineLogin::secondsLeft,
+                phones = { runCatching { vm.offlineLogin.phones() }.getOrNull() }, onRemove = { runCatching { vm.offlineLogin.remove(it.id) } },
+                onLogIn = { nav.navigate(Routes.LOGIN) }, onBack = { nav.popBackStack() },
             )
         }
         composable(Routes.CONSENT) {
@@ -265,7 +298,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
                 actions = {
                     ReadAloudAction({
                         if (child == null) tr("No child added yet. Tap add child to begin.")
-                        else "${child.name}, ${AgeCalculator.format(vm.ageMonths(child))}. " + tr("Tap the highlighted card to continue the screening.")
+                        else "${child.name}, ${AgeCalculator.real(child)}. " + tr("Tap the highlighted card to continue the screening.")
                     })
                     AboutAction(onClick = { nav.navigate(Routes.ABOUT) })
                     ProfileAction(onClick = { nav.navigate(Routes.PROFILE) })
@@ -318,8 +351,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
                     onBackup = vm::setBackup,
                     onSync = { vm.syncNow() },
                     onStartAssessment = { open(AppViewModel.Module.MILESTONES, tr("Growth and everyday skills"), Routes.ASSESSMENT_INTRO) },
-                    // Under 9 months there is no camera task worth running: the probes depend on
-                    // skills the child does not have yet, so the questions are the whole part.
+                    // Under two years the questions are the whole part; after that the game comes first.
                     onAttention = {
                         val young = child != null && vm.visitAgeMonths(child) < SessionPlan.MIN_MONTHS
                         open(AppViewModel.Module.ATTENTION, tr("Looking and attention"), if (young) Routes.EARLY_MARKERS_INTRO else Routes.ATTENTION_INTRO)
@@ -352,6 +384,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
                     },
                     onOpenReport = { nav.navigate(Routes.sessionReport(it.id)) },
                     onOpenCharts = { nav.navigate(Routes.GROWTH) },
+                    onMeasure = { nav.navigate(Routes.MEASURE) },
                     onAddChild = { nav.navigate(Routes.CHILD_FORM) },
                 )
             }
@@ -393,36 +426,36 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
         }
 
         composable(Routes.CHILD_FORM) {
-            Page(nav, tr("Child details")) {
-                ChildFormScreen(existing = null, createdBy = role) { added ->
-                    vm.addChild(added)
-                    vm.setActiveChild(added)
-                    home()
-                }
+            val me = vm.profile.value
+            val own = role == UserRole.PARENT
+            ChildFormScreen(
+                existing = null, createdBy = role,
+                parentName = if (own) me?.displayName.orEmpty() else "", parentMobile = if (own) me?.phone.orEmpty() else "", village = me?.location.orEmpty(),
+                onBack = { nav.popBackStack() },
+            ) { added ->
+                vm.addChild(added)
+                vm.setActiveChild(added)
+                home()
             }
         }
 
         composable(Routes.CHILD_EDIT, listOf(navArgument("childId") { type = NavType.StringType })) { entry ->
             val existing = children.firstOrNull { it.id == entry.arguments?.getString("childId") }
-            Page(nav, tr("Edit child")) {
-                if (existing == null) {
-                    // Deleted from another screen while this one was open.
-                    LaunchedEffect(Unit) { nav.popBackStack() }
-                } else {
-                    ChildFormScreen(existing = existing) { updated ->
-                        vm.updateChild(updated)
-                        // Keep the active child in step, or the home screen would go on showing
-                        // the values as they were before the edit.
-                        if (child?.id == updated.id) vm.setActiveChild(updated)
-                        nav.popBackStack()
-                    }
-                }
+            if (existing == null) {
+                // Deleted from another screen while this one was open.
+                LaunchedEffect(Unit) { nav.popBackStack() }
+            } else ChildFormScreen(existing = existing, onBack = { nav.popBackStack() }) { updated ->
+                vm.updateChild(updated)
+                // Keep the active child in step, or the home screen would go on showing
+                // the values as they were before the edit.
+                if (child?.id == updated.id) vm.setActiveChild(updated)
+                nav.popBackStack()
             }
         }
 
         composable(Routes.CHILD_DETAIL, listOf(navArgument("childId") { type = NavType.StringType })) { entry ->
             val shown = children.firstOrNull { it.id == entry.arguments?.getString("childId") }
-            Page(nav, shown?.name ?: tr("Child"), shown?.let { "${AgeCalculator.format(vm.ageMonths(it))} · ${tr(AgeBand.forAge(vm.ageMonths(it)).label)}" }) {
+            Page(nav, shown?.name ?: tr("Child"), shown?.let { AgeCalculator.real(it) }) {
                 if (shown != null) {
                     ChildTimelineScreen(
                         child = shown,
@@ -444,7 +477,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
             val profile by vm.profile.collectAsState()
             val login by vm.login.collectAsState()
             Page(nav, tr("Your profile")) {
-                ProfileScreen(profile = profile, loggedIn = login.loggedIn, onLogIn = if (vm.canLogIn) ({ nav.navigate(Routes.LOGIN) }) else null, language = AppLocale.current(), onLanguage = vm::setLanguage, onSave = { vm.updateProfile(it) }, onDone = { nav.popBackStack() })
+                ProfileScreen(profile = profile, loggedIn = login.loggedIn, onLogIn = if (vm.canLogIn) ({ nav.navigate(Routes.LOGIN) }) else null, onCode = { nav.navigate(Routes.YOUR_CODE) }.takeIf { vm.canLogIn }, language = AppLocale.current(), onLanguage = vm::setLanguage, onSave = { vm.updateProfile(it) }, onDone = { nav.popBackStack() })
             }
         }
 
@@ -452,7 +485,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
 
         composable(Routes.ASSESSMENT_INTRO) {
             Page(nav, stringResource(R.string.assessment_introduction), about) {
-                AssessmentIntroScreen(onStart = { nav.navigate(Routes.CATEGORY_OVERVIEW) })
+                AssessmentIntroScreen(visitAge, onStart = { nav.navigate(Routes.CATEGORY_OVERVIEW) })
             }
         }
 
@@ -514,7 +547,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
         composable(Routes.NUTRITION_QUESTIONS) {
             Page(nav, tr("Feeding"), compact = true) {
                 NutritionQuestionScreen(
-                    ageMonths = visitAge,
+                    questions = remember(session?.id) { NutritionQuestionBank.toAsk(visitAge, measured = session?.growth?.weightKg != null) },
                     answers = session?.nutritionAnswers.orEmpty(),
                     onAnswer = { q, r -> vm.answerNutrition(q.id, r) },
                     onFinish = {
@@ -530,6 +563,8 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
             Page(nav, tr("Home and family"), tr("Asked once, not at every visit")) {
                 NutritionBackgroundScreen(
                     answers = child?.nutritionBackground.orEmpty(),
+                    // Those the feeding questions of this visit have just answered.
+                    known = remember { session?.nutritionAnswers.orEmpty().keys.mapNotNull { NutritionQuestionBank.askedAgainAs[it] }.toSet() },
                     onAnswer = { q, r -> vm.answerNutritionBackground(q.id, r) },
                     onFinish = { nav.navigate(Routes.NUTRITION_RESULT) },
                 )
@@ -549,20 +584,14 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
         }
 
         composable(Routes.NUTRITION) {
-            Page(nav, tr("Weight, height and food"), about) {
-                NutritionScreen(
-                    ageMonths = visitAge,
-                    // Needed for the z-scores that decide whether the arm measurement is asked for.
-                    sex = child?.sex ?: Sex.OTHER,
-                    initial = session?.nutrition,
-                    measurement = session?.growth,
-                    onSave = { nutrition, measurement ->
-                        vm.saveNutrition(nutrition)
-                        vm.saveGrowth(measurement)
-                        nav.popBackStack()
-                    },
-                )
-            }
+            if (child != null) MeasureScreen(
+                child, mine, askDay = false,
+                start = session?.growth?.let { GrowthLog.Entry(epochDayOf(it.dateMillis), it.weightKg, it.heightCm, it.muacMm) },
+                onBack = { nav.popBackStack() },
+            ) { vm.saveGrowth(GrowthMeasurement(weightKg = it.weightKg, heightCm = it.heightCm, muacMm = it.muacMm)); nav.popBackStack() }
+        }
+        composable(Routes.MEASURE) {
+            if (child != null) MeasureScreen(child, mine, askDay = true, onBack = { nav.popBackStack() }) { vm.addMeasurement(child, it); nav.popBackStack() }
         }
 
         composable(Routes.ASSESSMENT_REVIEW) {
@@ -621,14 +650,14 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
 
         composable(Routes.EARLY_MARKERS_INTRO) {
             Page(nav, tr("What you have noticed"), about) {
-                if (child != null) EarlyMarkerIntroScreen(visitAge) { nav.navigate(Routes.EARLY_MARKERS_QUESTIONS) }
+                if (child != null) EarlyMarkerIntroScreen(remember(session?.id) { session?.let { EarlyMarkerBank.toAsk(it) } ?: EarlyMarkerBank.forAge(visitAge) }) { nav.navigate(Routes.EARLY_MARKERS_QUESTIONS) }
             }
         }
 
         composable(Routes.EARLY_MARKERS_QUESTIONS) {
             Page(nav, tr("What you have noticed"), compact = true) {
                 EarlyMarkerQuestionScreen(
-                    ageMonths = visitAge,
+                    questions = remember(session?.id) { session?.let { EarlyMarkerBank.toAsk(it) } ?: EarlyMarkerBank.forAge(visitAge) },
                     answers = session?.markerAnswers.orEmpty(),
                     onAnswer = { q, r -> vm.answerMarker(q.id, r) },
                     onFinish = { nav.navigate(Routes.EARLY_MARKERS_RESULT) { popUpTo(Routes.EARLY_MARKERS_INTRO) } },
@@ -638,7 +667,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
 
         composable(Routes.EARLY_MARKERS_RESULT) {
             Page(nav, tr("What you have noticed"), about) {
-                EarlyMarkerResultScreen(ageMonths = visitAge, answers = session?.markerAnswers.orEmpty(), onDone = { home() })
+                session?.let { EarlyMarkerResultScreen(it) { home() } }
             }
         }
 
@@ -713,7 +742,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
             val target = sessions.firstOrNull { it.id == entry.arguments?.getString("sessionId") }
             val whose = children.firstOrNull { it.id == target?.childId } ?: child
             Page(
-                nav, tr("Report"), whose?.let { "${it.name} · ${AgeCalculator.format(target?.ageMonthsAtAssessment ?: vm.ageMonths(it))}" },
+                nav, tr("Report"), whose?.let { "${it.name} · ${AgeCalculator.real(it, target?.let { visit -> epochDayOf(visit.startedAt) } ?: today())}" },
                 actions = { ReadAloudAction({ whose?.let { ReportBuilder.build(it, target) } ?: tr("No child selected.") }) },
             ) {
                 ReportScreen(
@@ -739,10 +768,8 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
                     sessions = mine,
                     latest = latest,
                     onOpenChart = { metric, sample -> nav.navigate(Routes.growthChart(metric.name, sample)) },
-                    onRecordMeasurement = {
-                        child?.let { vm.startSession(it) }
-                        nav.navigate(Routes.NUTRITION)
-                    },
+                    onAdd = { nav.navigate(Routes.MEASURE) },
+                    onRemove = { day -> child?.let { vm.removeMeasurement(it, day) } },
                 )
             }
         }
@@ -762,7 +789,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
                 child = child,
                 metric = metric,
                 history = if (sample) SampleGrowthData.history(metric, sex, ageMonths, seed).map { (month, value) -> GrowthPoint(month, value) }
-                else growthHistoryFor(metric, mine, latest),
+                else child?.let { growthHistoryFor(metric, it, mine) }.orEmpty(),
                 ageMonths = ageMonths,
                 muacMm = if (sample) SampleGrowthData.latestMeasurement(sex, ageMonths, seed).muacMm else latest?.growth?.muacMm,
                 isSample = sample,

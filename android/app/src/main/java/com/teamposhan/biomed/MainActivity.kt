@@ -25,7 +25,7 @@ class MainActivity : AppCompatActivity() {
             val developing by app.developer.on.collectAsState()
             if (BuildConfig.DEV_TOOLS) DeveloperDoor(app.developer)
             // Two apps that share nothing but the code.
-            key(developing) { PoshanApp(if (developing) app.practice else app.container, developer = app.developer.takeIf { BuildConfig.DEV_TOOLS }) }
+            key(developing) { PoshanApp(if (developing) app.practice else app.container, developer = app.developer.takeIf { BuildConfig.DEV_TOOLS }, updates = true) }
         }
     }
 

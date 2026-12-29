@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -86,6 +87,7 @@ import com.teamposhan.biomed.data.model.GrowthZ
 import com.teamposhan.biomed.data.model.RiskBand
 import com.teamposhan.biomed.data.model.VitaminDResult
 import com.teamposhan.biomed.domain.age.AgeCalculator
+import com.teamposhan.biomed.domain.growth.GrowthLog
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.immunization.DoseState
 import com.teamposhan.biomed.domain.immunization.DoseStatus
@@ -437,12 +439,12 @@ fun ReportScreen(
                     WhyButton(WhyLibrary.growthZScore, label = tr("What is SD?"))
                 }
             }
-            items(GrowthStandards.Metric.entries.toList(), key = { it.name }) { metric ->
+            items(GrowthStandards.Metric.entries.filter { it != GrowthStandards.Metric.MUAC_FOR_AGE || session?.growth?.muacMm != null }, key = { it.name }) { metric ->
                 GrowthChartCard(
                     metric = metric,
                     sex = child.sex,
                     ageMonths = ageMonths,
-                    history = remember(metric, history, session) { growthHistoryFor(metric, history, session) },
+                    history = remember(metric, history, session) { growthHistoryFor(metric, child, (history + listOfNotNull(session)).distinctBy { it.id }) },
                     onOpen = { onOpenChart(metric, false) },
                     onOpenInfo = { onOpenChart(metric, false) },
                 )
@@ -502,6 +504,20 @@ private fun ReportLine(line: Report.Line) {
             Text(line.text, style = MaterialTheme.typography.bodyLarge)
         }
         is Report.Say -> Text(line.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // On a phone six columns do not fit side by side, so each row is a small block.
+        is Report.Table -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            line.rows.forEachIndexed { n, row ->
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium).padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(row.first(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        if (n in line.worry) Icon(Icons.Filled.PriorityHigh, contentDescription = null, Modifier.size(18.dp), worry)
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        row.drop(1).forEachIndexed { i, value -> if (value != "-") Text("${line.columns[i + 1]} $value", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+        }
         is Report.Heading -> Text(line.text, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
     }
 }
@@ -592,21 +608,12 @@ private fun shareText(context: Context, text: String) {
 }
 
 /**
- * Every recorded measurement for one indicator, oldest first, so the chart can draw the
- * child's trajectory across the periodic visits rather than a single lonely dot.
+ * Every measurement of one kind, oldest first, so that the chart shows how the child grew and not
+ * a single dot: those of the visits, and those added with the plus button.
  */
-fun growthHistoryFor(
-    metric: GrowthStandards.Metric,
-    sessions: List<AssessmentSession>,
-    current: AssessmentSession?,
-): List<GrowthPoint> {
-    val all = (sessions + listOfNotNull(current)).distinctBy { it.id }
-    return all.mapNotNull { s ->
-        val g = s.growth ?: return@mapNotNull null
-        val value = GrowthStandards.measuredValue(metric, g.weightKg, g.heightCm, g.muacMm)
-            ?: return@mapNotNull null
-        if (value <= 0f) return@mapNotNull null
-        if (s.ageMonthsAtAssessment < GrowthStandards.firstMonth(metric)) return@mapNotNull null
-        GrowthPoint(s.ageMonthsAtAssessment, value)
-    }.sortedBy { it.ageMonths }
-}
+fun growthHistoryFor(metric: GrowthStandards.Metric, child: ChildProfile, sessions: List<AssessmentSession>): List<GrowthPoint> =
+    GrowthLog.of(child, sessions).mapNotNull { entry ->
+        val value = GrowthStandards.measuredValue(metric, entry.weightKg, entry.heightCm, entry.muacMm)?.takeIf { it > 0f } ?: return@mapNotNull null
+        val age = AgeCalculator.assessmentMonths(child, entry.day)
+        if (entry.day < child.dateOfBirthEpochDay || age < GrowthStandards.firstMonth(metric)) null else GrowthPoint(age, value)
+    }

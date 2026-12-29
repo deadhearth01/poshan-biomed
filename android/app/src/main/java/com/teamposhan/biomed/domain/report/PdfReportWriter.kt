@@ -124,6 +124,7 @@ object PdfReportWriter {
                     paper.gap(3f)
                 }
                 is Report.Say -> { paper.text(item.text, body); paper.gap(4f) }
+                is Report.Table -> paper.table(item)
                 is Report.Heading -> { paper.gap(6f); paper.need(34f); paper.text(item.text, sub); paper.gap(3f) }
             }
         }
@@ -145,12 +146,27 @@ object PdfReportWriter {
             paper.gap(4f)
             block.entries.forEach { entry ->
                 val ink = if (entry.flagged) worry else body
-                paper.columns(Cell(if (entry.flagged) "!" else "", ink, 0f, 12f), Cell(entry.text, ink, 14f, ROOM - 110f), Cell(entry.answerLabel, ink, ROOM - 84f, 84f))
+                paper.columns(Cell(if (entry.flagged) "!" else "", ink, 0f, 12f), Cell(entry.text, ink, 14f, ROOM - 140f), Cell(entry.answerLabel, ink, ROOM - 118f, 84f), Cell(entry.points.orEmpty(), ink, ROOM - 28f, 28f))
                 paper.gap(4f)
             }
         }
         paper.finish()
         return save(context, childName, "pdf") { doc.writeTo(it) }.also { doc.close() }
+    }
+
+    private fun Paper.table(table: Report.Table) {
+        val first = 128f
+        val width = (ROOM - first) / (table.columns.size - 1)
+        fun line(cells: List<String>, ink: TextPaint) {
+            columns(*cells.mapIndexed { i, text -> Cell(text, ink, if (i == 0) 0f else first + (i - 1) * width, (if (i == 0) first else width) - 8f) }.toTypedArray())
+            gap(3f)
+        }
+        need(60f)
+        line(table.columns, quiet)
+        rule()
+        gap(4f)
+        table.rows.forEachIndexed { n, row -> line(row, if (n in table.worry) worry else body) }
+        gap(4f)
     }
 
     private fun Paper.row(row: Report.Row) {

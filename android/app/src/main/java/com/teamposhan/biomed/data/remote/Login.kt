@@ -21,7 +21,10 @@ interface PhoneLogin {
     /** Has an SMS sent to [phone], and returns the ticket that belongs to its code. */
     suspend fun send(phone: String): String
 
-    suspend fun confirm(ticket: String, code: String)
+    suspend fun confirm(phone: String, ticket: String, code: String)
+
+    /** The code that another phone of the same person shows. */
+    suspend fun confirmFromPhone(phone: String, code: String)
 }
 
 /**
@@ -71,10 +74,26 @@ class Login(
 
     fun confirm(code: String): Job = ask {
         val ticket = _state.value.ticket ?: throw LoginException(LoginProblem.WRONG_CODE)
-        server.confirm(ticket, code)
         val phone = _state.value.phone
+        server.confirm(COUNTRY + phone, ticket, code)
+        done(phone)
+    }
+
+    fun confirmFromPhone(code: String): Job = ask {
+        val phone = _state.value.phone
+        server.confirmFromPhone(COUNTRY + phone, code)
+        done(phone)
+    }
+
+    private fun done(phone: String) {
         memory.edit().remove(TICKET).putString(DONE, phone).apply()
         _state.value = LoginState(phone = phone, loggedIn = phone)
+    }
+
+    /** The server does not know this phone any more: it was removed on another one. */
+    fun ended() {
+        memory.edit().remove(DONE).apply()
+        _state.value = _state.value.copy(loggedIn = null)
     }
 
     /** A number typed without internet: remembered, so that it is there when login is possible. */
@@ -120,8 +139,8 @@ class Login(
         /** Before a second SMS can be asked for. */
         const val AGAIN_MS = 30_000L
 
-        /** The server's codes live for a quarter of an hour. */
-        const val TICKET_MS = 15 * 60_000L
+        /** The server's codes live for ten minutes. */
+        const val TICKET_MS = 10 * 60_000L
         private const val PATIENCE_MS = 25_000L
         private const val PHONE = "phone"
         private const val TICKET = "ticket"

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Only the reports cache directory is exposed.
+  Only two folders of the cache are exposed: reports, and a downloaded version of the app.
 
   Deliberately narrow: this app holds identifiable child health records, and a broad
   <files-path path="."> would hand any app that receives a share intent a handle to the whole
@@ -8,4 +8,6 @@
 -->
 <paths>
     <cache-path name="reports" path="reports/" />
+    <!-- The new version of the app, for Android's own installer. -->
+    <cache-path name="updates" path="updates/" />
 </paths>

@@ -657,7 +657,7 @@ Weight for height (BMI)	लंबाई के हिसाब से वज़�
 BMI (kg/m²)	BMI (kg/m²)
 Arm circumference for age	उम्र के हिसाब से बाँह की गोलाई
 Arm circumference (cm)	बाँह की गोलाई (cm)
-Height	ऊँचाई
+Height	कद
 Measured lying down with an infantometer, heels against the footboard.	लिटाकर, नापने वाले तख्ते से, एड़ियाँ नीचे के तख्ते से लगाकर नापें।
 Measured standing without shoes, heels together, looking straight ahead.	खड़ा करके, बिना जूते के, एड़ियाँ मिलाकर, नज़र सीधी सामने रखकर नापें।
 Severely below normal	सामान्य से बहुत ज़्यादा कम
@@ -1407,3 +1407,161 @@ Jumps, short sentences, plays pretend	कूदना, छोटे वाक्
 Climbs stairs, draws, talks a lot, takes turns	सीढ़ियाँ चढ़ना, चित्र बनाना, खूब बोलना, बारी का इंतज़ार
 Hops, draws a circle, tells stories, plays with others	एक पैर पर कूदना, गोला बनाना, कहानी सुनाना, दूसरों के साथ खेलना
 Keeps balance, says name and place, dresses alone	संतुलन रखना, नाम और जगह बताना, खुद कपड़े पहनना
+1 month	1 महीना
+{0} months	{0} महीने
+1 day	1 दिन
+{0} days	{0} दिन
+Born early, so compared as {0}	जल्दी जन्म, इसलिए तुलना {0} की उम्र से
+Please choose an answer first. If you have not seen it, choose "Not sure".	कृपया पहले एक जवाब चुनें। अगर आपने नहीं देखा, तो "पता नहीं" चुनें।
+Let's get ready	आइए तैयार हों
+Get comfy together	साथ में आराम से बैठें
+Sit with your child and let them play with a favourite toy. We'll ask about the little things they do every day. Every child grows at their own pace, so just answer what you've seen. If you're not sure, that's okay too.	बच्चे के साथ बैठें और उसे पसंदीदा खिलौने से खेलने दें। हम उन छोटी-छोटी बातों के बारे में पूछेंगे जो वह रोज़ करता है। हर बच्चा अपनी रफ़्तार से बढ़ता है, इसलिए वही बताएँ जो आपने देखा है। पक्का न हो, तो भी ठीक है।
+Consent and Privacy	सहमति और गोपनीयता
+Poshan helps you check a child's development, growth, nutrition and vitamin D risk from birth to 5 years. It is a screening tool, not a diagnosis. If you are worried about your child, please see a doctor, whatever the result says.	पोषण जन्म से 5 साल तक के बच्चे का विकास, बढ़त, पोषण और विटामिन डी की कमी का खतरा जाँचने में मदद करता है। यह शुरुआती जाँच है, बीमारी की पहचान नहीं। अगर आपको बच्चे की चिंता है, तो नतीजा कुछ भी हो, डॉक्टर को दिखाएँ।
+What we save	हम क्या सहेजते हैं
+Your profile, the child's name, date of birth and details, your answers, measurements, vaccines and results.	आपकी प्रोफ़ाइल, बच्चे का नाम, जन्म की तारीख और जानकारी, आपके जवाब, नाप, टीके और नतीजे।
+Camera	कैमरा
+Used for the attention and skin checks. Images are processed on this phone and are never saved or uploaded.	ध्यान और त्वचा की जाँच के लिए। तस्वीरें इसी फ़ोन पर देखी जाती हैं, और कभी सहेजी या भेजी नहीं जातीं।
+Cloud backup	क्लाउड बैकअप
+The app works offline. When you are online, saved details and results are backed up to Poshan's cloud, even in guest mode. Authorised Poshan administrators can view them.	ऐप बिना इंटरनेट के चलता है। इंटरनेट होने पर सहेजी जानकारी और नतीजों की कॉपी पोषण के क्लाउड में जाती है, बिना लॉग इन के भी। पोषण के अधिकृत प्रशासक इन्हें देख सकते हैं।
+Location (optional)	जगह (ज़रूरी नहीं)
+Used to fill in your village or area. You can type it instead.	आपका गाँव या इलाका भरने के लिए। आप इसे खुद भी लिख सकते हैं।
+Notifications (optional)	सूचनाएँ (ज़रूरी नहीं)
+Used for vaccine reminders.	टीकों की याद दिलाने के लिए।
+Sharing	साझा करना
+A report goes to a doctor or anyone else only when you send it.	रिपोर्ट डॉक्टर या किसी और के पास तभी जाती है जब आप उसे भेजते हैं।
+Deleting	हटाना
+You can delete a child's records at any time. The cloud copy is deleted too, as soon as you are online. For anything else, write to {0}.	आप बच्चे के रिकॉर्ड कभी भी हटा सकते हैं। इंटरनेट मिलते ही क्लाउड की कॉपी भी हट जाती है। और किसी बात के लिए {0} पर लिखें।
+You can delete a child's records at any time. For questions, write to {0}.	आप बच्चे के रिकॉर्ड कभी भी हटा सकते हैं। सवाल हों तो {0} पर लिखें।
+How big is {0}?	{0} कितना बड़ा है?
+Write what you know. You can also leave this and measure later.	जो पता हो वह लिखें। इसे छोड़कर बाद में भी नाप सकते हैं।
+Around the arm	बाँह की गोलाई
+For example 13.8	जैसे 13.8
+One of these numbers cannot be right. Please look again.	इनमें से एक संख्या सही नहीं हो सकती। कृपया फिर से देखें।
+Whose child is {0}?	{0} किसका बच्चा है?
+So that you find the family again. You can leave this out.	ताकि आप परिवार को फिर पा सकें। इसे छोड़ सकते हैं।
+Who is the child?	बच्चा कौन है?
+Please write the child's name.	कृपया बच्चे का नाम लिखें।
+Please choose the birthday.	कृपया जन्मदिन चुनें।
+About {0}	{0} के बारे में
+Is it a girl or a boy?	लड़की है या लड़का?
+Was {0} born early?	क्या {0} का जन्म समय से पहले हुआ?
+No, on time	नहीं, समय पर
+Yes, early	हाँ, जल्दी
+When was {0} born?	{0} का जन्म कब हुआ?
+In the 6th month	छठे महीने में
+In the 7th month	सातवें महीने में
+In the 8th month	आठवें महीने में
+Early in the 9th month	नौवें महीने की शुरुआत में
+{0} weeks of pregnancy	गर्भ के {0} हफ़्ते
+Change it if you know it exactly.	ठीक-ठीक पता हो तो बदलें।
+One week less	एक हफ़्ता कम
+One week more	एक हफ़्ता ज़्यादा
+{0} is {1} old. Because of the early birth, we compare with children of {2}.	{0} की उम्र {1} है। जल्दी जन्म के कारण हम तुलना {2} के बच्चों से करते हैं।
+{0} is over two years old. From then on the early birth no longer changes anything.	{0} दो साल से बड़ा है। इसके बाद जल्दी जन्म से कोई फ़र्क नहीं पड़ता।
+Please choose one.	कृपया एक चुनें।
+Your code	आपका कोड
+Your code will be ready after you log in for the first time.	पहली बार लॉग इन करने के बाद आपका कोड तैयार होगा।
+Use it to log in on another phone. It also works without internet.	इससे दूसरे फ़ोन पर लॉग इन करें। यह बिना इंटरनेट के भी चलता है।
+Never tell it to anyone who calls you.	फ़ोन करने वाले किसी को भी यह न बताएँ।
+My phones	मेरे फ़ोन
+A phone	एक फ़ोन
+This phone	यह फ़ोन
+Last used on {0}	आखिरी बार {0} को
+Remove	हटाएँ
+To log in on another phone	दूसरे फ़ोन पर लॉग इन के लिए
+I have Poshan on another phone	मेरे दूसरे फ़ोन में पोषण है
+Look at your other phone	अपना दूसरा फ़ोन देखें
+Open Poshan there, touch your profile, then "Your code". Type the numbers here.	वहाँ पोषण खोलें, अपनी प्रोफ़ाइल दबाएँ, फिर "आपका कोड"। वे अंक यहाँ लिखें।
+Send me an SMS	मुझे एसएमएस भेजें
+Think of your everyday moments	रोज़ के पलों को याद करें
+Playtime, mealtime, bath time: you know your child best! Think about the last few days and pick what fits.	खेलते, खाते, नहाते समय: अपने बच्चे को आप सबसे अच्छा जानते हैं! पिछले कुछ दिनों को याद करें और जो सही लगे वह चुनें।
+My child does this	मेरा बच्चा यह करता है
+Sometimes	कभी-कभी
+They're just starting	अभी शुरू ही किया है
+Not yet	अभी नहीं
+My child isn't doing this so far	मेरा बच्चा अब तक यह नहीं करता
+I haven't had a chance to notice	मुझे देखने का मौका नहीं मिला
+Let's see how much I've grown!	देखें, मैं कितना बढ़ा हूँ!
+Little ones are weighed and measured lying down. Keep your baby in light clothes, and smile and talk to them so they feel safe.	छोटे बच्चों का वज़न और नाप लिटाकर लेते हैं। बच्चे को हल्के कपड़ों में रखें, मुस्कुराएँ और बात करें, ताकि उसे डर न लगे।
+Lay your baby on the baby scale. Keep your hands close, but not touching, while you read the number.	बच्चे को बेबी स्केल पर लिटाएँ। नंबर पढ़ते समय हाथ पास रखें, पर छुएँ नहीं।
+Lay your baby flat on the board. One person holds the head gently against the top. The other keeps the knees straight and slides the board up to the feet.	बच्चे को बोर्ड पर सीधा लिटाएँ। एक व्यक्ति सिर को धीरे से ऊपरी सिरे से लगाए रखे। दूसरा घुटने सीधे रखे और तख्ती को पैरों तक सरकाए।
+Take off shoes, cap and heavy clothes first	पहले जूते, टोपी और भारी कपड़े उतार दें
+Baby wriggling? Take a cuddle break and try again. Never leave your baby alone on the scale.	बच्चा हिल रहा है? थोड़ा दुलार करें और फिर कोशिश करें। बच्चे को स्केल पर कभी अकेला न छोड़ें।
+Look how tall I am!	देखो, मैं कितना लंबा हूँ!
+Time to stand tall like a superhero! Keep your child in light clothes, with bare feet.	अब सुपरहीरो की तरह तनकर खड़े होने का समय! बच्चे को हल्के कपड़ों में, नंगे पैर रखें।
+Ask your child to stand still in the middle of the scale, without holding on to anyone.	बच्चे से कहें कि स्केल के बीच में चुपचाप खड़ा रहे, किसी को पकड़े बिना।
+Stand your child with their back against the board, feet flat and eyes looking straight ahead. Lower the top piece until it gently touches their head.	बच्चे की पीठ बोर्ड से लगाकर खड़ा करें, पैर सपाट और नज़र सामने। ऊपर की तख्ती को सिर छूने तक धीरे से नीचे लाएँ।
+Take off shoes, cap and hair clips first	पहले जूते, टोपी और बालों की क्लिप उतार दें
+Feeling shy? Show them how on yourself first, then let them try.	शरमा रहा है? पहले खुद करके दिखाएँ, फिर उसे करने दें।
+How much does {0} weigh?	{0} का वज़न कितना है?
+How long is {0}?	{0} की लंबाई कितनी है?
+How tall is {0}?	{0} का कद कितना है?
+How thick is the arm?	बाँह की मोटाई कितनी है?
+Take off shoes, cap and heavy clothes.	जूते, टोपी और भारी कपड़े उतार दें।
+Lay the baby on the scale. Hands close, but not touching.	बच्चे को स्केल पर लिटाएँ। हाथ पास रखें, पर छुएँ नहीं।
+Let the child stand still in the middle, holding on to nobody.	बच्चे को बीच में चुपचाप खड़ा करें, किसी को पकड़े बिना।
+Read the number when it stops changing.	जब नंबर बदलना बंद हो जाए, तब पढ़ें।
+Lay the baby flat on the board.	बच्चे को बोर्ड पर सीधा लिटाएँ।
+One person holds the head gently against the top.	एक व्यक्ति सिर को धीरे से ऊपरी सिरे से लगाए रखे।
+Keep the knees straight, slide the board to the feet and read.	घुटने सीधे रखें, तख्ती पैरों तक सरकाएँ और पढ़ें।
+Bare feet, back against the board or a wall.	नंगे पैर, पीठ बोर्ड या दीवार से लगी हो।
+Feet flat, eyes looking straight ahead.	पैर सपाट, नज़र सामने।
+Lower the top piece until it touches the head, and read.	ऊपर की तख्ती को सिर छूने तक नीचे लाएँ, और पढ़ें।
+Left arm, hanging loose.	बायाँ हाथ, ढीला लटका हुआ।
+Find the middle between shoulder and elbow.	कंधे और कोहनी के बीच का बिंदु ढूँढें।
+Lay the tape round it, not too tight, and read.	वहाँ फीता लपेटें, ज़्यादा कसें नहीं, और पढ़ें।
+Please write the number, or choose "I cannot measure now".	कृपया नंबर लिखें, या "अभी नहीं नाप सकते" चुनें।
+I cannot measure now	अभी नहीं नाप सकते
+A little less	थोड़ा कम
+A little more	थोड़ा ज़्यादा
+Much less than other children of this age	इस उम्र के बाकी बच्चों से बहुत कम
+Less than most children of this age	इस उम्र के ज़्यादातर बच्चों से कम
+More than most children of this age	इस उम्र के ज़्यादातर बच्चों से ज़्यादा
+Like most children of this age	इस उम्र के ज़्यादातर बच्चों जैसा
+Measured on {0}. Change it if it is different now.	{0} को नापा गया। अब अलग हो तो बदलें।
+Weight and height are both low for this age. The arm shows whether the child needs care today.	इस उम्र के लिए वज़न और कद दोनों कम हैं। बाँह से पता चलता है कि बच्चे को आज ही देखभाल चाहिए या नहीं।
+The height is very low for this age. The arm shows whether the child needs care today.	इस उम्र के लिए कद बहुत कम है। बाँह से पता चलता है कि बच्चे को आज ही देखभाल चाहिए या नहीं।
+The weight is very low for this height. The arm shows whether the child needs care today.	इस कद के लिए वज़न बहुत कम है। बाँह से पता चलता है कि बच्चे को आज ही देखभाल चाहिए या नहीं।
+The weight is very low for this age. The arm shows whether the child needs care today.	इस उम्र के लिए वज़न बहुत कम है। बाँह से पता चलता है कि बच्चे को आज ही देखभाल चाहिए या नहीं।
+When was {0} measured?	{0} को कब नापा गया?
+Today	आज
+On an earlier day	पहले किसी दिन
+That is before {0} was born. Please choose another day.	यह {0} के जन्म से पहले का दिन है। कृपया दूसरा दिन चुनें।
+{0} was {1} old on that day.	उस दिन {0} की उम्र {1} थी।
+This is how {0} is growing	{0} ऐसे बढ़ रहा है
+Add weight and height	वज़न और कद जोड़ें
+From today, or from any day before.	आज का, या पहले के किसी भी दिन का।
+Everything measured so far	अब तक के सारे नाप
+A new version of Poshan is ready	पोषण का नया संस्करण तैयार है
+Version {0}. Your children and results stay as they are.	संस्करण {0}। आपके बच्चों की जानकारी और नतीजे वैसे ही रहेंगे।
+What is new	नया क्या है
+Downloading, {0}%	डाउनलोड हो रहा है, {0}%
+That did not work. Please check the internet and try again.	यह नहीं हो पाया। कृपया इंटरनेट देखें और फिर कोशिश करें।
+Android now asks you whether to install it.	अब Android आपसे पूछेगा कि इसे इंस्टॉल करना है या नहीं।
+Install	इंस्टॉल करें
+Download	डाउनलोड करें
+Points for skills	कौशल के अंक
+Points	अंक
+Points for each kind of skill	हर तरह के कौशल के अंक
+Points for each age	हर उम्र के अंक
+Skill	कौशल
+Age	उम्र
+All together	कुल मिलाकर
+Parent not sure	माता-पिता को पता नहीं
+Yes is 1 point, Sometimes is half a point, Not yet is 0. What the parent is not sure of is left out of the points.	हाँ का 1 अंक, कभी-कभी का आधा अंक, अभी नहीं का 0। जो माता-पिता को पता नहीं, वह अंकों में नहीं गिना जाता।
+The parent was not sure. Please check:	माता-पिता को पता नहीं था। कृपया जाँचें:
+no points	अंक नहीं
+1 point	1 अंक
+{0} points	{0} अंक
+You were not sure of these	इनके बारे में आपको पता नहीं था
+They are left out of the result. Watch for them in the next days.	ये नतीजे में नहीं गिने गए। अगले कुछ दिनों में इन पर ध्यान दें।
+Left out of the points. Watch for it in the next days.	अंकों में नहीं गिना गया। अगले कुछ दिनों में इस पर ध्यान दें।
+Yes = 1    Sometimes = 0.5    Not yet = 0    Not sure = left out	हाँ = 1    कभी-कभी = 0.5    अभी नहीं = 0    पता नहीं = नहीं गिना जाता
+"Not sure" says nothing about the child, so it is no part of the points. It is listed on its own, for the doctor to check.	"पता नहीं" से बच्चे के बारे में कुछ पता नहीं चलता, इसलिए वह अंकों में नहीं है। वह अलग से लिखा जाता है, ताकि डॉक्टर देख सकें।
+What if I am not sure?	अगर मुझे पता न हो तो?
+Then choose "Not sure". It does not count against your child. The report lists it on its own, so that the doctor or health worker can look at it with you.	तो "पता नहीं" चुनें। इससे बच्चे के अंक कम नहीं होते। रिपोर्ट में यह अलग से लिखा जाता है, ताकि डॉक्टर या स्वास्थ्य कार्यकर्ता आपके साथ देख सकें।
+"Not sure" is left out of the points and of the number of points there were to get.	"पता नहीं" न अंकों में गिना जाता है, न कुल अंकों में।
+The more is not sure, the less the points say. Watch your child for a few days and change the answer then.	जितना ज़्यादा "पता नहीं", अंक उतना कम बताते हैं। कुछ दिन बच्चे को देखें, फिर जवाब बदलें।
+Answers are scored Yes = 1, Sometimes = 0.5, Not yet = 0. Not sure is left out of the points. Each age band up to the child's age is asked, not only their own band, because a skill missed from an earlier band is already late rather than merely approaching. Growth uses the WHO Child Growth Standards.	जवाबों के अंक: हाँ = 1, कभी-कभी = 0.5, अभी नहीं = 0। पता नहीं अंकों में नहीं गिना जाता। बच्चे की उम्र तक के हर आयु वर्ग के सवाल पूछे जाते हैं, क्योंकि पिछले वर्ग का छूटा कौशल देर का संकेत है। बढ़त के लिए WHO के मानक इस्तेमाल होते हैं।
+Try again	फिर कोशिश करें

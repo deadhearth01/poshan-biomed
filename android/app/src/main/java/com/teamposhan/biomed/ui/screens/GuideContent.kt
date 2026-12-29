@@ -22,48 +22,48 @@ object GuideContent {
     // Module 1 — growth and everyday skills
     // =====================================================================
 
-    val module1: List<GuideStep> = listOf(
+    /** Only what fits the child: under two years they are measured lying down, after that standing. */
+    fun module1(ageMonths: Float): List<GuideStep> = listOf(
         GuideStep(
             artKey = "guide_m1_sit_together",
-            title = "Sit together somewhere calm",
-            body = "You will answer questions about what your child already does at home. " +
-                "There is no right or wrong answer. Nobody is being tested.",
-            doThis = "Sit where your child can play near you",
-            dontDoThis = "Do not do this while the child is crying or hungry",
+            title = "Get comfy together",
+            body = "Sit with your child and let them play with a favourite toy. We'll ask about the " +
+                "little things they do every day. Every child grows at their own pace, so just answer " +
+                "what you've seen. If you're not sure, that's okay too.",
         ),
         GuideStep(
             artKey = "guide_m1_answer_honestly",
-            title = "Answer what you have really seen",
-            body = "Think about the last few days. If you have seen your child do it, say " +
-                "Yes. If they are starting to, say Maybe. If not yet, say No.",
-            doThis = "Answer from what you have actually seen",
-            dontDoThis = "Do not guess to make the answer look better",
+            title = "Think of your everyday moments",
+            body = "Playtime, mealtime, bath time: you know your child best! Think about the last few " +
+                "days and pick what fits.",
+            points = listOf(
+                "Yes" to "My child does this",
+                "Sometimes" to "They're just starting",
+                "Not yet" to "My child isn't doing this so far",
+                "Not sure" to "I haven't had a chance to notice",
+            ),
         ),
-        GuideStep(
-            artKey = "guide_m1_not_sure",
-            title = "\"Not sure\" is a real answer",
-            body = "If you have never had the chance to see it, choose Not sure. That is " +
-                "useful to us — it tells the health worker what to watch for. It is not a " +
-                "mark against you or your child.",
-            doThis = "Choose Not sure when you have not seen it",
-        ),
-        GuideStep(
-            artKey = "guide_m1_measure_weight",
-            title = "Weight and height",
-            body = "Weigh the child with light clothes and no shoes. For height, under two " +
-                "years measure lying down; over two years measure standing against a wall " +
-                "with heels flat.",
-            doThis = "Remove shoes, caps and heavy clothes first",
-            dontDoThis = "Do not measure a child who is being held",
-        ),
-        GuideStep(
-            artKey = "guide_m1_measure_arm",
-            title = "The arm tape",
-            body = "Put the tape around the middle of the left upper arm, halfway between " +
-                "the shoulder and the elbow. The arm should hang loose. The tape should sit " +
-                "flat — snug, not tight.",
-            doThis = "Let the arm hang relaxed by the side",
-            dontDoThis = "Do not pull the tape tight into the skin",
+        if (ageMonths < 24f) GuideStep(
+            artKey = "guide_m1_measure_lying",
+            title = "Let's see how much I've grown!",
+            body = "Little ones are weighed and measured lying down. Keep your baby in light clothes, " +
+                "and smile and talk to them so they feel safe.",
+            points = listOf(
+                "Weight" to "Lay your baby on the baby scale. Keep your hands close, but not touching, while you read the number.",
+                "Length" to "Lay your baby flat on the board. One person holds the head gently against the top. The other keeps the knees straight and slides the board up to the feet.",
+            ),
+            doThis = "Take off shoes, cap and heavy clothes first",
+            tip = "Baby wriggling? Take a cuddle break and try again. Never leave your baby alone on the scale.",
+        ) else GuideStep(
+            artKey = "guide_m1_measure_standing",
+            title = "Look how tall I am!",
+            body = "Time to stand tall like a superhero! Keep your child in light clothes, with bare feet.",
+            points = listOf(
+                "Weight" to "Ask your child to stand still in the middle of the scale, without holding on to anyone.",
+                "Height" to "Stand your child with their back against the board, feet flat and eyes looking straight ahead. Lower the top piece until it gently touches their head.",
+            ),
+            doThis = "Take off shoes, cap and hair clips first",
+            tip = "Feeling shy? Show them how on yourself first, then let them try.",
         ),
         GuideStep(
             artKey = "guide_m1_no_internet",
@@ -78,8 +78,8 @@ object GuideContent {
             "sitting, babbling, walking, talking. Asking what a child does now, and " +
             "comparing it with what most children do at that age, is the earliest and " +
             "cheapest way to spot a child who could use extra help.",
-        technical = "Answers are scored Yes = 1, Maybe = 0.5, No = 0, Not sure = 0 plus a " +
-            "flag. Each age band up to the child's age is asked, not only their own band, " +
+        technical = "Answers are scored Yes = 1, Sometimes = 0.5, Not yet = 0. Not sure is left " +
+            "out of the points. Each age band up to the child's age is asked, not only their own band, " +
             "because a skill missed from an earlier band is already late rather than merely " +
             "approaching. Growth uses the WHO Child Growth Standards.",
         evidence = "AIIMS Delhi developmental milestones chart; WHO Child Growth Standards " +

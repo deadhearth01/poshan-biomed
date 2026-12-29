@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.domain.markers
 
+import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.ResponseType
 import com.teamposhan.biomed.data.model.UserRole
 import com.teamposhan.biomed.domain.milestones.AgeBand
@@ -78,7 +79,24 @@ data class EarlyMarkerQuestion(
     val weight: MarkerWeight = MarkerWeight.STANDARD,
     /** Shown under the question — why this is being asked. */
     val rationale: String,
+    /**
+     * Questions of the first part that ask for the same thing, the one that fits best first.
+     * With one of them answered, this one is not asked again; the answer is taken from there.
+     */
+    val sameAs: List<String> = emptyList(),
+    /** Those ask whether the child does it, and this one whether the child does not. */
+    val opposite: Boolean = false,
 ) {
+    /** The answer to this question that was already given in the first part. */
+    fun carried(session: AssessmentSession): ResponseType? {
+        val response = sameAs.firstNotNullOfOrNull { id -> session.answers.firstOrNull { it.questionId == id }?.response }
+        return if (!opposite) response else when (response) {
+            ResponseType.YES_OBSERVED -> ResponseType.NOT_YET
+            ResponseType.NOT_YET -> ResponseType.YES_OBSERVED
+            else -> response
+        }
+    }
+
     /**
      * Whether this answer indicates a concern, accounting for polarity.
      *
@@ -88,7 +106,7 @@ data class EarlyMarkerQuestion(
      */
     fun isConcerning(response: ResponseType?): Boolean = when (response) {
         null -> false
-        ResponseType.NOT_SURE -> true // uncertain either way is worth following up
+        ResponseType.NOT_SURE -> false // says nothing about the child; listed on its own
         ResponseType.YES_OBSERVED -> polarity == Polarity.CONCERN
         ResponseType.NOT_YET -> polarity == Polarity.SKILL
         ResponseType.MAYBE -> true // partial, in either direction
@@ -113,6 +131,8 @@ object EarlyMarkerBank {
         observer: Observer,
         rationale: String,
         weight: MarkerWeight = MarkerWeight.STANDARD,
+        sameAs: List<String> = emptyList(),
+        opposite: Boolean = false,
     ) = EarlyMarkerQuestion(
         id = "EM_${band.name}_$index",
         band = band,
@@ -121,6 +141,8 @@ object EarlyMarkerBank {
         observer = observer,
         weight = weight,
         rationale = rationale,
+        sameAs = sameAs,
+        opposite = opposite,
     )
 
     private val questions: List<EarlyMarkerQuestion> = buildList {
@@ -128,7 +150,7 @@ object EarlyMarkerBank {
         add(q(AgeBand.M0_3, 1,
             "Does your baby settle or turn toward you when they hear your voice?",
             Polarity.SKILL, Observer.PARENT,
-            "A consistent lack of orientation toward familiar voices can be an early signal."))
+            "A consistent lack of orientation toward familiar voices can be an early signal.", sameAs = listOf("M0_3_COMMUNICATION_2")))
         // Removed: "Is your baby's cry often very high-pitched, flat in tone, or impossible
         // to soothe?"
         //
@@ -141,11 +163,11 @@ object EarlyMarkerBank {
         add(q(AgeBand.M0_3, 3,
             "Does your baby smile back when you smile at them?",
             Polarity.SKILL, Observer.PARENT,
-            "The social smile is expected by 6 to 8 weeks.", MarkerWeight.CRITICAL))
+            "The social smile is expected by 6 to 8 weeks.", MarkerWeight.CRITICAL, sameAs = listOf("M0_3_SOCIAL_EMOTIONAL_2")))
         add(q(AgeBand.M0_3, 4,
             "Does your baby hold your gaze during feeding or play?",
             Polarity.SKILL, Observer.PARENT,
-            "Sustained eye contact is expected by about 2 months.", MarkerWeight.CRITICAL))
+            "Sustained eye contact is expected by about 2 months.", MarkerWeight.CRITICAL, sameAs = listOf("M0_3_SOCIAL_EMOTIONAL_1")))
         add(q(AgeBand.M0_3, 5,
             "Does your baby become very distressed by gentle handling or cuddling?",
             Polarity.CONCERN, Observer.PARENT,
@@ -166,11 +188,11 @@ object EarlyMarkerBank {
             "Does your baby coo or babble back and forth with you?",
             Polarity.SKILL, Observer.PARENT,
             "Absence of babbling or cooing by 4 to 5 months is a critical red flag in the guide.",
-            MarkerWeight.CRITICAL))
+            MarkerWeight.CRITICAL, sameAs = listOf("M4_6_COMMUNICATION_1")))
         add(q(AgeBand.M4_6, 2,
             "Does your baby look at faces more than at objects such as a ceiling fan or light?",
             Polarity.SKILL, Observer.PARENT,
-            "A marked preference for tracking inanimate objects over human faces is an early marker."))
+            "A marked preference for tracking inanimate objects over human faces is an early marker.", sameAs = listOf("M4_6_SOCIAL_EMOTIONAL_2")))
         add(q(AgeBand.M4_6, 3,
             "Does your baby reach out toward you during play?",
             Polarity.SKILL, Observer.PARENT,
@@ -193,7 +215,7 @@ object EarlyMarkerBank {
             "Does your child turn to look at you when you call their name?",
             Polarity.SKILL, Observer.PARENT,
             "Not responding to their name by 9 months is a significant marker.",
-            MarkerWeight.CRITICAL))
+            MarkerWeight.CRITICAL, sameAs = listOf("M7_9_COMMUNICATION_2")))
         add(q(AgeBand.M7_9, 2,
             "Does your child show clear facial expressions — happy, sad, surprised?",
             Polarity.SKILL, Observer.PARENT,
@@ -213,16 +235,16 @@ object EarlyMarkerBank {
             Polarity.SKILL, Observer.ANGANWADI,
             "The group setting is the Anganwadi worker's unique vantage point: a child may " +
                 "respond at home and not in a group.",
-            MarkerWeight.CRITICAL))
+            MarkerWeight.CRITICAL, sameAs = listOf("M10_12_SOCIAL_EMOTIONAL_1")))
         add(q(AgeBand.M10_12, 2,
             "Does your child enjoy games such as peek-a-boo or pat-a-cake?",
             Polarity.SKILL, Observer.ANGANWADI,
-            "Lack of interest in interactive games by 12 months is a high-priority sign."))
+            "Lack of interest in interactive games by 12 months is a high-priority sign.", sameAs = listOf("M7_9_SOCIAL_EMOTIONAL_3", "M10_12_SOCIAL_EMOTIONAL_3")))
         add(q(AgeBand.M10_12, 3,
             "Does your child wave \"tata\" or point at things they want?",
             Polarity.SKILL, Observer.ANGANWADI,
             "Absence of gestures such as waving or pointing by 12 months is a high-priority sign.",
-            MarkerWeight.CRITICAL))
+            MarkerWeight.CRITICAL, sameAs = listOf("M10_12_COMMUNICATION_2")))
         add(q(AgeBand.M10_12, 4,
             "Does your child repeatedly flap their hands, rock, or spin?",
             Polarity.CONCERN, Observer.HEALTH_WORKER,
@@ -242,7 +264,7 @@ object EarlyMarkerBank {
         add(q(AgeBand.M13_18, 2,
             "Does your child use any meaningful words?",
             Polarity.SKILL, Observer.PARENT,
-            "Total absence of early words is flagged from 13 months."))
+            "Total absence of early words is flagged from 13 months.", sameAs = listOf("M13_18_COMMUNICATION_1")))
         add(q(AgeBand.M13_18, 3,
             "Does your child walk only or mostly on their toes?",
             Polarity.CONCERN, Observer.ANY,
@@ -299,11 +321,11 @@ object EarlyMarkerBank {
             add(q(band, 3,
                 "Does your child play pretend games, such as feeding a doll or driving a toy car?",
                 Polarity.SKILL, Observer.PARENT,
-                "Little or no interest in pretend or imaginative play is a marker from 2 years."))
+                "Little or no interest in pretend or imaginative play is a marker from 2 years.", sameAs = listOf("M25_36_SOCIAL_EMOTIONAL_3")))
             add(q(band, 4,
                 "Does your child freeze or avoid other children in a group?",
                 Polarity.CONCERN, Observer.ANGANWADI,
-                "Behaviour in a group setting that a parent may never see at home."))
+                "Behaviour in a group setting that a parent may never see at home.", sameAs = listOf("M49_60_SOCIAL_EMOTIONAL_1", "M37_48_SOCIAL_EMOTIONAL_1", "M25_36_SOCIAL_EMOTIONAL_2"), opposite = true))
             add(q(band, 5,
                 "Will your child eat only one texture or colour of food?",
                 Polarity.CONCERN, Observer.PARENT,
@@ -315,7 +337,7 @@ object EarlyMarkerBank {
             add(q(band, 7,
                 "Can your child follow simple spoken instructions?",
                 Polarity.SKILL, Observer.ANY,
-                "Difficulty following simple verbal instructions at this age."))
+                "Difficulty following simple verbal instructions at this age.", sameAs = listOf("M13_18_COMMUNICATION_2")))
         }
     }
 
@@ -327,6 +349,15 @@ object EarlyMarkerBank {
     fun forAge(ageMonths: Float): List<EarlyMarkerQuestion> = forBand(AgeBand.forAge(ageMonths))
 
     fun byId(id: String): EarlyMarkerQuestion? = questions.firstOrNull { it.id == id }
+
+    /** What was answered here, and for the rest what the first part already says. */
+    fun answers(session: AssessmentSession): Map<String, ResponseType> = buildMap {
+        forAge(session.ageMonthsAtAssessment).forEach { q -> (session.markerAnswers[q.id] ?: q.carried(session))?.let { put(q.id, it) } }
+    }
+
+    /** The questions still to be asked: not those the first part has the answer to. */
+    fun toAsk(session: AssessmentSession): List<EarlyMarkerQuestion> =
+        forAge(session.ageMonthsAtAssessment).filter { it.id in session.markerAnswers || it.carried(session) == null }
 
     val totalCount: Int get() = questions.size
 }
@@ -346,6 +377,8 @@ data class EarlyMarkerResult(
     val criticalMarkers: List<String>,
     val regressionReported: Boolean,
     val signal: Signal,
+    /** What the parent could not say. No part of the count above. */
+    val notSure: List<String> = emptyList(),
 ) {
     enum class Signal(val label: String, val guidance: String) {
         NONE(
@@ -370,6 +403,8 @@ data class EarlyMarkerResult(
     }
 
     companion object {
+        fun of(session: AssessmentSession): EarlyMarkerResult = evaluate(EarlyMarkerBank.forAge(session.ageMonthsAtAssessment), EarlyMarkerBank.answers(session))
+
         fun evaluate(
             questions: List<EarlyMarkerQuestion>,
             answers: Map<String, ResponseType>,
@@ -418,6 +453,7 @@ data class EarlyMarkerResult(
                 criticalMarkers = critical,
                 regressionReported = regression,
                 signal = signal,
+                notSure = questions.filter { answers[it.id] == ResponseType.NOT_SURE }.map { it.text },
             )
         }
     }

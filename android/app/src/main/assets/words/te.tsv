@@ -1407,3 +1407,161 @@ Jumps, short sentences, plays pretend	దూకడం, చిన్న వాక
 Climbs stairs, draws, talks a lot, takes turns	మెట్లు ఎక్కడం, బొమ్మలు గీయడం, బాగా మాట్లాడటం, వంతు కోసం ఆగడం
 Hops, draws a circle, tells stories, plays with others	ఒంటికాలిపై గెంతడం, గుండ్రం గీయడం, కథలు చెప్పడం, అందరితో ఆడటం
 Keeps balance, says name and place, dresses alone	నిలకడగా ఉండటం, పేరు, ఊరు చెప్పడం, తానే బట్టలు వేసుకోవడం
+1 month	1 నెల
+{0} months	{0} నెలలు
+1 day	1 రోజు
+{0} days	{0} రోజులు
+Born early, so compared as {0}	ముందుగా పుట్టినందున, {0} వయసుతో పోలుస్తాం
+Please choose an answer first. If you have not seen it, choose "Not sure".	దయచేసి ముందు ఒక జవాబు ఎంచుకోండి. చూడకపోతే, "తెలియదు" ఎంచుకోండి.
+Let's get ready	సిద్ధమవుదాం
+Get comfy together	కలిసి హాయిగా కూర్చోండి
+Sit with your child and let them play with a favourite toy. We'll ask about the little things they do every day. Every child grows at their own pace, so just answer what you've seen. If you're not sure, that's okay too.	బిడ్డ పక్కన కూర్చుని, ఇష్టమైన బొమ్మతో ఆడనివ్వండి. రోజూ చేసే చిన్న చిన్న పనుల గురించి అడుగుతాం. ప్రతి బిడ్డా తన వేగంతో ఎదుగుతుంది, కాబట్టి మీరు చూసిందే చెప్పండి. ఖచ్చితంగా తెలియకపోయినా పర్వాలేదు.
+Consent and Privacy	సమ్మతి, గోప్యత
+Poshan helps you check a child's development, growth, nutrition and vitamin D risk from birth to 5 years. It is a screening tool, not a diagnosis. If you are worried about your child, please see a doctor, whatever the result says.	పుట్టినప్పటి నుంచి 5 ఏళ్ల వరకు బిడ్డ వికాసం, ఎదుగుదల, పోషణ, విటమిన్ డి లోపం ప్రమాదం చూడటానికి పోషణ్ సాయపడుతుంది. ఇది ప్రాథమిక పరీక్ష, రోగ నిర్ధారణ కాదు. మీ బిడ్డ గురించి ఆందోళన ఉంటే, ఫలితం ఏదైనా సరే, డాక్టర్‌కు చూపించండి.
+What we save	మేం ఏం భద్రపరుస్తాం
+Your profile, the child's name, date of birth and details, your answers, measurements, vaccines and results.	మీ ప్రొఫైల్, బిడ్డ పేరు, పుట్టిన తేదీ, వివరాలు, మీ జవాబులు, కొలతలు, టీకాలు, ఫలితాలు.
+Camera	కెమెరా
+Used for the attention and skin checks. Images are processed on this phone and are never saved or uploaded.	శ్రద్ధ, చర్మం పరీక్షలకు. చిత్రాలను ఈ ఫోన్‌లోనే చూస్తాం, ఎప్పుడూ భద్రపరచం, పంపం.
+Cloud backup	క్లౌడ్ బ్యాకప్
+The app works offline. When you are online, saved details and results are backed up to Poshan's cloud, even in guest mode. Authorised Poshan administrators can view them.	యాప్ ఇంటర్నెట్ లేకుండా పనిచేస్తుంది. ఇంటర్నెట్ ఉన్నప్పుడు భద్రపరిచిన వివరాలు, ఫలితాల కాపీ పోషణ్ క్లౌడ్‌కు వెళ్తుంది, లాగిన్ కాకపోయినా కూడా. అధికారం ఉన్న పోషణ్ నిర్వాహకులు వాటిని చూడగలరు.
+Location (optional)	లొకేషన్ (తప్పనిసరి కాదు)
+Used to fill in your village or area. You can type it instead.	మీ ఊరు లేదా ప్రాంతం నింపడానికి. మీరే రాయవచ్చు కూడా.
+Notifications (optional)	నోటిఫికేషన్లు (తప్పనిసరి కాదు)
+Used for vaccine reminders.	టీకాల గుర్తు కోసం.
+Sharing	పంచుకోవడం
+A report goes to a doctor or anyone else only when you send it.	మీరు పంపినప్పుడే రిపోర్ట్ డాక్టర్‌కు లేదా ఇతరులకు వెళ్తుంది.
+Deleting	తొలగించడం
+You can delete a child's records at any time. The cloud copy is deleted too, as soon as you are online. For anything else, write to {0}.	బిడ్డ రికార్డులను ఎప్పుడైనా తొలగించవచ్చు. ఇంటర్నెట్ రాగానే క్లౌడ్ కాపీ కూడా పోతుంది. మరేదైనా ఉంటే {0} కు రాయండి.
+You can delete a child's records at any time. For questions, write to {0}.	బిడ్డ రికార్డులను ఎప్పుడైనా తొలగించవచ్చు. ప్రశ్నలుంటే {0} కు రాయండి.
+How big is {0}?	{0} ఎంత పెద్దగా ఉంది?
+Write what you know. You can also leave this and measure later.	తెలిసింది రాయండి. వదిలేసి తర్వాత కూడా కొలవవచ్చు.
+Around the arm	చేయి చుట్టుకొలత
+For example 13.8	ఉదాహరణకు 13.8
+One of these numbers cannot be right. Please look again.	వీటిలో ఒక సంఖ్య సరైనది కాదు. దయచేసి మళ్లీ చూడండి.
+Whose child is {0}?	{0} ఎవరి బిడ్డ?
+So that you find the family again. You can leave this out.	కుటుంబాన్ని మళ్లీ గుర్తించడానికి. వదిలేయవచ్చు.
+Who is the child?	బిడ్డ ఎవరు?
+Please write the child's name.	దయచేసి బిడ్డ పేరు రాయండి.
+Please choose the birthday.	దయచేసి పుట్టిన రోజు ఎంచుకోండి.
+About {0}	{0} గురించి
+Is it a girl or a boy?	అమ్మాయా, అబ్బాయా?
+Was {0} born early?	{0} నెలలు నిండకుండా పుట్టారా?
+No, on time	లేదు, సమయానికే
+Yes, early	అవును, ముందే
+When was {0} born?	{0} ఎప్పుడు పుట్టారు?
+In the 6th month	6వ నెలలో
+In the 7th month	7వ నెలలో
+In the 8th month	8వ నెలలో
+Early in the 9th month	9వ నెల మొదట్లో
+{0} weeks of pregnancy	{0} వారాల గర్భం
+Change it if you know it exactly.	ఖచ్చితంగా తెలిస్తే మార్చండి.
+One week less	ఒక వారం తక్కువ
+One week more	ఒక వారం ఎక్కువ
+{0} is {1} old. Because of the early birth, we compare with children of {2}.	{0} వయసు {1}. ముందుగా పుట్టినందున, {2} పిల్లలతో పోలుస్తాం.
+{0} is over two years old. From then on the early birth no longer changes anything.	{0}కు రెండేళ్లు దాటాయి. అప్పటి నుంచి ముందుగా పుట్టడం వల్ల ఏమీ మారదు.
+Please choose one.	దయచేసి ఒకటి ఎంచుకోండి.
+Your code	మీ కోడ్
+Your code will be ready after you log in for the first time.	మొదటిసారి లాగిన్ అయ్యాక మీ కోడ్ సిద్ధమవుతుంది.
+Use it to log in on another phone. It also works without internet.	మరో ఫోన్‌లో లాగిన్ అవ్వడానికి వాడండి. ఇంటర్నెట్ లేకుండా కూడా పనిచేస్తుంది.
+Never tell it to anyone who calls you.	ఫోన్ చేసిన వారెవరికీ దీన్ని చెప్పకండి.
+My phones	నా ఫోన్లు
+A phone	ఒక ఫోన్
+This phone	ఈ ఫోన్
+Last used on {0}	చివరిగా {0}న
+Remove	తీసేయండి
+To log in on another phone	మరో ఫోన్‌లో లాగిన్ కోసం
+I have Poshan on another phone	నా మరో ఫోన్‌లో పోషణ్ ఉంది
+Look at your other phone	మీ మరో ఫోన్ చూడండి
+Open Poshan there, touch your profile, then "Your code". Type the numbers here.	అక్కడ పోషణ్ తెరిచి, మీ ప్రొఫైల్, తర్వాత "మీ కోడ్" నొక్కండి. ఆ అంకెలు ఇక్కడ రాయండి.
+Send me an SMS	నాకు SMS పంపండి
+Think of your everyday moments	రోజువారీ క్షణాలను గుర్తు చేసుకోండి
+Playtime, mealtime, bath time: you know your child best! Think about the last few days and pick what fits.	ఆడేటప్పుడు, తినేటప్పుడు, స్నానం చేసేటప్పుడు: మీ బిడ్డ గురించి మీకే బాగా తెలుసు! గత కొన్ని రోజులను గుర్తు చేసుకుని, సరిపోయేది ఎంచుకోండి.
+My child does this	నా బిడ్డ ఇది చేస్తుంది
+Sometimes	కొన్నిసార్లు
+They're just starting	ఇప్పుడిప్పుడే మొదలుపెడుతోంది
+Not yet	ఇంకా లేదు
+My child isn't doing this so far	నా బిడ్డ ఇప్పటి వరకు ఇది చేయడం లేదు
+I haven't had a chance to notice	గమనించే అవకాశం రాలేదు
+Let's see how much I've grown!	నేను ఎంత పెరిగానో చూద్దాం!
+Little ones are weighed and measured lying down. Keep your baby in light clothes, and smile and talk to them so they feel safe.	చిన్న పిల్లలను పడుకోబెట్టి బరువు, పొడవు చూస్తారు. తేలికైన బట్టలు వేసి, నవ్వుతూ మాట్లాడండి, అప్పుడు భయపడరు.
+Lay your baby on the baby scale. Keep your hands close, but not touching, while you read the number.	బిడ్డను బేబీ స్కేల్ మీద పడుకోబెట్టండి. అంకె చూసేటప్పుడు చేతులు దగ్గర ఉంచండి, కానీ తాకకండి.
+Lay your baby flat on the board. One person holds the head gently against the top. The other keeps the knees straight and slides the board up to the feet.	బిడ్డను బోర్డు మీద నిటారుగా పడుకోబెట్టండి. ఒకరు తలను మెల్లగా పై అంచుకు ఆనించి పట్టుకోవాలి. ఇంకొకరు మోకాళ్లు నిటారుగా ఉంచి, పలకను పాదాల వరకు జరపాలి.
+Take off shoes, cap and heavy clothes first	ముందు బూట్లు, టోపీ, బరువైన బట్టలు తీసేయండి
+Baby wriggling? Take a cuddle break and try again. Never leave your baby alone on the scale.	బిడ్డ కదులుతోందా? కాసేపు హత్తుకుని మళ్లీ ప్రయత్నించండి. స్కేల్ మీద బిడ్డను ఎప్పుడూ ఒంటరిగా వదలకండి.
+Look how tall I am!	చూడండి, నేను ఎంత ఎత్తున్నానో!
+Time to stand tall like a superhero! Keep your child in light clothes, with bare feet.	సూపర్ హీరోలా నిటారుగా నిలబడే సమయం! బిడ్డకు తేలికైన బట్టలు వేసి, చెప్పులు లేకుండా ఉంచండి.
+Ask your child to stand still in the middle of the scale, without holding on to anyone.	ఎవరినీ పట్టుకోకుండా, స్కేల్ మధ్యలో కదలకుండా నిలబడమని బిడ్డకు చెప్పండి.
+Stand your child with their back against the board, feet flat and eyes looking straight ahead. Lower the top piece until it gently touches their head.	బిడ్డ వీపును బోర్డుకు ఆనించి, పాదాలు నేలకు ఆనేలా, చూపు ముందుకు ఉండేలా నిలబెట్టండి. పై పలకను తలకు మెల్లగా తగిలే వరకు దించండి.
+Take off shoes, cap and hair clips first	ముందు బూట్లు, టోపీ, జుట్టు క్లిప్పులు తీసేయండి
+Feeling shy? Show them how on yourself first, then let them try.	సిగ్గు పడుతున్నారా? ముందు మీరు చేసి చూపించి, తర్వాత వాళ్లను చేయనివ్వండి.
+How much does {0} weigh?	{0} బరువు ఎంత?
+How long is {0}?	{0} పొడవు ఎంత?
+How tall is {0}?	{0} ఎత్తు ఎంత?
+How thick is the arm?	చేయి చుట్టుకొలత ఎంత?
+Take off shoes, cap and heavy clothes.	బూట్లు, టోపీ, బరువైన బట్టలు తీసేయండి.
+Lay the baby on the scale. Hands close, but not touching.	బిడ్డను స్కేల్ మీద పడుకోబెట్టండి. చేతులు దగ్గర ఉంచండి, కానీ తాకకండి.
+Let the child stand still in the middle, holding on to nobody.	బిడ్డను మధ్యలో కదలకుండా, ఎవరినీ పట్టుకోకుండా నిలబెట్టండి.
+Read the number when it stops changing.	అంకె మారడం ఆగాక చూడండి.
+Lay the baby flat on the board.	బిడ్డను బోర్డు మీద నిటారుగా పడుకోబెట్టండి.
+One person holds the head gently against the top.	ఒకరు తలను మెల్లగా పై అంచుకు ఆనించి పట్టుకోవాలి.
+Keep the knees straight, slide the board to the feet and read.	మోకాళ్లు నిటారుగా ఉంచి, పలకను పాదాల వరకు జరిపి చూడండి.
+Bare feet, back against the board or a wall.	చెప్పులు లేకుండా, వీపు బోర్డుకు లేదా గోడకు ఆనాలి.
+Feet flat, eyes looking straight ahead.	పాదాలు నేలకు ఆనాలి, చూపు ముందుకు ఉండాలి.
+Lower the top piece until it touches the head, and read.	పై పలకను తలకు తగిలే వరకు దించి చూడండి.
+Left arm, hanging loose.	ఎడమ చేయి, వదులుగా వేలాడాలి.
+Find the middle between shoulder and elbow.	భుజానికి, మోచేతికి మధ్య భాగం చూడండి.
+Lay the tape round it, not too tight, and read.	అక్కడ టేపు చుట్టి, మరీ బిగించకుండా చూడండి.
+Please write the number, or choose "I cannot measure now".	దయచేసి అంకె రాయండి, లేదా "ఇప్పుడు కొలవలేను" ఎంచుకోండి.
+I cannot measure now	ఇప్పుడు కొలవలేను
+A little less	కొంచెం తక్కువ
+A little more	కొంచెం ఎక్కువ
+Much less than other children of this age	ఈ వయసు పిల్లల కంటే చాలా తక్కువ
+Less than most children of this age	ఈ వయసు పిల్లల్లో చాలామంది కంటే తక్కువ
+More than most children of this age	ఈ వయసు పిల్లల్లో చాలామంది కంటే ఎక్కువ
+Like most children of this age	ఈ వయసు పిల్లల్లో చాలామందిలాగే
+Measured on {0}. Change it if it is different now.	{0}న కొలిచారు. ఇప్పుడు వేరుగా ఉంటే మార్చండి.
+Weight and height are both low for this age. The arm shows whether the child needs care today.	ఈ వయసుకు బరువు, ఎత్తు రెండూ తక్కువ. బిడ్డకు ఈరోజే వైద్యం కావాలా అన్నది చేయి కొలత చెబుతుంది.
+The height is very low for this age. The arm shows whether the child needs care today.	ఈ వయసుకు ఎత్తు చాలా తక్కువ. బిడ్డకు ఈరోజే వైద్యం కావాలా అన్నది చేయి కొలత చెబుతుంది.
+The weight is very low for this height. The arm shows whether the child needs care today.	ఈ ఎత్తుకు బరువు చాలా తక్కువ. బిడ్డకు ఈరోజే వైద్యం కావాలా అన్నది చేయి కొలత చెబుతుంది.
+The weight is very low for this age. The arm shows whether the child needs care today.	ఈ వయసుకు బరువు చాలా తక్కువ. బిడ్డకు ఈరోజే వైద్యం కావాలా అన్నది చేయి కొలత చెబుతుంది.
+When was {0} measured?	{0}ను ఎప్పుడు కొలిచారు?
+Today	ఈరోజు
+On an earlier day	అంతకు ముందు రోజు
+That is before {0} was born. Please choose another day.	అది {0} పుట్టక ముందు రోజు. దయచేసి మరో రోజు ఎంచుకోండి.
+{0} was {1} old on that day.	ఆ రోజు {0} వయసు {1}.
+This is how {0} is growing	{0} ఇలా ఎదుగుతున్నారు
+Add weight and height	బరువు, ఎత్తు చేర్చండి
+From today, or from any day before.	ఈరోజుది, లేదా అంతకు ముందు ఏ రోజుదైనా.
+Everything measured so far	ఇప్పటి వరకు కొలిచినవన్నీ
+A new version of Poshan is ready	పోషణ్ కొత్త వెర్షన్ సిద్ధంగా ఉంది
+Version {0}. Your children and results stay as they are.	వెర్షన్ {0}. మీ పిల్లల వివరాలు, ఫలితాలు అలాగే ఉంటాయి.
+What is new	కొత్తగా ఏముంది
+Downloading, {0}%	డౌన్‌లోడ్ అవుతోంది, {0}%
+That did not work. Please check the internet and try again.	అది కుదరలేదు. దయచేసి ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.
+Android now asks you whether to install it.	ఇప్పుడు దీన్ని ఇన్‌స్టాల్ చేయాలా అని Android అడుగుతుంది.
+Install	ఇన్‌స్టాల్ చేయండి
+Download	డౌన్‌లోడ్ చేయండి
+Points for skills	నైపుణ్యాల పాయింట్లు
+Points	పాయింట్లు
+Points for each kind of skill	ఒక్కో రకం నైపుణ్యానికి పాయింట్లు
+Points for each age	ఒక్కో వయసుకు పాయింట్లు
+Skill	నైపుణ్యం
+Age	వయసు
+All together	మొత్తం కలిపి
+Parent not sure	తల్లిదండ్రులకు తెలియదు
+Yes is 1 point, Sometimes is half a point, Not yet is 0. What the parent is not sure of is left out of the points.	అవునుకు 1 పాయింట్, కొన్నిసార్లుకు అర పాయింట్, ఇంకా లేదుకు 0. తల్లిదండ్రులకు తెలియనిది పాయింట్లలో లెక్కించరు.
+The parent was not sure. Please check:	తల్లిదండ్రులకు తెలియలేదు. దయచేసి పరిశీలించండి:
+no points	పాయింట్లు లేవు
+1 point	1 పాయింట్
+{0} points	{0} పాయింట్లు
+You were not sure of these	వీటి గురించి మీకు తెలియలేదు
+They are left out of the result. Watch for them in the next days.	ఇవి ఫలితంలో లెక్కించలేదు. వచ్చే కొన్ని రోజుల్లో వీటిని గమనించండి.
+Left out of the points. Watch for it in the next days.	పాయింట్లలో లెక్కించలేదు. వచ్చే కొన్ని రోజుల్లో గమనించండి.
+Yes = 1    Sometimes = 0.5    Not yet = 0    Not sure = left out	అవును = 1    కొన్నిసార్లు = 0.5    ఇంకా లేదు = 0    తెలియదు = లెక్కించరు
+"Not sure" says nothing about the child, so it is no part of the points. It is listed on its own, for the doctor to check.	"తెలియదు" బిడ్డ గురించి ఏమీ చెప్పదు, అందుకే అది పాయింట్లలో లేదు. డాక్టర్ చూడటానికి అది విడిగా రాస్తారు.
+What if I am not sure?	నాకు తెలియకపోతే?
+Then choose "Not sure". It does not count against your child. The report lists it on its own, so that the doctor or health worker can look at it with you.	అప్పుడు "తెలియదు" ఎంచుకోండి. దాని వల్ల బిడ్డ పాయింట్లు తగ్గవు. డాక్టర్ లేదా ఆరోగ్య కార్యకర్త మీతో కలిసి చూడటానికి రిపోర్ట్‌లో విడిగా ఉంటుంది.
+"Not sure" is left out of the points and of the number of points there were to get.	"తెలియదు" పాయింట్లలో గానీ, మొత్తం పాయింట్లలో గానీ లెక్కించరు.
+The more is not sure, the less the points say. Watch your child for a few days and change the answer then.	"తెలియదు" ఎంత ఎక్కువైతే, పాయింట్లు అంత తక్కువ చెబుతాయి. కొన్ని రోజులు బిడ్డను గమనించి, అప్పుడు జవాబు మార్చండి.
+Answers are scored Yes = 1, Sometimes = 0.5, Not yet = 0. Not sure is left out of the points. Each age band up to the child's age is asked, not only their own band, because a skill missed from an earlier band is already late rather than merely approaching. Growth uses the WHO Child Growth Standards.	జవాబుల పాయింట్లు: అవును = 1, కొన్నిసార్లు = 0.5, ఇంకా లేదు = 0. తెలియదు పాయింట్లలో లెక్కించరు. బిడ్డ వయసు వరకు ఉన్న అన్ని వయసుల ప్రశ్నలు అడుగుతాం, ఎందుకంటే ముందు వయసు నైపుణ్యం రాకపోతే అది ఆలస్యమే. ఎదుగుదలకు WHO ప్రమాణాలు వాడతాం.
+Try again	మళ్లీ ప్రయత్నించండి

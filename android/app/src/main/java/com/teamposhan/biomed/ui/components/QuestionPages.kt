@@ -4,11 +4,13 @@ package com.teamposhan.biomed.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,11 +22,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,10 +42,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.data.model.ResponseType
+import com.teamposhan.biomed.text.fixed
 import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import com.teamposhan.biomed.ui.theme.riskColors
 
 /** A question as any of the questionnaires shows it. */
@@ -51,6 +62,8 @@ class Asked(
     /** The age it belongs to, or why it matters. */
     val tag: String? = null,
     val tagStandsOut: Boolean = false,
+    /** A skill, which may still come: "Not yet" and not "No". */
+    val skill: Boolean = false,
     /** False when "yes" means a worry is present. */
     val yesIsGood: Boolean = true,
 )
@@ -87,6 +100,18 @@ fun QuestionPages(
     val question = questions[index]
     val answer = answerTo(question.id)
     val last = only != null || index == questions.lastIndex
+    // "Next" without an answer. Not knowing is an answer too, so nobody is held up by this.
+    var missed by rememberSaveable { mutableIntStateOf(-1) }
+    val haptics = rememberAppHaptics()
+    fun next() {
+        val open = questions.indexOfFirst { answerTo(it.id) == null }
+        when {
+            answer == null && only == null -> { missed = index; haptics.reject() }
+            !last -> at = index + 1
+            only == null && open >= 0 -> { at = open; missed = open; haptics.reject() }
+            else -> onFinish()
+        }
+    }
 
     // The next picture is ready before the answer is tapped, so moving on does not wait.
     PrefetchArt(questions.getOrNull(index + 1)?.art)
@@ -105,14 +130,22 @@ fun QuestionPages(
         ) { QuestionCard(questions[it.coerceIn(0, questions.lastIndex)], help) }
     }
     val answers: @Composable () -> Unit = {
-        AnswerChoices(answer, yesIsGood = question.yesIsGood) { chosen ->
+        AnimatedVisibility(missed == index && answer == null) { PleaseAnswer() }
+        AnswerChoices(answer, yesIsGood = question.yesIsGood, skill = question.skill) { chosen ->
             onAnswer(question.id, chosen)
-            if (last) onFinish() else at = index + 1
+            missed = -1
+            // The answers before this one are looked at again: one could have been left out.
+            val open = if (only != null) -1 else questions.indices.firstOrNull { it != index && answerTo(questions[it].id) == null } ?: -1
+            when {
+                !last -> at = index + 1
+                open >= 0 -> { at = open; missed = open }
+                else -> onFinish()
+            }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.SpaceBetween) {
             if (only == null) {
                 TextLink(tr("Previous"), enabled = index > 0) { at = index - 1 }
-                TextLink(if (last) tr("Finish") else if (answer == null) tr("Skip") else tr("Next")) { if (last) onFinish() else at = index + 1 }
+                TextLink(if (last) tr("Finish") else tr("Next"), onClick = ::next)
             }
         }
     }
@@ -143,6 +176,17 @@ fun QuestionPages(
     }
 }
 
+/** In red, above the answers, and read aloud by the phone's own reader when it appears. */
+@Composable
+internal fun PleaseAnswer(text: String = tr("Please choose an answer first. If you have not seen it, choose \"Not sure\"."), modifier: Modifier = Modifier) = Row(
+    modifier.fillMaxWidth().padding(bottom = 10.dp).background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.large).padding(horizontal = 16.dp, vertical = 12.dp)
+        .semantics { liveRegion = LiveRegionMode.Assertive },
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Icon(Icons.Filled.Error, contentDescription = null, Modifier.size(24.dp), MaterialTheme.colorScheme.error)
+    Text(text, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+}
+
 @Composable
 private fun QuestionCard(question: Asked, help: @Composable (Asked) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -153,7 +197,7 @@ private fun QuestionCard(question: Asked, help: @Composable (Asked) -> Unit) {
                 shape = MaterialTheme.shapes.extraLarge,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
-                PictureOverWords(room, question.art?.let { art -> { ArtFrame(art, Modifier.fillMaxSize()) } }) {
+                PictureOverWords(room, question.art?.let { art -> { SceneArt(art, question.id.hashCode(), Modifier.fillMaxSize()) } }) {
                     Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 10.dp)) {
                         if (question.tag != null) {
                             StatusChip(question.tag, if (question.tagStandsOut) riskColors.monitor else MaterialTheme.colorScheme.primary)

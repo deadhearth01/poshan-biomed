@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.CloudDone
@@ -67,7 +66,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,7 +75,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.R
@@ -88,26 +85,19 @@ import com.teamposhan.biomed.data.model.SessionStatus
 import com.teamposhan.biomed.data.model.Sex
 import com.teamposhan.biomed.data.model.UserRole
 import com.teamposhan.biomed.domain.age.AgeCalculator
-import com.teamposhan.biomed.domain.growth.GrowthStandards
-import com.teamposhan.biomed.domain.growth.MeasurementInput
 import com.teamposhan.biomed.domain.progress.ModuleProgress
 import com.teamposhan.biomed.gaze.SessionPlan
-import com.teamposhan.biomed.text.shortDate
 import com.teamposhan.biomed.text.today
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Badge
 import com.teamposhan.biomed.ui.components.ChildAvatarImage
-import com.teamposhan.biomed.ui.components.Choices
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.LinkGroup
 import com.teamposhan.biomed.ui.components.LinkRow
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
-import com.teamposhan.biomed.ui.components.PoshanTextField
 import com.teamposhan.biomed.ui.components.RiskChip
-import com.teamposhan.biomed.ui.components.SectionLabel
-import com.teamposhan.biomed.ui.components.pageScroll
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import com.teamposhan.biomed.ui.theme.accentColors
 import com.teamposhan.biomed.ui.theme.riskColors
@@ -290,10 +280,14 @@ private fun ChildHeader(
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                AgeCalculator.format(ageMonths),
+                AgeCalculator.real(child),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Otherwise the questions seem to be for a younger child by mistake.
+            AgeCalculator.counted(child)?.let {
+                Text(tr("Born early, so compared as {0}", it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             // Under the name, which needs the whole width: beside it "Asha" broke in two.
             if (band != null) { Gap(6); RiskChip(band) }
         }
@@ -465,7 +459,7 @@ fun ChildListScreen(
                         Column(Modifier.weight(1f)) {
                             Text(child.name, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "${AgeCalculator.format(AgeCalculator.assessmentMonths(child))} · ${when (child.sex) { Sex.FEMALE -> tr("Girl"); Sex.MALE -> tr("Boy"); Sex.OTHER -> tr("Child") }}",
+                                "${AgeCalculator.real(child)} · ${when (child.sex) { Sex.FEMALE -> tr("Girl"); Sex.MALE -> tr("Boy"); Sex.OTHER -> tr("Child") }}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -503,7 +497,7 @@ fun ChildListScreen(
  * future gave a negative age, which every calculation after it then used.
  */
 @Composable
-private fun BirthDatePicker(chosen: LocalDate?, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+internal fun BirthDatePicker(chosen: LocalDate?, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
     val today = remember { LocalDate.now() }
     fun LocalDate.utc() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     val state = rememberDatePickerState(
@@ -530,229 +524,6 @@ private fun BirthDatePicker(chosen: LocalDate?, onDismiss: () -> Unit, onPick: (
     ) { DatePicker(state) }
 }
 
-@Composable
-fun ChildFormScreen(
-    existing: ChildProfile?,
-    createdBy: UserRole = UserRole.PARENT,
-    onSave: (ChildProfile) -> Unit,
-) {
-    var picking by rememberSaveable { mutableStateOf(false) }
-    var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
-    // Unset until chosen. A pre-filled date is easy to miss, and a wrong birth date silently
-    // changes the questions, the growth scores and the vaccine schedule.
-    var chosenDob by rememberSaveable { mutableStateOf(existing?.dateOfBirthEpochDay) }
-    val dob = chosenDob ?: today()
-    // Unset for the same reason: the growth curves differ, and "boy" was filled in for everyone.
-    var chosenSex by rememberSaveable { mutableStateOf(existing?.sex) }
-    val sex = chosenSex ?: Sex.OTHER
-    var premature by rememberSaveable { mutableStateOf(existing?.bornPremature ?: false) }
-    var gaWeeks by rememberSaveable { mutableStateOf(existing?.gestationalAgeWeeks?.toString() ?: "") }
-    var parentName by rememberSaveable { mutableStateOf(existing?.parentName ?: "") }
-    var parentMobile by rememberSaveable { mutableStateOf(existing?.parentMobile ?: "") }
-    var village by rememberSaveable { mutableStateOf(existing?.village ?: "") }
-    var weight by rememberSaveable { mutableStateOf(existing?.baselineWeightKg?.toString() ?: "") }
-    var height by rememberSaveable { mutableStateOf(existing?.baselineHeightCm?.toString() ?: "") }
-    var muac by rememberSaveable { mutableStateOf(existing?.baselineMuacMm?.toString() ?: "") }
-
-    // Recomputed on every edit so the switch, the weeks field and the date all show their
-    // effect immediately.
-    val correction = remember(premature, gaWeeks, dob) {
-        AgeCalculator.correctionState(premature, gaWeeks.toIntOrNull(), dob)
-    }
-
-    val lengthLabel = com.teamposhan.biomed.domain.growth.GrowthStandards.measurementLabel(
-        AgeCalculator.chronologicalMonths(dob)
-    )
-    val muacApplicable = AgeCalculator.chronologicalMonths(dob).let { it >= 6f && it < 60f }
-
-    val formAge = AgeCalculator.chronologicalMonths(dob)
-    val weightProblem = MeasurementInput.weightProblem(MeasurementInput.number(weight), formAge, sex)
-    val heightProblem = MeasurementInput.heightProblem(MeasurementInput.number(height), formAge, sex)
-    val muacProblem = MeasurementInput.muacProblem(MeasurementInput.muacMm(muac))
-    val weeksProblem = premature && gaWeeks.isNotBlank() && (gaWeeks.toIntOrNull() ?: 0) !in 22..44
-
-    if (picking) BirthDatePicker(chosenDob?.let(LocalDate::ofEpochDay), onDismiss = { picking = false }) { chosenDob = it.toEpochDay(); picking = false }
-
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).pageScroll()) {
-            PoshanTextField(name, { name = it }, stringResource(R.string.child_name))
-            Gap(14)
-
-            PoshanCard(
-                onClick = { picking = true },
-                contentPadding = PaddingValues(16.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.date_of_birth), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            if (chosenDob == null) tr("Tap to choose") else shortDate(dob),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        if (chosenDob != null) Text(
-                            AgeCalculator.format(AgeCalculator.chronologicalMonths(dob)),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        // The corrected age is what the screening actually uses, so it is
-                        // shown here rather than only appearing later on the home screen,
-                        // where an unexplained smaller number reads as a bug.
-                        (correction as? AgeCalculator.CorrectionState.Applied)?.let {
-                            Text(
-                                "${AgeCalculator.format(it.correctedMonths)} corrected",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-            Gap(16)
-
-            SectionLabel(stringResource(R.string.sex_at_birth))
-            Gap(6)
-            Choices(
-                listOf(Sex.FEMALE to stringResource(R.string.female), Sex.MALE to stringResource(R.string.male), Sex.OTHER to stringResource(R.string.other)),
-                selected = chosenSex, onChoose = { chosenSex = it },
-            )
-            Gap(16)
-
-            PoshanCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.born_prematurely), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(R.string.age_applicable_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = premature, onCheckedChange = { premature = it })
-                }
-                if (premature) {
-                    Spacer(Modifier.height(14.dp))
-                    PoshanTextField(
-                        gaWeeks, { gaWeeks = it }, stringResource(R.string.gestational_age_weeks),
-                        keyboardType = KeyboardType.Number,
-                        suffix = "weeks",
-                        filter = { input -> input.filter { c -> c.isDigit() }.take(2) },
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    // The switch on its own does nothing — the correction needs a gestational
-                    // age to subtract. Previously it silently did nothing and looked broken.
-                    if (weeksProblem) Text(
-                        tr("Pregnancy lasts 22 to 44 weeks. Please check this number."),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    ) else when (val c = correction) {
-                        is AgeCalculator.CorrectionState.NeedsGestationalAge -> Text(
-                            tr("Enter how many weeks the pregnancy reached. Without it the age cannot be adjusted and this switch has no effect."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        is AgeCalculator.CorrectionState.TermGestation -> Text(
-                            tr("{0} weeks counts as full term, so no adjustment is needed. Adjustment applies below {1} weeks.", c.weeks, AgeCalculator.PRETERM_THRESHOLD_WEEKS),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        is AgeCalculator.CorrectionState.PastCeiling -> Text(
-                            tr("Past two years, adjustment for prematurity is no longer used."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        is AgeCalculator.CorrectionState.Applied -> Text(
-                            tr("Born {0} weeks early. Screening will use {1} instead of {2}.", c.weeksEarly, AgeCalculator.format(c.correctedMonths), AgeCalculator.format(c.chronologicalMonths)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        AgeCalculator.CorrectionState.NotApplicable -> Unit
-                    }
-                }
-            }
-            Gap(16)
-
-            SectionLabel(tr("Measurements at enrolment"))
-            Gap(6)
-            // The same how-to cards the assessment screen shows. They were previously only
-            // on the later screen, so the very first measurement a child ever gets — the one
-            // every future comparison is made against — was taken with no guidance at all.
-            MeasurementGuideCard(MeasurementHowTo.weight)
-            PoshanTextField(
-                weight, { weight = it }, stringResource(R.string.weight), suffix = "kg", keyboardType = KeyboardType.Decimal,
-                supportingText = weightProblem?.message, isError = weightProblem != null,
-            )
-            Gap(16)
-            MeasurementGuideCard(
-                MeasurementHowTo.length(AgeCalculator.chronologicalMonths(dob))
-            )
-            PoshanTextField(
-                height, { height = it }, lengthLabel, suffix = "cm",
-                keyboardType = KeyboardType.Decimal,
-                supportingText = heightProblem?.message
-                    ?: com.teamposhan.biomed.domain.growth.GrowthStandards.measurementHint(formAge),
-                isError = heightProblem != null,
-            )
-            Gap(16)
-            if (muacApplicable) {
-                MeasurementGuideCard(MeasurementHowTo.muac)
-            }
-            PoshanTextField(
-                muac, { muac = it }, tr("Arm circumference"), suffix = "mm",
-                keyboardType = KeyboardType.Number,
-                enabled = muacApplicable,
-                isError = muacProblem != null,
-                supportingText = if (muacProblem != null) muacProblem.message else if (muacApplicable) {
-                    tr("Around the middle of the upper arm, e.g. 138")
-                } else {
-                    tr("Taken from 6 months to 5 years")
-                },
-            )
-            Spacer(Modifier.height(18.dp))
-
-            PoshanTextField(parentName, { parentName = it }, stringResource(R.string.parent_caregiver))
-            Gap(14)
-            PoshanTextField(parentMobile, { parentMobile = it }, stringResource(R.string.mobile_number), keyboardType = KeyboardType.Phone)
-            Gap(14)
-            PoshanTextField(village, { village = it }, stringResource(R.string.village_area))
-            Spacer(Modifier.height(16.dp))
-        }
-        Box(Modifier.padding(20.dp)) {
-            PoshanPrimaryButton(
-                stringResource(R.string.save),
-                // A premature child with no gestational age would save a switch that does
-                // nothing, so the form asks for the missing piece rather than accepting it.
-                enabled = name.isNotBlank() && chosenDob != null && chosenSex != null && !weeksProblem &&
-                    correction !is AgeCalculator.CorrectionState.NeedsGestationalAge &&
-                    listOf(weightProblem, heightProblem, muacProblem).none { it?.blocking == true },
-            ) {
-                onSave(
-                    // Copied from the existing record, so an edit keeps what this form does not
-                    // show. Building a new one erased the household answers on every edit.
-                    (existing ?: ChildProfile(
-                        id = java.util.UUID.randomUUID().toString(),
-                        name = "", dateOfBirthEpochDay = 0, sex = sex, createdByRole = createdBy,
-                    )).copy(
-                        name = name.trim(),
-                        dateOfBirthEpochDay = dob,
-                        sex = sex,
-                        bornPremature = premature,
-                        gestationalAgeWeeks = gaWeeks.toIntOrNull(),
-                        parentName = parentName,
-                        parentMobile = parentMobile,
-                        village = village,
-                        baselineWeightKg = MeasurementInput.number(weight),
-                        baselineHeightCm = MeasurementInput.number(height),
-                        baselineMuacMm = if (muacApplicable) MeasurementInput.muacMm(muac) else null,
-                    ),
-                )
-            }
-        }
-    }
-}
 
 /**
  * The child switcher for the Home app bar: the active child's initial, or a plain icon

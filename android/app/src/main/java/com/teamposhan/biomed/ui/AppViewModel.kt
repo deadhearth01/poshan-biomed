@@ -13,25 +13,29 @@ import com.teamposhan.biomed.data.model.ChildProfile
 import com.teamposhan.biomed.data.model.DevelopmentalQuotient
 import com.teamposhan.biomed.data.model.EvidenceSource
 import com.teamposhan.biomed.data.model.GrowthMeasurement
-import com.teamposhan.biomed.data.model.NutritionData
+import com.teamposhan.biomed.data.model.Measured
 import com.teamposhan.biomed.data.model.ResponseType
 import com.teamposhan.biomed.data.model.RiskBand
 import com.teamposhan.biomed.data.model.SessionStatus
 import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
 import com.teamposhan.biomed.data.model.VitaminDResult
+import com.teamposhan.biomed.data.remote.AppUpdate
 import com.teamposhan.biomed.data.remote.AppwriteService
 import com.teamposhan.biomed.data.remote.Login
 import com.teamposhan.biomed.data.remote.LoginState
+import com.teamposhan.biomed.data.remote.Update
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.domain.attention.SessionReplay
 import com.teamposhan.biomed.domain.growth.GrowthInterpretation
+import com.teamposhan.biomed.domain.growth.GrowthLog
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.immunization.ImmunizationSchedule
 import com.teamposhan.biomed.domain.milestones.AgeBand
 import com.teamposhan.biomed.domain.milestones.MilestoneBank
 import com.teamposhan.biomed.domain.milestones.MilestoneQuestion
+import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
 import com.teamposhan.biomed.domain.progress.ModuleProgress
 import com.teamposhan.biomed.domain.risk.AdherenceOutcome
 import com.teamposhan.biomed.domain.risk.CompositeRiskEngine
@@ -46,6 +50,7 @@ import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.locale.AppLocale
 import com.teamposhan.biomed.text.epochDayOf
+import com.teamposhan.biomed.text.today
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.dev.Practice
 import com.teamposhan.biomed.ui.dev.PretendLogin
@@ -205,22 +210,43 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), isOnline())
 
     private val logins = Login(
-        server = if (container.practice) PretendLogin else auth.phoneLogin { owner -> sync.withdraw(owner, repo.children.value.map { it.id }, repo.sessions.value.map { it.id }) },
+        server = if (container.practice) PretendLogin else auth.phoneLogin(container.offlineLogin) { owner -> sync.withdraw(owner, repo.children.value.map { it.id }, repo.sessions.value.map { it.id }) },
         online = ::isOnline, memory = container.loginMemory, scope = viewModelScope,
     )
     val login: StateFlow<LoginState> = logins.state
 
+    init {
+        // The login is there after a start without internet too, and is looked after when there is some.
+        keepLogin()
+        if (logins.state.value.loggedIn != null && !practice) viewModelScope.launch { if (network.isOnline()) runCatching { auth.loginKeeper?.invoke() } }
+    }
+
     fun sendCode(phone: String) { logins.send(phone) }
 
-    fun confirmCode(code: String) {
+    /** @param fromPhone whether it is the code of another phone and not the one from the SMS */
+    fun confirmCode(code: String, fromPhone: Boolean = false) {
         viewModelScope.launch {
-            logins.confirm(code).join()
+            (if (fromPhone) logins.confirmFromPhone(code) else logins.confirm(code)).join()
+            keepLogin()
             val number = login.value.loggedIn ?: return@launch
             repo.profile.value?.let { repo.setProfile(it.copy(phone = number, isGuest = false)) }
             // The server knows this phone under another name now, so everything is sent again.
             syncedState = null
             if (backup.value) syncNow()
         }
+    }
+
+    /** The code of this phone, without internet. */
+    val offlineLogin get() = container.offlineLogin
+
+    /** Whether there is a code that opens something yet. */
+    val codeReady: Boolean get() = practice || container.offlineLogin.ready
+
+    private fun keepLogin() {
+        if (practice) return
+        auth.loginKeeper = if (login.value.loggedIn == null) null else ({
+            auth.stayLoggedIn(container.offlineLogin).also { if (!it) { logins.ended(); auth.loginKeeper = null } }
+        })
     }
 
     fun keepNumberForLater(phone: String) = logins.keepForLater(phone)
@@ -487,7 +513,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
             ageMonthsAtAssessment = AgeCalculator.assessmentMonths(child),
             correctedAgeMonths = corrected,
             assessorRole = _role.value,
-        )
+        ).let { new -> GrowthLog.fresh(repo.child(child.id) ?: child, repo.sessionsForChild(child.id))?.let { new.measured(child, it) } ?: new }
         repo.upsertSession(session)
         _session.value = session
         return session
@@ -543,7 +569,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
     fun questionsFor(category: AssessmentCategory): List<MilestoneQuestion> {
         val age = _session.value?.ageMonthsAtAssessment
             ?: _activeChild.value?.let { ageMonths(it) } ?: 0f
-        return MilestoneBank.catchUpQuestions(age, category)
+        return MilestoneBank.asked(age, category)
     }
 
     /** The band the child's own age falls in, for marking earlier questions as catch-up. */
@@ -555,13 +581,18 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
 
     fun answer(questionId: String, category: AssessmentCategory, response: ResponseType) {
         val current = _session.value ?: return
-        val updated = current.answers.filterNot { it.questionId == questionId } + AssessmentAnswer(
-            questionId = questionId,
-            category = category,
-            response = response,
-            // A parent tells what the child does at home; a worker sees it done.
-            evidence = if (current.assessorRole == UserRole.PARENT) EvidenceSource.CAREGIVER_REPORT else EvidenceSource.OBSERVATION,
-        )
+        // The same skill asked at a younger age has the same answer, and is not asked again.
+        val also = MilestoneBank.answeredBy(questionId, current.ageMonthsAtAssessment).filter { it.id != questionId }.map { it.id to it.category }
+        val answered = listOf(questionId to category) + also
+        val updated = current.answers.filterNot { old -> answered.any { it.first == old.questionId } } + answered.map { (id, kind) ->
+            AssessmentAnswer(
+                questionId = id,
+                category = kind,
+                response = response,
+                // A parent tells what the child does at home; a worker sees it done.
+                evidence = if (current.assessorRole == UserRole.PARENT) EvidenceSource.CAREGIVER_REPORT else EvidenceSource.OBSERVATION,
+            )
+        }
         // Score on every answer, not only at submit.
         //
         // `finalize()` used to be the only place categoryResults and dq were computed, and
@@ -599,6 +630,8 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
                 current.copy(nutritionAnswers = current.nutritionAnswers + (questionId to response))
             )
         )
+        // Asked again among the things about the home, where the answer is now known.
+        NutritionQuestionBank.askedAgainAs[questionId]?.let { answerNutritionBackground(it, response) }
     }
 
     /** Records one background risk factor against the child, not the session. */
@@ -632,23 +665,58 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
                 muacMm = measurement.muacMm,
             )
         }
-        persist(withComposite(current.copy(growth = measurement, growthZ = z)))
+        persist(withComposite(current.copy(growth = measurement, growthZ = z, nutritionAnswers = current.nutritionAnswers + current.knownBy(measurement.weightKg))))
     }
 
-    /** Latest anthropometry for the active child: session data first, then the baseline. */
-    fun latestAnthropometry(child: ChildProfile): Triple<Float?, Float?, Float?> {
-        val session = repo.latestSessionForChild(child.id)
-        val g = session?.growth
-        return Triple(
-            g?.weightKg ?: child.baselineWeightKg,
-            g?.heightCm ?: child.baselineHeightCm,
-            g?.muacMm ?: child.baselineMuacMm,
-        )
+    /** A newer version of the app, until it is installed or put off for a day. */
+    private val _update = MutableStateFlow<Update?>(null)
+    val update: StateFlow<Update?> = _update.asStateFlow()
+
+    fun lookForUpdate() {
+        if (practice || _update.value != null) return
+        viewModelScope.launch {
+            val found = if (network.isOnline()) AppUpdate.look() else null
+            val memory = container.loginMemory
+            if (found != null && (memory.getString("update_later", null) != found.version || System.currentTimeMillis() - memory.getLong("update_later_at", 0) > 86_400_000L)) _update.value = found
+        }
     }
 
-    fun saveNutrition(nutrition: NutritionData) {
-        val current = _session.value ?: return
-        persist(current.copy(nutrition = nutrition))
+    fun updateLater() {
+        val version = _update.value?.version ?: return
+        container.loginMemory.edit().putString("update_later", version).putLong("update_later_at", System.currentTimeMillis()).apply()
+        _update.value = null
+    }
+
+    /** A visit that starts with a weight and height of the last few days, so that nobody asks for them again. */
+    private fun AssessmentSession.measured(child: ChildProfile, entry: GrowthLog.Entry): AssessmentSession = copy(
+        growth = GrowthMeasurement(dateMillis = noonOf(entry.day), weightKg = entry.weightKg, heightCm = entry.heightCm, muacMm = entry.muacMm),
+        growthZ = GrowthStandards.z(child.sex, ageMonthsAtAssessment, entry.weightKg, entry.heightCm, entry.muacMm),
+        nutritionAnswers = nutritionAnswers + knownBy(entry.weightKg),
+    )
+
+    /** "Was the child weighed recently?" need not be asked of somebody who has just written the weight down. */
+    private fun AssessmentSession.knownBy(weightKg: Float?): Map<String, ResponseType> =
+        if (weightKg == null) emptyMap() else NutritionQuestionBank.forAge(ageMonthsAtAssessment).filter { it.id in NutritionQuestionBank.weighed && it.id !in nutritionAnswers }.associate { it.id to ResponseType.YES_OBSERVED }
+
+    private fun noonOf(day: Long) = java.time.LocalDate.ofEpochDay(day).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    /** The plus button: a weight and height of today or of a day before, on every chart from now on. */
+    fun addMeasurement(child: ChildProfile, new: Measured) {
+        val now = repo.child(child.id) ?: child
+        updateChild(now.copy(measurements = now.measurements.filterNot { it.day == new.day } + new))
+        if (_activeChild.value?.id == child.id) _activeChild.value = repo.child(child.id)
+        // The check that is open takes it over.
+        val open = _session.value
+        if (open != null && open.childId == child.id && open.status == SessionStatus.DRAFT && startedToday(open) && new.day == today()) {
+            saveGrowth(GrowthMeasurement(weightKg = new.weightKg, heightCm = new.heightCm, muacMm = new.muacMm))
+        }
+    }
+
+    /** Takes back one that was added on its own. What belongs to a visit stays with the visit. */
+    fun removeMeasurement(child: ChildProfile, day: Long) {
+        val now = repo.child(child.id) ?: return
+        updateChild(now.copy(measurements = now.measurements.filterNot { it.day == day }))
+        if (_activeChild.value?.id == child.id) _activeChild.value = repo.child(child.id)
     }
 
     fun saveGaze(result: AttentionResult, replay: SessionReplay) {

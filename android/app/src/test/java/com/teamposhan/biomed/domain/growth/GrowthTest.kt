@@ -1,5 +1,9 @@
 package com.teamposhan.biomed.domain.growth
 
+import com.teamposhan.biomed.data.model.Measured
+import com.teamposhan.biomed.data.model.GrowthMeasurement
+import com.teamposhan.biomed.data.model.ChildProfile
+import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.DomainStatus
 import com.teamposhan.biomed.data.model.GrowthZ
 import com.teamposhan.biomed.data.model.MuacBand
@@ -74,14 +78,36 @@ class GrowthTest {
     @Test fun `muac covers the whole of the fifty-ninth month`() {
         assertEquals(MuacBand.SAM, GrowthInterpretation.muacBand(110f, 59.6f))
         assertEquals(MuacBand.NOT_APPLICABLE, GrowthInterpretation.muacBand(110f, 60f))
-        assertTrue(MuacTrigger.evaluate(Sex.MALE, 59.6f, 10f, 90f) is MuacTrigger.Decision.Required)
-        assertEquals(MuacTrigger.Decision.OutOfAgeRange, MuacTrigger.evaluate(Sex.MALE, 60f, 10f, 90f))
+        assertEquals(MuacTrigger.Reason.BOTH_LOW, MuacTrigger.reason(Sex.MALE, 59.6f, 10f, 90f))
+        assertNull(MuacTrigger.reason(Sex.MALE, 60f, 10f, 90f))
+        assertNull(MuacTrigger.reason(Sex.MALE, 5.9f, 4f, 55f))
     }
 
-    @Test fun `arm tape is prompted by either low measurement and cleared only by both`() {
-        assertTrue(MuacTrigger.evaluate(Sex.MALE, 12f, 7f, null) is MuacTrigger.Decision.Required)
-        assertEquals(MuacTrigger.Decision.NeedsWeightAndHeight, MuacTrigger.evaluate(Sex.MALE, 12f, 9.6f, null))
-        assertTrue(MuacTrigger.evaluate(Sex.MALE, 12f, 9.6f, 75.7f) is MuacTrigger.Decision.NotNeeded)
+    @Test fun `the arm is asked for only when the charts are badly low`() {
+        fun reason(kg: Float?, cm: Float?) = MuacTrigger.reason(Sex.MALE, 12f, kg, cm)
+        assertNull("usual", reason(9.6f, 75.7f))
+        assertNull("nothing written", reason(null, null))
+        // A little low in one of the two is not enough.
+        assertNull("weight a little low", reason(7.6f, 74f))
+        assertNull("height a little low", reason(9f, 70.5f))
+        assertEquals(MuacTrigger.Reason.BOTH_LOW, reason(7.6f, 70.5f))
+        assertEquals(MuacTrigger.Reason.WEIGHT, reason(6.6f, null))
+        assertEquals(MuacTrigger.Reason.HEIGHT, reason(9f, 67f))
+        // Tall enough and heavy enough for the age, and still far too thin for the height.
+        assertEquals(MuacTrigger.Reason.THIN, reason(7.8f, 80f))
+    }
+
+    @Test fun `every weight and height is in one place`() {
+        val day = java.time.LocalDate.now().toEpochDay()
+        val noon = { d: Long -> java.time.LocalDate.ofEpochDay(d).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+        val child = ChildProfile("c", "A", day - 460, Sex.MALE, baselineWeightKg = 4f, createdAt = noon(day - 400), measurements = listOf(Measured(day - 30, 9f, 74f), Measured(day - 200, 7f, 67f)))
+        val visit = AssessmentSession("s", "c", startedAt = noon(day - 30), growth = GrowthMeasurement(noon(day - 30), 8.8f, 73f, 131f))
+        val log = GrowthLog.of(child, listOf(visit))
+        assertEquals(listOf(day - 400, day - 200, day - 30), log.map { it.day })
+        // Corrected with the plus button on the same day: that number counts, the arm stays.
+        assertEquals(GrowthLog.Entry(day - 30, 9f, 74f, 131f, single = true), log.last())
+        assertNull(GrowthLog.fresh(child, listOf(visit)))
+        assertEquals(8f, GrowthLog.fresh(child.copy(measurements = listOf(Measured(day - 2, 8f))), emptyList())!!.weightKg)
     }
 
     @Test fun `findings are ordered worst first`() {

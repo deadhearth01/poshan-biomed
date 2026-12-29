@@ -118,11 +118,47 @@ class ScoringTest {
         assertEquals("4–6 months", r.earliestMissBand)
     }
 
-    @Test fun `not sure is a concern and is listed`() {
-        val r = score(14f, answers(14f, overrides = arrayOf("M13_18_SOCIAL_EMOTIONAL_1" to ResponseType.NOT_SURE)))
-            .of(AssessmentCategory.SOCIAL_EMOTIONAL)
-        assertEquals(DomainStatus.CONCERN, r.status)
-        assertTrue(r.redFlags.single().startsWith("Caregiver unsure"))
+    @Test fun `not sure changes nothing in any result`() {
+        val all = answers(14f)
+        val one = answers(14f, overrides = arrayOf("M13_18_SOCIAL_EMOTIONAL_1" to ResponseType.NOT_SURE))
+        val r = score(14f, one).of(AssessmentCategory.SOCIAL_EMOTIONAL)
+        assertEquals(DomainStatus.ON_TRACK, r.status)
+        assertEquals(0, r.concerns)
+        assertEquals(score(14f, all).dq.dq, score(14f, one).dq.dq, 0.01f)
+        // Sure of nothing at all is not "on track", it is not known.
+        val none = score(14f, all.map { it.copy(response = ResponseType.NOT_SURE) })
+        assertTrue(none.categories.all { it.status == DomainStatus.NOT_ASSESSED && it.redFlags.isEmpty() })
+        // A whole age left open: the rest decides.
+        val open = score(14f, all.map { if (it.questionId.startsWith("M4_6")) it.copy(response = ResponseType.NOT_SURE) else it })
+        assertEquals(100f, open.dq.dq, 0.01f)
+        assertEquals(14f, open.dq.developmentalAgeMonths, 0.01f)
+    }
+
+    @Test fun `points are added up by kind, by age and together`() {
+        val asked = MilestoneBank.asked(14f)
+        val given = asked.mapIndexed { i, q -> AssessmentAnswer(q.id, q.category, listOf(ResponseType.YES_OBSERVED, ResponseType.MAYBE, ResponseType.NOT_YET, ResponseType.NOT_SURE)[i % 4]) }
+        val r = MilestoneScores.of(given, 14f)
+        fun count(type: ResponseType) = given.count { it.response == type }
+        assertEquals(count(ResponseType.YES_OBSERVED) + count(ResponseType.MAYBE) * 0.5f, r.all.points, 0f)
+        assertEquals(asked.size - count(ResponseType.NOT_SURE), r.all.outOf)
+        assertEquals(count(ResponseType.NOT_SURE), r.notSure.size)
+        for (sum in listOf(r.areas.map { it.score }, r.byAge.values.toList(), r.areas.flatMap { it.byAge.values })) {
+            assertEquals(r.all.points, sum.map { it.points }.sum(), 0f)
+            assertEquals(r.all.outOf, sum.sumOf { it.outOf })
+        }
+        assertEquals("7.5 / 9", MilestoneScores.Score(7, 1, 1, 3).label)
+        assertEquals("-", MilestoneScores.Score(0, 0, 0, 3).label)
+    }
+
+    @Test fun `no skill is asked twice, and one answer goes to every age it belongs to`() {
+        for (age in listOf(1f, 5f, 8f, 11f, 14f, 20f, 30f, 40f, 59f)) {
+            val asked = MilestoneBank.asked(age)
+            assertEquals("$age", asked.size, asked.map { MilestoneBank.skillOf(it.id) }.distinct().size)
+            // Nothing is lost by it: every question up to this age has its answer.
+            assertEquals("$age", MilestoneBank.upTo(age).map { it.id }.toSet(), asked.flatMap { MilestoneBank.answeredBy(it.id, age) }.map { it.id }.toSet())
+        }
+        assertEquals(listOf("Does your child respond to their name?"), MilestoneBank.asked(11f).map { it.text }.filter { "name?" in it })
+        assertEquals(123 - 12, MilestoneBank.asked(59f).size)
     }
 
     // ---- red flags ----
@@ -136,13 +172,13 @@ class ScoringTest {
         }
     }
 
-    @Test fun `every red flag fires on no and not sure, but not on yes or maybe`() {
+    @Test fun `every red flag fires on not yet, and on nothing else`() {
         MilestoneBank.redFlags.forEach { flag ->
             val age = flag.ageMonths.toFloat()
             fun labels(r: ResponseType) =
                 score(age, answers(age, overrides = arrayOf(flag.questionId to r))).redFlags.map { it.label }
             assertTrue(flag.label, flag.label in labels(ResponseType.NOT_YET))
-            assertTrue(flag.label, flag.label in labels(ResponseType.NOT_SURE))
+            assertTrue(flag.label, flag.label !in labels(ResponseType.NOT_SURE))
             assertTrue(flag.label, flag.label !in labels(ResponseType.MAYBE))
             assertTrue(flag.label, flag.label !in labels(ResponseType.YES_OBSERVED))
         }

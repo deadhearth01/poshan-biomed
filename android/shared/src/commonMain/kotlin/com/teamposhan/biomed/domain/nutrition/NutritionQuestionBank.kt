@@ -47,7 +47,7 @@ data class NutritionQuestion(
 ) {
     fun isConcerning(response: ResponseType?): Boolean = when (response) {
         null -> false
-        ResponseType.NOT_SURE -> true
+        ResponseType.NOT_SURE -> false // no points either way
         ResponseType.YES_OBSERVED -> polarity == RiskPolarity.RISK
         ResponseType.NOT_YET -> polarity == RiskPolarity.PRACTICE
         ResponseType.MAYBE -> true
@@ -222,6 +222,15 @@ object NutritionQuestionBank {
             ),
         ),
     )
+
+    /** Answered by a weight that was just written down. */
+    val weighed: Set<String> = setOf("NUT_M4_6_4", "NUT_M10_12_4", "NUT_M25_36_4", "NUT_M37_48_4", "NUT_M49_60_4")
+
+    /** Feeding questions that come a second time among those about the home. */
+    val askedAgainAs: Map<String, String> = mapOf("NUT_M0_3_1" to "NUT_BG_6", "NUT_M4_6_1" to "NUT_BG_6", "NUT_M0_3_3" to "NUT_BG_7", "NUT_M0_3_4" to "NUT_BG_5")
+
+    /** The feeding questions that are still open once the child has been weighed. */
+    fun toAsk(ageMonths: Float, measured: Boolean): List<NutritionQuestion> = forAge(ageMonths).filterNot { measured && it.id in weighed }
 
     val backgroundQuestions: List<NutritionQuestion> get() = background.flatMap { it.questions }
 

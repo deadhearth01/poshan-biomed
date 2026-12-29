@@ -20,6 +20,9 @@ class Report(val title: String, val about: List<Row>, val sections: List<Section
     class Say(val text: String) : Line
     class Heading(val text: String) : Line
 
+    /** Numbers side by side. The first column names the row; [worry] holds the rows that stand out. */
+    class Table(val columns: List<String>, val rows: List<List<String>>, val worry: Set<Int> = emptySet()) : Line
+
     /** For a message, and for reading aloud. */
     fun asText(): String = buildString {
         appendLine(title)
@@ -33,6 +36,8 @@ class Report(val title: String, val about: List<Row>, val sections: List<Section
                 is Point -> appendLine((if (line.worry) "! " else "- ") + line.text)
                 is Say -> appendLine(line.text)
                 is Heading -> { appendLine(); appendLine(line.text) }
+                // A message has no columns, so each number carries its name.
+                is Table -> line.rows.forEach { row -> appendLine("${row.first()}: " + row.drop(1).mapIndexed { i, v -> "${line.columns[i + 1]} $v" }.joinToString(", ")) }
             }
         }
         appendLine()
@@ -65,6 +70,12 @@ class Report(val title: String, val about: List<Row>, val sections: List<Section
                     }
                     is Say -> { appendLine(line.text); appendLine() }
                     is Heading -> { appendLine("### ${line.text}"); appendLine() }
+                    is Table -> {
+                        appendLine("| ${line.columns.joinToString(" | ", transform = ::cell)} |")
+                        appendLine("|" + line.columns.indices.joinToString("|") { if (it == 0) "---" else "---:" } + "|")
+                        line.rows.forEachIndexed { n, row -> appendLine("| ${row.joinToString(" | ") { if (n in line.worry) "**${cell(it)}**" else cell(it) }} |") }
+                        appendLine()
+                    }
                     is Row -> Unit
                 }
             }
@@ -73,9 +84,10 @@ class Report(val title: String, val about: List<Row>, val sections: List<Section
         for ((part, blocks) in answers) for (block in blocks) {
             appendLine("## $part: ${block.title}")
             appendLine()
-            appendLine("| | ${tr("Question")} | ${tr("Answer")} |")
-            appendLine("|---|---|---|")
-            block.entries.forEach { appendLine("| ${if (it.flagged) "!" else ""} | ${cell(it.text)} | ${it.answerLabel} |") }
+            val points = block.entries.any { it.points != null }
+            appendLine("| | ${tr("Question")} | ${tr("Answer")} |" + if (points) " ${tr("Points")} |" else "")
+            appendLine("|---|---|---|" + if (points) "---:|" else "")
+            block.entries.forEach { appendLine("| ${if (it.flagged) "!" else ""} | ${cell(it.text)} | ${it.answerLabel} |" + if (points) " ${it.points.orEmpty()} |" else "") }
             appendLine()
         }
         appendLine("---")

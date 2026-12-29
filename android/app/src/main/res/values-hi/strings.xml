@@ -223,7 +223,7 @@
     <string name="prompt_stay_quiet">चुप रहें — बच्चे को देखने दें।</string>
     <string name="prompt_steady">चुप रहें और फ़ोन स्थिर रखें।</string>
     <string name="response_yes">हाँ</string>
-    <string name="response_maybe">शायद, कभी-कभी</string>
+    <string name="response_maybe">कभी-कभी</string>
     <string name="response_no">नहीं</string>
     <string name="skip">छोड़ें</string>
     <string name="close">बंद करें</string>

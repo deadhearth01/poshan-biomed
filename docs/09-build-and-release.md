@@ -256,7 +256,23 @@ Before anything reaches a field device as a release build:
 
 ---
 
-## 9. Repository hygiene
+## 9. How a phone gets a new version
+
+The app looks at the public release page when it is opened or comes back
+(`data/remote/AppUpdate.kt`). A release that is newer than the app and has an `.apk` is offered in
+a popup with the points of its release text; "Later" is quiet for a day. The file is fetched,
+compared with the checksum of the release page and handed to Android's installer, which asks the
+person and refuses an app signed with another key. So:
+
+* the tag has to be `v` and the version (`v0.39.0`), and `versionCode` has to go up
+* the release text needs a few lines beginning with `- `, in plain words: they are the popup
+* always sign with the same key
+* the Play Store does not allow this. A build for the store has to leave it out, together with
+  `REQUEST_INSTALL_PACKAGES`
+
+---
+
+## 10. Repository hygiene
 
 The working tree has **no commits** — everything is untracked on branch `master`. Large
 binaries currently sitting in the repo root:

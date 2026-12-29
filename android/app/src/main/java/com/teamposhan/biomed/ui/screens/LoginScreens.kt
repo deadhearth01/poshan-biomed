@@ -209,6 +209,7 @@ fun NumberScreen(
     onBack: () -> Unit = {},
     onSend: (String) -> Unit = {},
     onTyping: () -> Unit = {},
+    onOtherPhone: (String) -> Unit = {},
     onWithout: (String) -> Unit = {},
 ) {
     var number by rememberSaveable { mutableStateOf(login.phone) }
@@ -260,6 +261,8 @@ fun NumberScreen(
             if (login.busy) tr("Sending…") else if (sms) tr("Send SMS") else tr("Continue"), enabled = !login.busy,
             icon = if (sms) Icons.Filled.Sms else Icons.AutoMirrored.Filled.ArrowForward, onClick = ::go,
         )
+        // The way round an SMS that does not come, for somebody who has the app elsewhere.
+        if (sms && login.problem != null && looksLikeMobile(number)) QuietButton(tr("I have Poshan on another phone")) { onOtherPhone(number) }
         if (sms && !later) QuietButton(tr("Continue without a number")) { without = true }
     }
     if (without) LaterSheet(onDismiss = { without = false }) { without = false; onWithout(if (looksLikeMobile(number)) number else "") }
@@ -344,13 +347,19 @@ internal fun Fact(icon: ImageVector, ground: Color, ink: Color, text: String) = 
 
 // ------------------------------------------------------------------- the code
 
-/** @param onLater goes on without logging in, for somebody whose SMS does not come */
+/**
+ * @param fromPhone the code of another phone of the same person is typed, not the one from the SMS
+ * @param onOther changes between the two
+ * @param onLater goes on without logging in, for somebody whose SMS does not come
+ */
 @Composable
 fun CodeScreen(
     login: LoginState,
     onBack: () -> Unit = {},
     onCode: (String) -> Unit = {},
     onAgain: () -> Unit = {},
+    fromPhone: Boolean = false,
+    onOther: () -> Unit = {},
     onTyping: () -> Unit = {},
     onLater: () -> Unit = {},
     onDone: () -> Unit = {},
@@ -384,8 +393,11 @@ fun CodeScreen(
         Badge(Icons.Filled.Star, 0.99f, 0.62f, 44.dp, MaterialShapes.Sunny, Marigold, MarigoldInk),
     )
     PeoplePage(R.drawable.login_code, ground(0xFFDDD8FA, 0xFF2F2A5E), badges, onBack) {
-        Title(tr("Type the 6 numbers"))
-        Under(tr("We sent them by SMS to {0}.", Login.COUNTRY + " " + spaced(login.phone)))
+        Title(if (fromPhone) tr("Look at your other phone") else tr("Type the 6 numbers"))
+        Under(
+            if (fromPhone) tr("Open Poshan there, touch your profile, then \"Your code\". Type the numbers here.")
+            else tr("We sent them by SMS to {0}.", Login.COUNTRY + " " + spaced(login.phone)),
+        )
         Spacer(Modifier.height(20.dp))
         CodeField(
             code, wrong = login.problem == LoginProblem.WRONG_CODE, enabled = !login.busy,
@@ -410,9 +422,11 @@ fun CodeScreen(
         Spacer(Modifier.height(18.dp))
         PoshanPrimaryButton(if (login.busy) tr("Checking…") else tr("Continue"), enabled = !login.busy && code.length == CODE_LENGTH, icon = Icons.Filled.Check) { onCode(code) }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-            QuietButton(if (left > 0) tr("Send again in {0}", left) else tr("Send again"), enabled = left == 0L && !login.busy) { code = ""; onAgain() }
+            if (fromPhone) QuietButton(tr("Send me an SMS"), onClick = onOther)
+            else QuietButton(if (left > 0) tr("Send again in {0}", left) else tr("Send again"), enabled = left == 0L && !login.busy) { code = ""; onAgain() }
             QuietButton(tr("Log in later"), onClick = onLater)
         }
+        if (!fromPhone) QuietButton(tr("I have Poshan on another phone"), onClick = onOther)
     }
 }
 

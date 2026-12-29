@@ -1,5 +1,10 @@
 package com.teamposhan.biomed.ui
 
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
+import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
+import com.teamposhan.biomed.data.model.Measured
+import com.teamposhan.biomed.data.model.AssessmentCategory
 import android.app.Application
 import com.teamposhan.biomed.data.local.PoshanContainer
 import com.teamposhan.biomed.data.model.AssessmentAnswer
@@ -90,6 +95,37 @@ class AppViewModelTest {
         val visit = vm.startSession(a)
         assertNotEquals("old", visit.id)
         assertEquals(listOf("bcg"), visit.givenVaccines)
+    }
+
+    @Test fun `one answer is given to the same skill at a younger age`() {
+        val a = child("a").copy(dateOfBirthEpochDay = java.time.LocalDate.now().minusDays(335).toEpochDay()); vm.addChild(a); vm.setActiveChild(a); vm.startSession(a)
+        val asked = vm.questionsFor(AssessmentCategory.SOCIAL_EMOTIONAL).single { "name" in it.text }
+        vm.answer(asked.id, asked.category, ResponseType.NOT_YET)
+        val given = vm.session.value!!.answers
+        assertEquals(setOf("M7_9_COMMUNICATION_2", "M10_12_SOCIAL_EMOTIONAL_1"), given.map { it.questionId }.toSet())
+        assertTrue(given.all { it.response == ResponseType.NOT_YET })
+        // Changed: both change, and neither is there twice.
+        vm.answer(asked.id, asked.category, ResponseType.YES_OBSERVED)
+        assertEquals(2, vm.session.value!!.answers.count { it.response == ResponseType.YES_OBSERVED })
+        // Nor does the second part ask it again.
+        assertFalse(EarlyMarkerBank.toAsk(vm.session.value!!).any { "name" in it.text })
+        assertEquals(ResponseType.YES_OBSERVED, EarlyMarkerBank.answers(vm.session.value!!).entries.single { "name" in EarlyMarkerBank.byId(it.key)!!.text }.value)
+    }
+
+    @Test fun `a weight of this week is not asked for again`() {
+        val today = java.time.LocalDate.now().toEpochDay()
+        val a = child("a"); vm.addChild(a); vm.setActiveChild(a)
+        vm.addMeasurement(a, Measured(today - 300, 5f, 60f))
+        vm.addMeasurement(a, Measured(today - 3, 9.1f, 75f))
+        val visit = vm.startSession(a)
+        assertEquals(9.1f, visit.growth!!.weightKg)
+        assertNotNull(visit.growthZ!!.weightForAge)
+        assertFalse(NutritionQuestionBank.toAsk(visit.ageMonthsAtAssessment, measured = true).any { it.id in visit.nutritionAnswers })
+        // Added while the check is open: it takes the new one over.
+        vm.addMeasurement(a, Measured(today, 9.3f, 75.5f))
+        assertEquals(9.3f, vm.session.value!!.growth!!.weightKg)
+        vm.removeMeasurement(a, today - 300)
+        assertEquals(2, vm.activeChild.value!!.measurements.size)
     }
 
     @Test fun `deleting the active child leaves another child active`() {

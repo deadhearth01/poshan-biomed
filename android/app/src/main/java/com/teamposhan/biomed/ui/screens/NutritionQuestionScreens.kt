@@ -54,12 +54,11 @@ import com.teamposhan.biomed.ui.theme.riskColors
 /** Feeding questions for the child's age, on the same page as every other question. */
 @Composable
 fun NutritionQuestionScreen(
-    ageMonths: Float,
+    questions: List<NutritionQuestion>,
     answers: Map<String, ResponseType>,
     onAnswer: (NutritionQuestion, ResponseType) -> Unit,
     onFinish: () -> Unit,
 ) {
-    val questions = remember(ageMonths) { NutritionQuestionBank.forAge(ageMonths) }
     QuestionPages(
         questions = remember(questions) {
             questions.map { q ->
@@ -83,12 +82,13 @@ fun NutritionQuestionScreen(
 @Composable
 fun NutritionBackgroundScreen(
     answers: Map<String, ResponseType>,
+    known: Set<String> = emptySet(),
     onAnswer: (NutritionQuestion, ResponseType) -> Unit,
     onFinish: () -> Unit,
 ) {
-    val sections = remember { NutritionQuestionBank.background }
+    val sections = remember(known) { NutritionQuestionBank.background.map { part -> part.copy(questions = part.questions.filter { it.id !in known }) }.filter { it.questions.isNotEmpty() } }
     val answered = sections.flatMap { it.questions }.count { answers[it.id] != null }
-    val total = NutritionQuestionBank.backgroundCount
+    val total = sections.sumOf { it.questions.size }
 
     Column(Modifier.fillMaxSize()) {
         Column(

@@ -33,10 +33,11 @@ class LoginTest {
         val sent = mutableListOf<String>()
         var fails: Exception? = null
         override suspend fun send(phone: String): String { fails?.let { throw it }; sent += phone; return "ticket-${sent.size}" }
-        override suspend fun confirm(ticket: String, code: String) {
+        override suspend fun confirm(phone: String, ticket: String, code: String) {
             fails?.let { throw it }
             if (ticket != "ticket-${sent.size}" || code != "123456") throw LoginException(LoginProblem.WRONG_CODE)
         }
+        override suspend fun confirmFromPhone(phone: String, code: String) { if (phone != "+919876543210" || code != "654321") throw LoginException(LoginProblem.WRONG_CODE) }
     }
 
     private fun login() = Login(server, { internet }, memory, CoroutineScope(Dispatchers.Unconfined)) { clock }
@@ -69,6 +70,20 @@ class LoginTest {
         again.send("9876543210").join()
         clock += Login.TICKET_MS + 1
         assertNull(login().state.value.ticket)
+    }
+
+    @Test fun `the code of another phone does it without an SMS`() = runBlocking {
+        val login = login()
+        login.keepForLater("9876543210")
+        login.confirmFromPhone("111111").join()
+        assertEquals(LoginProblem.WRONG_CODE, login.state.value.problem)
+        login.confirmFromPhone("654321").join()
+        assertEquals("9876543210", login.state.value.loggedIn)
+        assertTrue(server.sent.isEmpty())
+        // Removed on the other phone: the number stays, the login does not.
+        login.ended()
+        assertNull(login().state.value.loggedIn)
+        assertEquals("9876543210", login().state.value.phone)
     }
 
     @Test fun `without internet nothing is asked and the number is kept`() = runBlocking {

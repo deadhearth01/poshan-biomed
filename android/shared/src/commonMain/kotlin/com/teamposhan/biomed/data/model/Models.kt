@@ -18,42 +18,28 @@ enum class AssessmentCategory {
     NUTRITION,
 }
 
+/**
+ * @param score the points a milestone gets for this answer; stated here once
+ * @param counts false for "Not sure", which is no points and no missing points either: it is left
+ *   out of every score and shown on its own. It used to count as nought, and a parent who had
+ *   simply not looked made a child seem behind.
+ */
 @Serializable
-enum class ResponseType(
-    /**
-     * Credit toward the milestone, 0..1. Used for the developmental quotient and for the
-     * per-domain concern count, so the weighting is stated here once rather than being
-     * re-derived at each call site.
-     */
-    val score: Float,
-    /**
-     * Whether this answer marks the question as a red flag in its own right.
-     *
-     * "Not sure" does. That is deliberate and worth explaining: a caregiver who cannot tell
-     * whether their child does something has, in effect, not observed the skill — and for
-     * the milestones in this bank, most of which are everyday behaviours a parent would
-     * notice, sustained uncertainty is itself worth following up. It is scored as not
-     * achieved AND flagged, so it can never be quietly averaged away.
-     */
-    val flagsConcern: Boolean,
-) {
-    /** Yes — the child does this. */
-    YES_OBSERVED(score = 1.0f, flagsConcern = false),
+enum class ResponseType(val score: Float, val counts: Boolean = true) {
+    /** Yes: the child does this. */
+    YES_OBSERVED(1f),
 
-    /** Maybe — sometimes, inconsistently, or the caregiver has seen it once or twice. */
-    MAYBE(score = 0.5f, flagsConcern = false),
+    /** Sometimes, or only just starting. */
+    MAYBE(0.5f),
 
-    /** No — the child does not do this yet. */
-    NOT_YET(score = 0.0f, flagsConcern = false),
+    /** Not yet. */
+    NOT_YET(0f),
 
-    /** Not sure — cannot say. Scored as not achieved and raised as a red flag. */
-    NOT_SURE(score = 0.0f, flagsConcern = true);
+    /** The parent cannot say. */
+    NOT_SURE(0f, counts = false);
 
-    /** Counts toward "answered": every option does, including Not sure. */
-    val isAnswered: Boolean get() = true
-
-    /** True when the answer indicates the milestone is not securely achieved. */
-    val isConcern: Boolean get() = score < 1.0f
+    /** The milestone is known not to be there, or not securely. */
+    val isConcern: Boolean get() = counts && score < 1f
 }
 
 @Serializable
@@ -131,7 +117,19 @@ data class ChildProfile(
      * water, maternal education — that do not change between a 9-month and a 12-month
      * visit.
      */
-    val nutritionBackground: Map<String, ResponseType> = emptyMap()
+    val nutritionBackground: Map<String, ResponseType> = emptyMap(),
+    /** Weights and heights written down between the checks, or for a day before the app; see GrowthLog. */
+    val measurements: List<Measured> = emptyList(),
+)
+
+/** A weight and height of one day. */
+@Serializable
+data class Measured(
+    val day: Long,
+    val weightKg: Float? = null,
+    val heightCm: Float? = null,
+    val muacMm: Float? = null,
+    val addedAt: Long = nowMillis(),
 )
 
 @Serializable
@@ -143,7 +141,7 @@ data class AssessmentAnswer(
     val updatedAt: Long = nowMillis(),
 ) {
     val isConcern: Boolean
-        get() = response == ResponseType.NOT_YET || response == ResponseType.NOT_SURE
+        get() = response == ResponseType.NOT_YET
     val isUnresolved: Boolean
         get() = response == null
 }

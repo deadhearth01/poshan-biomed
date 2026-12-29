@@ -2,8 +2,17 @@ package com.teamposhan.biomed.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
+import android.os.SystemClock
+import android.provider.Settings
 import com.teamposhan.biomed.data.remote.AppwriteSyncRepository
 import com.teamposhan.biomed.data.remote.AuthRepository
+import com.teamposhan.biomed.data.remote.KeystorePhoneKeys
+import com.teamposhan.biomed.data.remote.LoginException
+import com.teamposhan.biomed.data.remote.LoginProblem
+import com.teamposhan.biomed.data.remote.OfflineLogin
+import com.teamposhan.biomed.data.remote.PhoneClock
+import com.teamposhan.biomed.data.remote.PhoneKeys
 import com.teamposhan.biomed.data.repo.PoshanRepository
 import com.teamposhan.biomed.data.sync.NetworkMonitor
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +41,32 @@ class PoshanContainer(context: Context, val practice: Boolean = false) {
     /** Which number is logged in, and the login that is under way. */
     val loginMemory: SharedPreferences = context.applicationContext.getSharedPreferences(prefix + "login", Context.MODE_PRIVATE)
 
+    /** The keys are made on first use, which needs no internet. */
+    val offlineLogin: OfflineLogin = OfflineLogin(
+        keys = lazyKeys(), memory = loginMemory, clock = DeviceClock(context.applicationContext),
+        label = "${Build.MANUFACTURER.replaceFirstChar(Char::uppercase)} ${Build.MODEL}".take(60),
+        ask = { path, body -> if (practice) throw LoginException(LoginProblem.NOT_POSSIBLE) else auth.askLogin(path, body) },
+    )
+
+    private fun lazyKeys(): () -> PhoneKeys {
+        val keys by lazy { if (practice) PracticeKeys else KeystorePhoneKeys(loginMemory) }
+        return { keys }
+    }
+
     /** Connectivity check used to skip sync ticks that would certainly fail. */
     val network: NetworkMonitor = NetworkMonitor(context.applicationContext)
+}
+
+private class DeviceClock(private val context: Context) : PhoneClock {
+    override fun running() = SystemClock.elapsedRealtime()
+    override fun wall() = System.currentTimeMillis()
+    override fun start() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
+}
+
+/** Codes to look at in developer mode. They open nothing. */
+private object PracticeKeys : PhoneKeys {
+    override val deviceId = "practice"
+    override val publicKey = ""
+    override val codeKey = ByteArray(20) { it.toByte() }
+    override fun sign(message: String) = ""
 }

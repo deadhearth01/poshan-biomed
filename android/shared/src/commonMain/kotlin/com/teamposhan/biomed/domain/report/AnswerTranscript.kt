@@ -37,24 +37,28 @@ object AnswerTranscript {
          * red mark on the reassuring answers of three questionnaires out of four, and left the
          * worrying ones bare.
          *
-         * "Not sure" counts. A caregiver who cannot say whether their child does an everyday
-         * thing has, in effect, not seen it — which is a finding, not a missing value.
+         * "Not sure" does not: it says nothing about the child, and is counted on its own.
          */
         val flagged: Boolean,
         /** Extra note shown under the question, such as what to look for. */
         val hint: String? = null,
+        /** A skill can be on its way: "Not yet" there, "No" elsewhere. Only skills have points. */
+        val skill: Boolean = false,
     ) {
         val answered: Boolean get() = response != null
 
         /** Distinguished from other concerns because it means "unobserved", not "absent". */
         val notSure: Boolean get() = response == ResponseType.NOT_SURE
 
+        /** 1, 0.5 or 0; nothing for "Not sure", which is left out of the score. */
+        val points: String? get() = response?.takeIf { skill }?.let { if (!it.counts) "-" else if (it == ResponseType.MAYBE) "0.5" else "${it.score.toInt()}" }
+
         val answerLabel: String
             get() = when (response) {
                 ResponseType.YES_OBSERVED -> tr("Yes")
-                ResponseType.MAYBE -> tr("Maybe")
-                ResponseType.NOT_YET -> tr("No")
-                ResponseType.NOT_SURE -> tr("Not sure")
+                ResponseType.MAYBE -> tr("Sometimes")
+                ResponseType.NOT_YET -> if (skill) tr("Not yet") else tr("No")
+                ResponseType.NOT_SURE -> tr("Parent not sure")
                 null -> tr("Not answered")
             }
     }
@@ -82,7 +86,7 @@ object AnswerTranscript {
      */
     fun milestones(session: AssessmentSession, ageMonths: Float): List<Section> {
         val answers = session.answers.associateBy { it.questionId }
-        return MilestoneBank.upTo(ageMonths)
+        return MilestoneBank.asked(ageMonths)
             .groupBy { it.band }
             .entries.sortedBy { it.key.minMonths }
             .map { (band, questions) ->
@@ -91,7 +95,7 @@ object AnswerTranscript {
                     subtitle = null,
                     entries = questions.map { q ->
                         val response = answers[q.id]?.response
-                        Entry(q.id, tr(q.text), response, flagged = response?.isConcern == true, hint = skillName(q.category))
+                        Entry(q.id, tr(q.text), response, flagged = response?.isConcern == true, hint = skillName(q.category), skill = true)
                     },
                 )
             }
@@ -112,7 +116,7 @@ object AnswerTranscript {
 
     fun markers(session: AssessmentSession, ageMonths: Float): List<Section> {
         val questions = EarlyMarkerBank.forAge(ageMonths)
-        val answers = session.markerAnswers
+        val answers = EarlyMarkerBank.answers(session)
         return listOf(
             Section(
                 title = tr("What the family has noticed"),

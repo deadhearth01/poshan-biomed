@@ -91,14 +91,18 @@ Answers are filed under **the band each question belongs to**, not the band of t
 
 Four responses, scored:
 
-| Response | Score | Flag |
+| Answer | Points | In the report |
 |---|---|---|
-| Yes | 1.0 | — |
-| Maybe | 0.5 | — |
-| Not yet | 0.0 | — |
-| **Not sure** | 0.0 | **flagged** |
+| Yes | 1 | Yes |
+| Sometimes | 0.5 | Sometimes |
+| Not yet | 0 | Not yet |
+| **Not sure** | none, left out of the score | "Parent not sure", in a column of its own |
 
-"Not sure" is not a missing value. A caregiver who cannot say whether their child does an everyday thing has, in effect, not observed it — so it scores as zero *and* raises a flag, and it is counted separately from other concerns everywhere it appears.
+"Not sure" says nothing about the child, so it is no part of the points, of the number of points there were to get, of the developmental quotient or of any red flag. Until 0.38 it counted as zero, which made a child look behind whose parent had simply not looked. The questions a parent was not sure of are listed in the report to be checked.
+
+The points are shown for each kind of skill, for each age, and all together (`MilestoneScores`), on the result and in the report, so that a doctor sees where a child is behind.
+
+**No skill is asked twice.** A child of 14 months is asked about the earlier ages too, and some skills belong to two of them ("Does your child respond to their name?"). Eleven such groups are asked once, at the oldest age that fits, and the answer counts at each age (`MilestoneBank.asked`, `answeredBy`). A question that cannot be passed over by mistake: "Next" without an answer says so in red.
 
 **Developmental quotient:**
 
@@ -132,7 +136,9 @@ with the inverse `value = M(1 + L·S·z)^(1/L)` for plotting reference curves.
 
 Weight-for-age, length/height-for-age, BMI-for-age and MUAC-for-age, boys and girls, per month.
 
-**Arm circumference is prompted, not routine.** It is asked for when weight-for-age or height-for-age falls at or below −2 SD. The field stays available on every eligible child regardless, because MUAC is an *independent* criterion for severe acute malnutrition — a tall, wasted child can sit above −2 on both and still be under 115 mm.
+**Weight and height are asked for once.** They have one page each, with a picture of how it is done (lying down under two years, standing after that) and at once what the number means for the age. Everything that needs them reads `GrowthLog`: what was measured when the child was added, at a check, or with the plus button, which also takes a day in the past. A check takes over a measurement of the last seven days.
+
+**The arm is measured only when the charts ask for it:** weight and height both below −2 SD, or weight, height or BMI below −3 SD. What this costs: MUAC is an *independent* criterion for severe acute malnutrition, and a child under 115 mm whose charts are less low than that is not found.
 
 ### Corrected age for prematurity
 
@@ -145,6 +151,8 @@ Applied only below **37 weeks** (the definition of term) and only under 24 month
 ---
 
 ## Module 2 — Looking and attention
+
+**Under two years** the family answers questions; **from two years** the child plays the watching game, and the questions follow. Of the questions, those that the first part has already answered are not asked again (`EarlyMarkerQuestion.sameAs`).
 
 The child watches four minutes of short cartoons while the front camera follows both eyes and the face, then plays two finger games. A caregiver questionnaire covers what a camera cannot see. Full description: [`docs/03`](docs/03-module2-attention-gaze.md); what the child is shown: [`docs/04`](docs/04-module2-stimulus-design.md).
 
@@ -160,7 +168,7 @@ The child watches four minutes of short cartoons while the front camera follows 
 | **Bubbles** | Popping with a finger | 16 months | Perochon 2023 |
 | **Butterfly** | Keeping a finger on it | 24 months | Dubey 2024: the best single task in Delhi |
 
-Under 9 months there is no camera task, because each one rests on a skill that is not there yet. Results are compared with the studies from 12 to 48 months and only recorded outside that.
+The ages in the table are those from which the studies say a task works. The app offers the game from 24 months. Results are compared with the studies from 12 to 48 months and only recorded outside that.
 
 ### How exact it is
 

@@ -57,11 +57,11 @@ fun AboutScreen() {
         Gap(8)
         CalcCard(
             title = "Answer scoring",
-            formula = "Yes = 1.0    Maybe = 0.5    No = 0    Not sure = 0 + flag",
-            explanation = "Each milestone earns credit toward the domain score. \"Not sure\" " +
-                "scores zero like \"No\", and additionally raises a flag: a caregiver who " +
-                "cannot say whether their child does an everyday behaviour has effectively " +
-                "not observed it.",
+            formula = "Yes = 1    Sometimes = 0.5    Not yet = 0    Not sure = left out",
+            explanation = "Points are added up for each kind of skill, for each age and for all " +
+                "together. \"Not sure\" is left out of the points and of the number of points " +
+                "there were to get, and is listed on its own. A skill that belongs to two ages " +
+                "is asked once and counts at both.",
         )
         CalcCard(
             title = "Developmental quotient (DQ)",
@@ -150,7 +150,10 @@ fun AboutScreen() {
                 "≥ ${GrowthInterpretation.MUAC_MAM_MM.toInt()} mm normal",
             explanation = "Fixed thresholds, not age-adjusted. Applies between " +
                 "${GrowthInterpretation.MUAC_MIN_AGE_MONTHS.toInt()} and " +
-                "${GrowthInterpretation.MUAC_MAX_AGE_MONTHS.toInt()} months only.",
+                "${GrowthInterpretation.MUAC_MAX_AGE_MONTHS.toInt()} months only. The arm is " +
+                "asked for only when weight and height are both below −2 SD, or weight, height " +
+                "or BMI is below −3 SD. A child under 115 mm whose charts are less low than " +
+                "that is not found this way.",
         )
         CalcCard(
             title = "Percentile",

@@ -100,14 +100,12 @@ sealed interface Scene {
 /** The order of a session for a child of a given age. */
 object SessionPlan {
     /**
-     * Below this the camera is not used at all, because each task rests on a skill that has to
-     * be there first. Before about four months a baby's attention is sticky and can stay on
-     * whatever came first, which would score as a preference for it. Following another's look
-     * comes at about nine months, answering to a name nearer twelve. Run earlier, the tasks
-     * would still give numbers, and that is the danger: they would look like measurements.
-     * A parent can report eye contact and smiling at that age, so the questions ask instead.
+     * From two years the child plays the watching game. Before that the family answers questions
+     * instead: each task rests on a skill that has to be there first (following another's look
+     * comes at about nine months, answering to a name nearer twelve), and a child under two
+     * seldom sits still in front of a phone for as long as the game takes.
      */
-    const val MIN_MONTHS = 9.0
+    const val MIN_MONTHS = 24.0
     private const val NAME_FROM = 12.0
     private const val MORE_FROM = 18.0
 

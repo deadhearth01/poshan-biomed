@@ -199,17 +199,19 @@ server's copy is then the only one. If anything fails the phone still has everyt
 
 ## 6. The function `login`
 
-Written in `appwrite/functions/login`, tested with `node --test`, not yet used by the app.
+Written in `appwrite/functions/login`, tested with `node --test`. The app logs in through it alone.
 
 | Path | Needs | Does |
 |---|---|---|
+| `POST /sms` | number | sends six numbers by SMS and returns a sealed ticket; nothing is stored |
+| `POST /sms/confirm` | number, ticket, the six numbers | returns a one-time token |
 | `POST /enrol` | a session proven by SMS or token | stores the phone's public key and its wrapped `K` |
 | `POST /code` | number, code | checks the code, returns a one-time token |
 | `POST /challenge`, `POST /phone` | device id, signature | silent login of a known phone |
-| `POST /phones/remove` | a session | removes a phone and its sessions |
+| `POST /phones`, `POST /phones/remove` | a session | the person's phones; removes one and its sessions |
 
 Tokens come from `users.createToken` (long secret, one minute) and are exchanged by the app with
-`createSession`. Every reply carries the server time.
+`createSession`, with the person's id and the secret. Every reply carries the server time.
 
 ### Why not Appwrite's own authenticator support
 
@@ -228,7 +230,7 @@ online. It can neither start offline nor replace the SMS.
 | Somebody calls and asks for the code | the code page says never to tell it to a caller |
 | Stolen database | the code keys are wrapped with a key that is not in it |
 | Copied app data | the wrapping key and the private key stay in the phone's Keystore |
-| SMS costs driven up on purpose | Appwrite's limits, and three SMS an hour for each number |
+| SMS costs driven up on purpose | a limit for each number and one for the whole day (`SMS_PER_DAY`) |
 | SMS never arrives | "Send again" after 30 seconds, code from another phone, or continue without |
 | Shared phone in a family | everyone with the phone sees its records, as today. A phone lock is the protection |
 
@@ -261,7 +263,8 @@ Hindi and Telugu are written with the screens, not translated afterwards.
 ## 9. Order of work
 
 1. **Number and SMS** (L1–L5, L7): login, continuing without internet, the reminder. *Built.*
-2. **Keys and codes** (L6, L10–L12): function, `phones`, silent login, second phone.
+2. **Keys and codes** (L6, L10, L11): function, `login_phones`, silent login, second phone. *Built.*
+   The notice on the old phone (L12) is not.
 3. **Records on a new phone** (L8, L9): fetching.
 
 Each part is complete by itself. After the first, the app can be shown with a real login.
@@ -278,17 +281,25 @@ Each part is complete by itself. After the first, the app can be shown with a re
 
 ## 10. Setting up the server
 
-SMS for logging in is **not** set in the Appwrite console. On a server of our own it is read
-from the `.env` file next to its `docker-compose.yml`:
+The function sends the SMS itself, so Appwrite's own SMS settings and its `.env` file are not
+used. Two collections in the app's database, without permissions for anybody but the function:
 
-```
-_APP_SMS_PROVIDER=sms://<twilio-account-sid>:<twilio-auth-token>@twilio
-_APP_SMS_FROM=<messaging-service-sid, starting with MG>
-```
+* `login_phones`: `user_id`, `device_id`, `public_key`, `code_key`, `label`, `session_id`,
+  `used_step`, `last_seen`; an index on `user_id`
+* `login_tries`: `wrong`
 
-followed by `docker compose up -d`. The auth token belongs in that file and nowhere else: not
-in this repository, not in a chat. A server too old to accept an `MG…` sender needs an update
-or a phone number.
+The function: id `login`, Node 22, entry `index.js`, run by anyone, 15 seconds, scopes
+`users.read`, `users.write`, `sessions.write`, `documents.read`, `documents.write`. Its variables:
+
+| Variable | What |
+|---|---|
+| `LOGIN_SECRET` | 32 random bytes in base64. Made once and never changed: all codes hang on it |
+| `TWILIO_SID`, `TWILIO_TOKEN` | the account and its token, from the Twilio console |
+| `TWILIO_FROM` | the messaging service, starting with `MG`, or a number |
+| `SMS_TEXT`, `SMS_PER_DAY` | may be left out |
+| `TEST_LOGIN` | may be left out: `+91…:123456`, a number that needs no SMS. Remove it before the app is for everyone |
+
+The token belongs in that variable and nowhere else: not in this repository, not in a chat.
 
 **India.** A name such as "Poshan" as sender has to be registered with the Indian operators
 (DLT), together with the text of the message. Without it the name is replaced by a random
@@ -297,6 +308,6 @@ number, and delivery is not certain. Twilio's page:
 
 Appwrite: [phone login](https://appwrite.io/docs/products/auth/phone-sms) ·
 [custom tokens](https://appwrite.io/docs/products/auth/custom-token) ·
-[SMS on your own server](https://appwrite.io/docs/advanced/self-hosting/configuration/sms).
+[function variables](https://appwrite.io/docs/products/functions/develop).
 Standards: [RFC 4226](https://www.rfc-editor.org/rfc/rfc4226) ·
 [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238).

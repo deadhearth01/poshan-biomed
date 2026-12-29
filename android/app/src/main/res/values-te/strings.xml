@@ -118,7 +118,7 @@
     <string name="cat_nutrition">ఆహారం, ఎదుగుదల</string>
     <string name="cat_nutrition_desc">బిడ్డ తినేది, తాగేది, బరువు, ఎత్తు</string>
     <string name="response_yes_observed">అవును, గమనించాను</string>
-    <string name="response_not_yet">ఇంకా కాదు</string>
+    <string name="response_not_yet">ఇంకా లేదు</string>
     <string name="response_not_sure">తెలియదు</string>
     <string name="response_could_not_try">ఈరోజు ప్రయత్నించలేము</string>
     <string name="response_achieved">చేస్తుంది</string>
@@ -223,7 +223,7 @@
     <string name="prompt_stay_quiet">నిశ్శబ్దంగా ఉండండి — బిడ్డను చూడనివ్వండి.</string>
     <string name="prompt_steady">నిశ్శబ్దంగా ఉండి ఫోన్ను స్థిరంగా పట్టుకోండి.</string>
     <string name="response_yes">అవును</string>
-    <string name="response_maybe">బహుశా, కొన్నిసార్లు</string>
+    <string name="response_maybe">కొన్నిసార్లు</string>
     <string name="response_no">లేదు</string>
     <string name="skip">దాటవేయి</string>
     <string name="close">మూసివేయి</string>

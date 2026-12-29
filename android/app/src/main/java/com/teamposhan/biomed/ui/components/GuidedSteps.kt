@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -28,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -43,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -64,6 +67,10 @@ data class GuideStep(
     val body: String,
     val doThis: String? = null,
     val dontDoThis: String? = null,
+    /** Short things to know, each under a word of its own: "Weight", "Yes". */
+    val points: List<Pair<String, String>> = emptyList(),
+    /** For when it does not go as planned. */
+    val tip: String? = null,
 )
 
 /**
@@ -104,10 +111,11 @@ fun GuideArt(
      * state had no artwork.
      */
     placeholderWhenMissing: Boolean = true,
+    turn: Int = 0,
 ) {
     val res = rememberArtRes(artKey)
     when {
-        res != 0 -> ArtFrame(res, modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(24.dp)))
+        res != 0 -> SceneArt(res, turn, modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(24.dp)))
         placeholderWhenMissing -> Box(
             modifier
                 .fillMaxWidth()
@@ -180,7 +188,7 @@ fun GuidedStepsScreen(
             ) { i ->
                 val s = steps[i]
                 Column {
-                    GuideArt(s.artKey)
+                    GuideArt(s.artKey, turn = i)
                     Gap(18)
                     Text(
                         tr(s.title),
@@ -195,8 +203,30 @@ fun GuidedStepsScreen(
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (s.points.isNotEmpty()) {
+                        Gap(14)
+                        PoshanCard(contentPadding = PaddingValues(18.dp)) {
+                            s.points.forEachIndexed { n, (name, text) ->
+                                if (n > 0) Gap(12)
+                                Text(tr(name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text(tr(text), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    }
                     s.doThis?.let { Gap(14); DoRow(tr(it), isDo = true) }
                     s.dontDoThis?.let { Gap(8); DoRow(tr(it), isDo = false) }
+                    s.tip?.let {
+                        Gap(8)
+                        val night = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (night) Color(0xFF4A3510) else Color(0xFFFFEFCF)).padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Filled.Lightbulb, contentDescription = null, Modifier.size(24.dp), if (night) Color(0xFFF3C567) else Color(0xFFB07500))
+                            Spacer(Modifier.width(12.dp))
+                            Text(tr(it), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
                 }
             }
             if (why != null) {

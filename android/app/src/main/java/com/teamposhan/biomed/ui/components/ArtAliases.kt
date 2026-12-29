@@ -4,6 +4,8 @@ package com.teamposhan.biomed.ui.components
 
 
 
+
+
 /**
  * Maps a logical artwork slot to the drawables that can fill it, best first.
  *
@@ -62,6 +64,9 @@ object ArtAliases {
         "page_vaccines_hero" to listOf("icon3d_vaccine_shield"),
         "page_report_hero" to listOf("icon3d_heart_check"),
         "page_child_hero" to listOf("splash_hero_poshan"),
+
+        // The same scene says it on the first pages.
+        "guide_m1_no_internet" to listOf("guide_offline"),
 
         // --- module 3 walkthrough --------------------------------------------
         // The four narrative steps were not in this batch. Rather than show four blank

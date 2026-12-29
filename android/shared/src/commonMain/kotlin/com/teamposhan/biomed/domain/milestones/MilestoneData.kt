@@ -59,7 +59,7 @@ data class RedFlag(
     val label: String,
     val category: AssessmentCategory,
     val referral: String,
-    /** Band question that must be answered NOT_YET / NOT_SURE for this flag to fire. */
+    /** Band question that must be answered NOT_YET for this flag to fire. */
     val questionId: String,
 )
 
@@ -307,6 +307,43 @@ object MilestoneBank {
         val bands = AgeBand.upTo(ageMonths)
         return questions.filter { it.category == category && it.band in bands }
     }
+
+    /**
+     * Questions of different ages that ask for the same thing, youngest first. A child who is
+     * asked about several ages would get them twice, so only the oldest that fits is asked and
+     * its answer counts for all of them. Skills that build on each other, such as stacking two
+     * blocks and building a tower, are not the same and stay apart.
+     */
+    private val same: List<List<String>> = listOf(
+        listOf("M4_6_FINE_MOTOR_1", "M4_6_FINE_MOTOR_2"), // takes hold of toys
+        listOf("M7_9_GROSS_MOTOR_1", "M10_12_GROSS_MOTOR_1"), // sits
+        listOf("M7_9_FINE_MOTOR_3", "M10_12_FINE_MOTOR_1", "M13_18_FINE_MOTOR_1"), // picks up small things
+        listOf("M7_9_COMMUNICATION_2", "M10_12_SOCIAL_EMOTIONAL_1"), // answers to the name
+        listOf("M7_9_SOCIAL_EMOTIONAL_3", "M13_18_SOCIAL_EMOTIONAL_2"), // peek-a-boo and other games
+        listOf("M10_12_COMMUNICATION_1", "M13_18_COMMUNICATION_2"), // understands simple instructions
+        listOf("M10_12_FINE_MOTOR_3", "M13_18_COMMUNICATION_3"), // points
+        listOf("M13_18_GROSS_MOTOR_2", "M19_24_GROSS_MOTOR_1"), // walks alone
+        listOf("M13_18_FINE_MOTOR_4", "M19_24_FINE_MOTOR_3"), // scribbles
+        listOf("M19_24_GROSS_MOTOR_3", "M25_36_GROSS_MOTOR_3"), // stairs with help
+        listOf("M19_24_FINE_MOTOR_1", "M25_36_FINE_MOTOR_2"), // stacks blocks
+    )
+    private val sameById: Map<String, List<String>> = same.flatMap { group -> group.map { it to group } }.toMap()
+
+    /** Every question that [id] is the answer to for a child of this age, itself included. */
+    fun answeredBy(id: String, ageMonths: Float): List<MilestoneQuestion> =
+        (sameById[id] ?: listOf(id)).mapNotNull { byId[it] }.filter { it.band.minMonths <= ageMonths || it.id == id }
+
+    /** The same for all questions that mean the same. */
+    fun skillOf(id: String): String = sameById[id]?.first() ?: id
+
+    /** What a child of this age is really asked: every age up to its own, and nothing twice. */
+    fun asked(ageMonths: Float): List<MilestoneQuestion> {
+        val fits = upTo(ageMonths)
+        val ids = fits.mapTo(HashSet()) { it.id }
+        return fits.filter { q -> sameById[q.id].let { group -> group == null || group.last { it in ids } == q.id } }
+    }
+
+    fun asked(ageMonths: Float, category: AssessmentCategory): List<MilestoneQuestion> = asked(ageMonths).filter { it.category == category }
 
     /** All questions up to a given age, used for the developmental-age estimate. */
     fun upTo(months: Float): List<MilestoneQuestion> =

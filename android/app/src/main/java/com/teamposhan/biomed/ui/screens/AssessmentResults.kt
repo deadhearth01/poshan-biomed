@@ -65,6 +65,8 @@ import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
 import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.domain.skin.SunExposureFactor
 import com.teamposhan.biomed.gaze.Reading
+import com.teamposhan.biomed.text.epochDayOf
+import com.teamposhan.biomed.text.today
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Actions
 import com.teamposhan.biomed.ui.components.DomainChip
@@ -242,7 +244,7 @@ private fun HeroVerdict(child: ChildProfile?, session: AssessmentSession?) {
     val age = session?.ageMonthsAtAssessment ?: 0f
     val done = ModuleProgress.Module.entries.count { ModuleProgress.of(session, age, it).complete }
     val started = ModuleProgress.Module.entries.any { ModuleProgress.of(session, age, it).started } || session?.growthZ != null
-    val note = child?.let { "${it.name} · ${AgeCalculator.format(session?.ageMonthsAtAssessment ?: AgeCalculator.assessmentMonths(it))}" }
+    val note = child?.let { "${it.name} · ${AgeCalculator.real(it, session?.let { visit -> epochDayOf(visit.startedAt) } ?: today())}" }
     when (session?.composite?.band) {
         RiskBand.PRIORITY -> ResultHero(
             Icons.Filled.PriorityHigh, c.priority, tr("Please see a health worker soon"),
@@ -406,8 +408,8 @@ private fun MilestoneDetail(
     Gap(8)
     CalcCard(
         title = tr("Scoring each answer"),
-        formula = tr("Yes = 1    Maybe = 0.5    No = 0    Not sure = 0 and flagged"),
-        explanation = tr("\"Not sure\" scores the same as \"No\" and also raises a flag. A caregiver who cannot say whether their child does an everyday thing has, in effect, not seen it."),
+        formula = tr("Yes = 1    Sometimes = 0.5    Not yet = 0    Not sure = left out"),
+        explanation = tr("\"Not sure\" says nothing about the child, so it is no part of the points. It is listed on its own, for the doctor to check."),
     )
     CalcCard(
         title = tr("The number out of 100"),

@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,8 @@ import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Choices
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
+import com.teamposhan.biomed.ui.components.LinkGroup
+import com.teamposhan.biomed.ui.components.LinkRow
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanTextField
@@ -56,6 +59,7 @@ fun ProfileScreen(
     profile: UserProfile?,
     loggedIn: String?,
     onLogIn: (() -> Unit)?,
+    onCode: (() -> Unit)? = null,
     language: String,
     onLanguage: (String) -> Unit,
     onSave: (UserProfile) -> Unit,
@@ -123,6 +127,10 @@ fun ProfileScreen(
                     Gap(8)
                     PoshanTonalButton(tr("Log in with your number"), icon = Icons.AutoMirrored.Filled.Login, onClick = onLogIn)
                 }
+            }
+            if (onCode != null) {
+                Gap(12)
+                LinkGroup(listOf(LinkRow(Icons.Filled.Password, tr("Your code"), tr("To log in on another phone"), onClick = onCode)))
             }
             Gap(12)
             PoshanTextField(location, { location = it }, tr("Village or area"))

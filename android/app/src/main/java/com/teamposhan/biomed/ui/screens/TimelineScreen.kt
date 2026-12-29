@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DoneAll
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialShapes
@@ -57,11 +59,13 @@ import com.teamposhan.biomed.data.model.ChildProfile
 import com.teamposhan.biomed.data.model.SessionStatus
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.attention.GazeSummary
+import com.teamposhan.biomed.domain.growth.GrowthLog
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.schedule.Check
 import com.teamposhan.biomed.domain.schedule.CheckState
 import com.teamposhan.biomed.domain.schedule.ChildTimeline
 import com.teamposhan.biomed.locale.AppLocale
+import com.teamposhan.biomed.text.epochDayOf
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.DomainChip
 import com.teamposhan.biomed.ui.components.LinkGroup
@@ -104,6 +108,7 @@ fun TimelineScreen(
     onStart: () -> Unit,
     onOpenReport: (AssessmentSession) -> Unit,
     onOpenCharts: () -> Unit,
+    onMeasure: () -> Unit,
     onAddChild: () -> Unit,
 ) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
     if (child == null) {
@@ -118,6 +123,8 @@ fun TimelineScreen(
 
     Spacer(Modifier.height(8.dp))
     Now(child, timeline, onStart)
+    Spacer(Modifier.height(12.dp))
+    Size(remember(child, sessions) { GrowthLog.latest(child, sessions) }, child, onOpenCharts, onMeasure)
 
     val past = remember(timeline) {
         (timeline.checks.filter { it.state in PAST }.map { Stage(it.months.toFloat(), it, it.visit) } + timeline.extra.map { Stage(it.ageMonthsAtAssessment, null, it) })
@@ -135,6 +142,22 @@ fun TimelineScreen(
     Spacer(Modifier.height(20.dp))
     LinkGroup(listOf(LinkRow(Icons.Filled.BarChart, tr("Growth charts"), onClick = onOpenCharts)))
     Spacer(Modifier.height(32.dp))
+}
+
+/** The last weight and height, and the plus that adds another one. */
+@Composable
+private fun Size(last: GrowthLog.Entry?, child: ChildProfile, onOpen: () -> Unit, onAdd: () -> Unit) = PoshanCard(onClick = onOpen, contentPadding = PaddingValues(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 14.dp), shape = MaterialTheme.shapes.extraLarge) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(tr("Weight and height"), style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (last == null) tr("Not measured yet") else listOfNotNull(last.weightKg?.let { "%.1f kg".format(it) }, last.heightCm?.let { "%.1f cm".format(it) }).joinToString("  ·  "),
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+            )
+            if (last != null) Text(tr("At {0}", AgeCalculator.real(child, last.day)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        FilledIconButton(onAdd, Modifier.size(56.dp), shape = MaterialShapes.Cookie9Sided.toShape()) { Icon(Icons.Filled.Add, tr("Add weight and height"), Modifier.size(28.dp)) }
+    }
 }
 
 private val PAST = setOf(CheckState.DONE, CheckState.CAUGHT_UP, CheckState.WITH_NOW)
@@ -197,7 +220,7 @@ private fun StageRow(child: ChildProfile, stage: Stage, last: Boolean, onOpenRep
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f).padding(bottom = if (last) 0.dp else 18.dp)) {
-            if (visit != null) VisitCard(stage.check?.label?.let { tr(it) } ?: AgeCalculator.format(visit.ageMonthsAtAssessment), visit, onOpenReport)
+            if (visit != null) VisitCard(stage.check?.label?.let { tr(it) } ?: AgeCalculator.real(child, epochDayOf(visit.startedAt)), visit, onOpenReport)
             else {
                 Text(tr(stage.check!!.label), style = MaterialTheme.typography.titleMedium)
                 Text(

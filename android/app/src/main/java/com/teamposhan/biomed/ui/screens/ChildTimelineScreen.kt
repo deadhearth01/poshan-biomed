@@ -683,7 +683,7 @@ private fun AnsweredQuestions(session: AssessmentSession) {
 
 private fun answerLabel(response: ResponseType): String = when (response) {
     ResponseType.YES_OBSERVED -> tr("Yes")
-    ResponseType.MAYBE -> tr("Maybe")
+    ResponseType.MAYBE -> tr("Sometimes")
     ResponseType.NOT_YET -> tr("No")
     ResponseType.NOT_SURE -> tr("Not sure")
 }

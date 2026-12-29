@@ -30,6 +30,7 @@ import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
+import com.teamposhan.biomed.ui.components.ScoreCard
 import com.teamposhan.biomed.ui.components.SectionLabel
 import com.teamposhan.biomed.ui.components.pageScroll
 import com.teamposhan.biomed.ui.theme.riskColors
@@ -94,6 +95,7 @@ fun ModuleDetailScreen(
                 Gap(20)
             }
 
+            if (module == ModuleDetail.MILESTONES) { ScoreCard(session); Gap(20) }
             sections.forEach { section ->
                 SectionLabel(section.title)
                 section.subtitle?.let {
@@ -175,7 +177,7 @@ private fun EntryRow(entry: AnswerTranscript.Entry) {
             }
             Spacer(Modifier.width(10.dp))
             Text(
-                entry.answerLabel,
+                entry.answerLabel + (entry.points?.let { " · $it" } ?: ""),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (entry.flagged) FontWeight.Bold else FontWeight.Normal,
                 color = tint,
@@ -184,7 +186,7 @@ private fun EntryRow(entry: AnswerTranscript.Entry) {
         if (entry.notSure) {
             Gap(6)
             Text(
-                tr("Flagged — the caregiver has not seen this, so it counts as not observed."),
+                tr("Left out of the points. Watch for it in the next days."),
                 style = MaterialTheme.typography.labelSmall,
                 color = c.monitor,
             )

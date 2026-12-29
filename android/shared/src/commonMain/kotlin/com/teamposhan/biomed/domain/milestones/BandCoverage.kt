@@ -85,7 +85,7 @@ object BandCoverage {
                 val entry = latest[q.id] ?: return@forEach
                 answered++
                 val (response, at) = entry
-                if (response.score < 1f) concerns++
+                if (response.isConcern) concerns++
                 if (response == ResponseType.NOT_SURE) notSure++
                 if (last == null || at > last!!) last = at
             }
