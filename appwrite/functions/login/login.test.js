@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { test } from 'node:test';
 import { codeForStep, stepOf } from './code.js';
-import { answer, box, service } from './index.js';
+import { answer, box, service, twilio } from './index.js';
 
 const example = Buffer.from('12345678901234567890');
 
@@ -31,7 +31,7 @@ test('a wrapped key opens only with the right secret', () => {
   assert.notEqual(box(secret).wrap(example), wrapped);
 });
 
-function world() {
+function world(more = {}) {
   const users = { u1: { $id: 'u1', phone: '+919876543210' }, u2: { $id: 'u2', phone: '+919000000000' }, guest: { $id: 'guest', phone: '' } };
   const phones = new Map(), tries = new Map(), ended = [];
   const server = {
@@ -44,11 +44,13 @@ function world() {
     savePhone: async (id, data) => { phones.set(id, { $id: id, ...data }); },
     changePhone: async (id, data) => { Object.assign(phones.get(id), data); },
     forgetPhone: async (id) => { phones.delete(id); },
-    countTry: async (id) => { const n = tries.get(id) ?? 0; if (n >= 10) return false; tries.set(id, n + 1); return true; },
-    clearTries: async (id) => { tries.delete(id); },
+    makeUser: async (phone) => (users[phone] = { $id: `new-${phone}`, phone }),
+    count: async (id, max) => { const n = tries.get(id) ?? 0; if (n >= max) return false; tries.set(id, n + 1); return true; },
+    clear: async (id) => { tries.delete(id); },
   };
   let clock = 1_800_000_000_000;
-  const paths = service({ server, secret: randomBytes(32), now: () => clock });
+  const sent = [];
+  const paths = service({ server, secret: randomBytes(32), now: () => clock, sendSms: async (phone, body) => { sent.push({ phone, code: body.match(/[0-9]{6}/)[0], body }); }, ...more });
   const ask = async (path, body, userId) => { const [reply, status] = await answer(paths, { path, method: 'POST', bodyText: JSON.stringify(body ?? {}), userId }, () => clock); return { status, ...reply }; };
   const phone = (deviceId) => {
     const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
@@ -61,7 +63,7 @@ function world() {
       again: async (userId) => { const { challenge } = await ask('/challenge'); return ask('/phone', { userId, deviceId, challenge, signature: signs(`phone:${challenge}`) }); },
     };
   };
-  return { ask, phone, phones, ended, pass: (ms) => { clock += ms; }, stored: () => JSON.stringify([...phones.values()]) };
+  return { ask, phone, phones, ended, sent, pass: (ms) => { clock += ms; }, stored: () => JSON.stringify([...phones.values()]) };
 }
 const number = '+919876543210';
 
@@ -148,4 +150,70 @@ test('nonsense is refused, not a crash', async () => {
   assert.equal((await w.ask('/phone', { challenge: 'x' })).status, 401);
   assert.equal((await w.ask('/__proto__')).status, 404);
   assert.equal((await answer(service({ server: {}, secret: Buffer.alloc(32) }), { path: '/code', method: 'POST', bodyText: '{' }))[1], 400);
+});
+
+test('the six numbers from the SMS log in, once, and a new number gets an account', async () => {
+  const w = world();
+  const { ticket } = await w.ask('/sms', { phone: number });
+  assert.equal(w.sent.length, 1);
+  assert.equal(w.sent[0].phone, number);
+  // Nobody can read the code out of the ticket the phone gets.
+  assert.ok(!ticket.includes(w.sent[0].code));
+  const { code } = w.sent[0];
+  const wrong = String((Number(code) + 1) % 1e6).padStart(6, '0');
+  assert.equal((await w.ask('/sms/confirm', { phone: number, ticket, code: wrong })).status, 401);
+  assert.equal((await w.ask('/sms/confirm', { phone: '+919000000000', ticket, code })).status, 401);
+  assert.equal((await w.ask('/sms/confirm', { phone: number, ticket, code })).ticket, 'for-u1');
+  assert.equal((await w.ask('/sms/confirm', { phone: number, ticket, code })).status, 401);
+  const other = await w.ask('/sms', { phone: '+917777777777' });
+  assert.equal((await w.ask('/sms/confirm', { phone: '+917777777777', ticket: other.ticket, code: w.sent[1].code })).ticket, 'for-new-+917777777777');
+});
+
+test('five guesses for one SMS, ten minutes, four SMS an hour, and a limit for the day', async () => {
+  const w = world({ smsPerDay: 6 });
+  const { ticket } = await w.ask('/sms', { phone: number });
+  const { code } = w.sent[0];
+  const wrong = String((Number(code) + 1) % 1e6).padStart(6, '0');
+  for (let i = 0; i < 5; i++) assert.equal((await w.ask('/sms/confirm', { phone: number, ticket, code: wrong })).status, 401);
+  assert.equal((await w.ask('/sms/confirm', { phone: number, ticket, code })).status, 429);
+  const late = await w.ask('/sms', { phone: number });
+  w.pass(10 * 60_000 + 1);
+  assert.equal((await w.ask('/sms/confirm', { phone: number, ticket: late.ticket, code: w.sent[1].code })).status, 401);
+  const fresh = world({ smsPerDay: 5 });
+  for (let i = 0; i < 4; i++) assert.equal((await fresh.ask('/sms', { phone: number })).status, 200);
+  assert.equal((await fresh.ask('/sms', { phone: number })).status, 429);
+  assert.equal((await fresh.ask('/sms', { phone: '+918888888881' })).status, 200);
+  assert.equal((await fresh.ask('/sms', { phone: '+918888888882' })).status, 429);
+  assert.equal(fresh.sent.length, 5);
+});
+
+test('a ticket cannot be made up', async () => {
+  const w = world();
+  const { ticket } = await w.ask('/sms', { phone: number });
+  const [until, nonce, seal] = ticket.split('.');
+  const { code } = w.sent[0];
+  assert.equal((await w.ask('/sms/confirm', { phone: number, ticket: `${Number(until) + 1e9}.${nonce}.${seal}`, code })).status, 401);
+  assert.equal((await w.ask('/sms/confirm', { phone: number, ticket: 'x', code })).status, 400);
+});
+
+test('the test number needs no SMS, and is no way into any other account', async () => {
+  const w = world({ sendSms: null, test: { phone: '+919999900001', code: '828457' } });
+  assert.deepEqual([(await w.ask('/sms', { phone: number })).status, (await w.ask('/sms', { phone: number })).error], [503, 'sms_not_set_up']);
+  for (let i = 0; i < 2; i++) {
+    const { ticket } = await w.ask('/sms', { phone: '+919999900001' });
+    assert.equal((await w.ask('/sms/confirm', { phone: number, ticket, code: '828457' })).status, 401);
+    assert.equal((await w.ask('/sms/confirm', { phone: '+919999900001', ticket, code: '828457' })).status, 200);
+  }
+});
+
+test('only Indian mobile numbers are sent anything', async () => {
+  const w = world();
+  for (const phone of ['+14155550123', '+911234567890', '9876543210', '+9198765432100']) assert.equal((await w.ask('/sms', { phone })).status, 400);
+  assert.equal(w.sent.length, 0);
+});
+
+test('without real Twilio values nothing is tried', () => {
+  assert.equal(twilio({ sid: 'paste here', token: 'x', from: 'MG1' }), null);
+  assert.equal(twilio({}), null);
+  assert.equal(typeof twilio({ sid: 'AC' + '0'.repeat(32), token: 'x', from: 'MG1' }), 'function');
 });
