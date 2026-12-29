@@ -7,6 +7,7 @@ import com.teamposhan.biomed.text.signed
 import com.teamposhan.biomed.text.fixed
 import com.teamposhan.biomed.data.model.AssessmentCategory
 import com.teamposhan.biomed.data.model.AssessmentSession
+import com.teamposhan.biomed.data.model.ResponseType
 import com.teamposhan.biomed.data.model.ChildProfile
 import com.teamposhan.biomed.data.model.DomainStatus
 import com.teamposhan.biomed.data.model.RiskBand
@@ -28,12 +29,10 @@ import com.teamposhan.biomed.domain.report.Report.Point
 import com.teamposhan.biomed.domain.report.Report.Row
 import com.teamposhan.biomed.domain.report.Report.Say
 import com.teamposhan.biomed.domain.report.Report.Table
-import com.teamposhan.biomed.domain.risk.ProphylaxisAdvice
-import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
-import com.teamposhan.biomed.domain.risk.RicketsScreenResult
 import com.teamposhan.biomed.domain.scoring.MilestoneScores
+import com.teamposhan.biomed.domain.risk.CompositeRiskEngine
+import com.teamposhan.biomed.domain.risk.VitaminDQuestion
 import com.teamposhan.biomed.domain.skin.SkinType
-import com.teamposhan.biomed.domain.skin.SunExposureFactor
 import com.teamposhan.biomed.text.today
 import com.teamposhan.biomed.text.tr
 
@@ -123,8 +122,7 @@ object ReportBuilder {
             if (markers.regressionReported) add(tr("A skill the child once had has been lost. This needs a doctor on its own."))
             else if (markers.signal == EarlyMarkerResult.Signal.REFER) add(tr(markers.signal.guidance))
             session.attention?.let { if (it.calibrated && !it.inconclusive && it.band >= RiskBand.REVIEW) add(GazeSummary.conclusion(it)) }
-            RicketsScreenResult.evaluate(session.vitaminDAnswers).signsPresent.forEach { add(tr(it.question) + " " + tr("Yes")) }
-            if (session.vitaminD?.let { it.band >= RiskBand.REVIEW } == true && RicketsScreenResult.evaluate(session.vitaminDAnswers).signsPresent.isEmpty()) add(tr("Higher risk of low vitamin D"))
+            VitaminDQuestion.signsSeen(session.vitaminDAnswers).forEach { add(tr(it.short)) }
             overdue(child, session).takeIf { it.isNotEmpty() }?.let { add(tr("Vaccines that are late: {0}", it)) }
         }
         // The line above and this one have to agree: "see a health worker" used to be followed by
@@ -137,7 +135,8 @@ object ReportBuilder {
             add(Heading(tr("Needs attention")))
             worries.forEach { add(Point(it, worry = true)) }
         }
-        val referrals = session.composite?.referrals.orEmpty()
+        // Visits of older versions carry a suggestion that part 3 no longer makes.
+        val referrals = session.composite?.referrals.orEmpty() - CompositeRiskEngine.ARCHIVED_REFERRAL
         if (referrals.isNotEmpty()) {
             add(Heading(tr("What to ask for")))
             referrals.forEach { add(Point(tr(it))) }
@@ -244,17 +243,21 @@ object ReportBuilder {
         }
     }
 
-    /** The reading of the skin and the counted risks apart: one is measured, the other is a tally. */
+    /** What was asked, seen and measured; no advice. */
     private fun vitaminD(session: AssessmentSession): List<Line> = buildList {
+        for (question in VitaminDQuestion.forAge(session.ageMonthsAtAssessment)) {
+            val answer = when (session.vitaminDAnswers[question.id]) {
+                ResponseType.YES_OBSERVED -> tr("Yes")
+                ResponseType.NOT_YET -> tr("No")
+                ResponseType.MAYBE -> tr("Sometimes")
+                null -> tr("not asked")
+                else -> tr("Not sure")
+            }
+            add(Row(tr(question.short), answer, worry = question.sign && question.noted(session.vitaminDAnswers[question.id])))
+        }
         val ita = session.skinItaDegrees
         val type = SkinType.fromIta(ita)
-        val advice = ProphylaxisAdvice.forAge(session.ageMonthsAtAssessment)
-        val drops = runCatching { ProphylaxisStatus.valueOf(session.prophylaxisStatus) }.getOrDefault(ProphylaxisStatus.NOT_ASKED)
-        add(Row(tr(advice.headline), if (advice.universal) tr(drops.label) else tr("Food and sunlight instead"), worry = advice.universal && drops == ProphylaxisStatus.NOT_GIVING))
-        if (type != null && ita != null) {
-            add(Row(tr("Skin type"), "${type.roman} (${tr(type.itaLabel)}, ${ita.fixed(0)}°)"))
-            add(Row(tr("Midday sun that is enough"), tr("about {0} minutes", SunExposureFactor.suggestedMinutes(ita))))
-        } else add(Row(tr("Skin type"), tr("not measured")))
+        add(Row(tr("Skin type"), if (type != null && ita != null) "${type.roman} (${tr(type.itaLabel)}, ${ita.fixed(0)}°)" else tr("not measured")))
         session.urineTest?.readings?.takeIf { it.isNotEmpty() }?.let { readings ->
             add(Heading(tr("Urine test with the device")))
             for (r in readings.sortedBy { it.lamp }) {
@@ -262,24 +265,6 @@ object ReportBuilder {
                 add(Row(tr("Light that comes through"), "${r.through.fixed(1)}% (${r.sample.fixed(0)} / ${r.clear.fixed(0)})"))
             }
             add(Say(tr("These numbers are kept as measured. What they mean for vitamin D has to be read from your laboratory's table.")))
-        }
-
-        val signs = RicketsScreenResult.evaluate(session.vitaminDAnswers)
-        add(Heading(tr("Signs of weak bones")))
-        when {
-            !signs.checked -> add(Say(tr("Not checked at this visit.")))
-            signs.signsPresent.isEmpty() && signs.unsure.isEmpty() -> add(Say(tr("None were seen.")))
-            else -> {
-                signs.signsPresent.forEach { add(Point(tr(it.question) + " " + tr("Yes"), worry = true)) }
-                signs.unsure.forEach { add(Point(tr(it.question) + " " + tr("Not sure"), worry = true)) }
-                add(Say(if (signs.urgent) tr("This needs to be seen today.") else tr("A doctor should check this.")))
-            }
-        }
-        session.vitaminD?.let { v ->
-            add(Heading(tr("How likely low vitamin D is")))
-            add(Row(riskName(v.band), tr("{0} risk points", v.score), worry = v.band >= RiskBand.REVIEW))
-            v.factors.forEach { add(Point(stored(it))) }
-            add(Say(tr("This counts what makes low vitamin D more likely. Only a blood test measures how much a child has.")))
         }
     }
 

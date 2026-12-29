@@ -222,7 +222,8 @@ class GazeCamera(
             null
         }
         val gap = hypot(x[468] - x[473], y[468] - y[473])
-        val closeup = if (closeups) {
+        // The enlarged eyes are for looking at: every third picture is enough, and saves the phone a lot.
+        val closeup = if (closeups && ++turn % 3 != 0) lastCloseup?.let { Closeup(FloatArray(956) { i -> if (i % 2 == 0) x[i / 2] / w else y[i / 2] / h }, it.eyes) } else if (closeups) {
             Closeup(
                 FloatArray(956) { if (it % 2 == 0) x[it / 2] / w else y[it / 2] / h },
                 EyeFeatures.eyes.mapIndexed { e, (left, right, iris) ->
@@ -252,7 +253,7 @@ class GazeCamera(
             irises = EyeFeatures.eyes.mapIndexed { e, (_, _, iris) -> IrisMark((x[iris] + shifts[e].toFloat()) / w, y[iris] / h, (radii[e] / h).toFloat()) },
             light = light(x, y, w, h),
             aspect = aspect,
-            closeup = closeup,
+            closeup = closeup.also { lastCloseup = it },
             tookMs = timing(began),
             pixels = size,
         )
@@ -280,6 +281,8 @@ class GazeCamera(
 
     private class Seen(val x: Float, val y: Float, val size: Float, val at: Long)
     private var child: Seen? = null
+    private var turn = 0
+    private var lastCloseup: Closeup? = null
 
     private fun edgeShift(picture: UprightPicture, cx: Double, cy: Double, radius: Double): Double {
         val reach = (radius * 1.8).toInt() + 3

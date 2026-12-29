@@ -49,13 +49,17 @@ data class Trouble(val task: Task, val lamp: Lamp?, val why: Why, val at: Device
 }
 
 /** How far the work is. [step] of [steps] counts what the device has finished. */
-data class Work(val task: Task, val lamp: Lamp, val checking: Boolean, val step: Int, val steps: Int)
+data class Work(val task: Task, val lamp: Lamp, val doing: Doing, val step: Int, val steps: Int) {
+    /** The dark is measured with the lamp off, each time a lamp is chosen; it takes the device about three seconds. */
+    enum class Doing { DARK, LIGHT, CHECK }
+}
 
 /**
  * Leads the device through a calibration or a measurement and follows what it says.
  *
  * What its code asks for, and so the order here:
- *  - a lamp has to be chosen before anything is measured with it;
+ *  - a lamp has to be chosen before anything is measured with it, and choosing it measures the
+ *    dark with the lid as it is then; so it is chosen anew for every tube;
  *  - each lamp has a zero of its own, and choosing the gain is part of taking it;
  *  - a sample is measured with the gain of the zero, so it needs one first;
  *  - a new zero wipes the old sample of that lamp;
@@ -88,6 +92,9 @@ class Lab(private val clock: () -> Long) {
     val calibrated: Boolean get() = Lamp.entries.all { calibrations[it]?.fresh(clock()) == true }
 
     private var task = Task.CALIBRATE
+
+    /** Asked for while the device was still busy with something else: begun as soon as it rests. */
+    private var next: Task? = null
     private var steps: List<Step> = emptyList()
     private var at = 0
     private var sawBusy = false
@@ -97,7 +104,9 @@ class Lab(private val clock: () -> Long) {
     /** Begins; the first command, or null if it cannot begin now. */
     fun start(wanted: Task): String? {
         val s = state ?: return null
-        if (work != null || s.busy) return null
+        if (work != null) return null
+        if (s.busy) { next = wanted; return null }
+        next = null
         if (!s.sensorOk) { trouble = Trouble(wanted, null, Trouble.Why.REFUSED, DeviceError.SENSOR); return null }
         if (wanted == Task.MEASURE && !calibrated) { trouble = Trouble(wanted, null, Trouble.Why.REFUSED, DeviceError.NEED_CLEAR); return null }
         task = wanted
@@ -113,7 +122,7 @@ class Lab(private val clock: () -> Long) {
         val step = steps[at]
         sawBusy = false
         before = state
-        work = Work(task, step.lamp, step.act == Act.CHECK, at, steps.size)
+        work = Work(task, step.lamp, when (step.act) { Act.CHOOSE -> Work.Doing.DARK; Act.CHECK -> Work.Doing.CHECK; else -> Work.Doing.LIGHT }, at, steps.size)
         return step.command
     }
 
@@ -126,20 +135,22 @@ class Lab(private val clock: () -> Long) {
         if (!s.sensorOk) {
             // Its readings may be from before the sensor was away.
             calibrations = emptyMap()
+            next = null
             if (work != null) stop(Trouble.Why.REFUSED, DeviceError.SENSOR)
             return Answer()
         }
-        if (work == null) return Answer()
+        if (work == null) return Answer(if (s.busy) null else next?.let(::start))
         val step = steps[at]
         if (s.busy) { sawBusy = true; return Answer() }
         if (s.lamp != step.lamp) return Answer()
-        if (step.act == Act.CHOOSE) return onward()
+        if (step.act == Act.CHOOSE) { if (s.error != DeviceError.NONE) { stop(Trouble.Why.REFUSED, s.error); return Answer() }; return onward() }
         // An answer, and not a message that was still on its way: it was busy, or something is different.
         val old = before
         if (!sawBusy && old != null && s.clear == old.clear && s.sample == old.sample && s.error == old.error) return Answer()
         if (s.error != DeviceError.NONE) { stop(Trouble.Why.REFUSED, s.error); return Answer() }
         when (step.act) {
-            Act.ZERO -> if (s.clear == null) { stop(Trouble.Why.REFUSED, DeviceError.OTHER); return Answer() }
+            // A new zero wipes the old sample; one that is still there belongs to an older message.
+            Act.ZERO -> if (s.clear == null || s.sample != null) { stop(Trouble.Why.REFUSED, DeviceError.OTHER); return Answer() }
             Act.CHECK -> {
                 val clear = s.clear
                 val off = s.density
@@ -180,8 +191,8 @@ class Lab(private val clock: () -> Long) {
 
     /** The connection ended. What the device was calibrated to is not known any more when it comes back. */
     fun ended() {
-        state = null; lamps = emptyMap(); work = null; trouble = null; calibrations = emptyMap(); taken.clear()
+        state = null; lamps = emptyMap(); work = null; next = null; trouble = null; calibrations = emptyMap(); taken.clear()
     }
 
-    fun link(): Link.On? = state?.let { Link.On(it, lamps, work, trouble, calibrations, calibrated) }
+    fun link(): Link.On? = state?.let { Link.On(it, lamps, work ?: next?.let { t -> Work(t, Lamp.GREEN, Work.Doing.DARK, 0, 6) }, trouble, calibrations, calibrated) }
 }

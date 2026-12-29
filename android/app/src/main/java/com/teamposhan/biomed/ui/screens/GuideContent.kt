@@ -201,32 +201,10 @@ object GuideContent {
     )
 
     // =====================================================================
-    // Module 3 — sunlight, drops and skin tone
+    // Module 3 — how to hold the arm and the card for the skin tone. Instructions only, no advice.
     // =====================================================================
 
-    val module3: List<GuideStep> = listOf(
-        GuideStep(
-            artKey = "guide_m3_what_this_is",
-            title = "This is about sunlight and drops",
-            body = "The body makes vitamin D from sunlight on bare skin. Babies also need daily drops. This part checks whether the baby gets the drops, looks for signs of weak bones, and works out how long this child can be in the sun.",
-        ),
-        GuideStep(
-            artKey = "guide_m3_not_a_blood_test",
-            title = "This is NOT a blood test",
-            body = "The phone cannot tell you whether your child's vitamin D is low or " +
-                "high. Nothing here does that. Only a blood test can, and for a healthy " +
-                "child a blood test is not needed.",
-            dontDoThis = "Do not treat anything here as a vitamin D level",
-        ),
-        GuideStep(
-            artKey = "guide_m3_daily_drops",
-            title = "Every baby under one year needs the drops",
-            body = "This is true for every baby, breastfed or not, everywhere. Breastmilk " +
-                "is the best food for a baby but it has very little vitamin D in it. That " +
-                "is normal and it is not the mother's fault.",
-            doThis = "One dose of the drops every day, until the first birthday",
-            dontDoThis = "Never give a bigger dose to catch up a missed day",
-        ),
+    val module3Capture: List<GuideStep> = listOf(
         GuideStep(
             artKey = "guide_m3_grey_card",
             title = "You will need the grey card",
@@ -266,10 +244,8 @@ object GuideContent {
         GuideStep(
             artKey = "guide_m3_two_boxes",
             title = "Fill both boxes on the screen",
-            body = "Two boxes appear. Put the child's inner arm in the left box and lay the " +
-                "grey card flat beside it in the right box. Hold the phone about one hand-" +
-                "span away and keep it steady.",
-            doThis = "Arm in the left box, grey card in the right box",
+            body = "Two boxes appear. Put the child's inner arm in one box and the grey card flat in the other. Either way round is fine: each box shows its name. Hold the phone about one hand-span away and keep it steady.",
+            doThis = "Inner arm in one box, grey card in the other",
             dontDoThis = "Do not let your fingers or a shadow fall inside either box",
         ),
         GuideStep(
@@ -280,36 +256,5 @@ object GuideContent {
                 "The button only works once the reading is good.",
             doThis = "Wait for both boxes to be green, then press the button",
         ),
-        GuideStep(
-            artKey = "guide_m3_what_you_get",
-            title = "What you get at the end",
-            body = "How many minutes in the midday sun suit this child. Darker skin needs longer: that is the skin protecting itself from burning, not a problem. Every step and every number the phone used can be opened at the bottom.",
-            doThis = "Open \"How the skin reading was worked out\" any time you want the details",
-        ),
     )
-
-    val whyModule3 = WhyContent(
-        title = "What is this module doing?",
-        plain = "Two separate things. First, making sure every baby under one gets their " +
-            "daily drops, because that is what actually prevents the problem. Second, " +
-            "working out how long this particular child should be outside, because the " +
-            "colour of a child's skin changes how quickly sunlight turns into vitamin D.",
-        technical = "One daily dose from birth to twelve months, for every infant, however fed. The camera measures skin tone as an angle (ITA), corrected for the colour of the light with a grey card, and that angle sets the suggested minutes outdoors. The risk shown is a count of known risk factors. No such count has been tested against blood results in children under five.",
-        evidence = "Indian Academy of Paediatrics 2021; Global Consensus on Prevention and " +
-            "Management of Nutritional Rickets 2016; RBSK screening card item B5.",
-        limitation = "Skin tone cannot tell you a child's vitamin D level — against real " +
-            "blood tests it explains only about one twentieth of the difference between " +
-            "children. It is used for one thing only: how long to stay in the sun.",
-    )
-
-    /**
-     * Split points for module 3.
-     *
-     * The first three steps set expectations and are shown once, when the module opens. The
-     * rest are capture instructions and are shown again every time the camera is opened,
-     * because that is the moment they apply and a walkthrough read ten minutes earlier has
-     * already been forgotten.
-     */
-    val module3Intro: List<GuideStep> get() = module3.take(3)
-    val module3Capture: List<GuideStep> get() = module3.drop(3)
 }

@@ -39,16 +39,9 @@ import com.teamposhan.biomed.domain.milestones.MilestoneBank
 import com.teamposhan.biomed.domain.milestones.MilestoneQuestion
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
 import com.teamposhan.biomed.domain.progress.ModuleProgress
-import com.teamposhan.biomed.domain.risk.AdherenceOutcome
 import com.teamposhan.biomed.domain.risk.CompositeRiskEngine
-import com.teamposhan.biomed.domain.risk.ProphylaxisAdvice
-import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
-import com.teamposhan.biomed.domain.risk.RicketsScreenResult
-import com.teamposhan.biomed.domain.risk.SunWindow
-import com.teamposhan.biomed.domain.risk.VitaminDCounselling
-import com.teamposhan.biomed.domain.risk.VitaminDRiskModel
+import com.teamposhan.biomed.domain.risk.VitaminDQuestion
 import com.teamposhan.biomed.domain.scoring.Scoring
-import com.teamposhan.biomed.domain.skin.SkinType
 import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.locale.AppLocale
 import com.teamposhan.biomed.text.epochDayOf
@@ -740,15 +733,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
             .firstOrNull { it.calibrated && !it.advancedView && GazeSummary.outcome(it) != Reading.Outcome.NOT_ENOUGH }
     }
 
-    /**
-     * Latitude of the last successful location fix, for the offline sun-window calculation.
-     *
-     * Null when location was never granted or never obtained — the sun card then simply
-     * does not appear, rather than guessing a latitude for a country spanning 8 to 37 degrees.
-     */
-    fun lastKnownLatitude(): Double? = repo.profile.value?.latitude
-
-    /** Records one vitamin D sign-check or counselling answer. */
+    /** Records one answer of part 3. */
     fun answerVitaminD(questionId: String, response: ResponseType) {
         val current = _session.value ?: return
         persist(
@@ -783,71 +768,10 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         if (current.urineTest != null) persist(current.copy(urineTest = null))
     }
 
-    /** Records whether the infant is actually receiving the daily drops. */
-    fun setProphylaxisStatus(status: ProphylaxisStatus) {
-        val current = _session.value ?: return
-        persist(withComposite(current.copy(prophylaxisStatus = status.name)))
-    }
-
-    /**
-     * Completes module 3.
-     *
-     * The stored [VitaminDResult] is kept for the composite risk engine and the report, but
-     * it now carries a referral decision rather than a risk score: the band is PRIORITY when
-     * a rickets sign needs urgent attention, REVIEW when any sign was seen, MONITOR when the
-     * infant is not receiving the recommended drops, and ON_TRACK otherwise.
-     */
+    /** Completes part 3: whether a sign was seen on the body, and nothing else is judged. */
     fun completeVitaminD() {
         val current = _session.value ?: return
-        val screen = RicketsScreenResult.evaluate(current.vitaminDAnswers)
-        val status = runCatching { ProphylaxisStatus.valueOf(current.prophylaxisStatus) }
-            .getOrDefault(ProphylaxisStatus.NOT_ASKED)
-        val child = repo.child(current.childId)
-        val advice = ProphylaxisAdvice.forAge(current.ageMonthsAtAssessment)
-        val adherence = AdherenceOutcome.evaluate(status, advice)
-
-        // Rickets signs outrank the risk score: a sign is something seen on the child,
-        // whereas the score is a prior built from factors. A present sign must never be
-        // softened by a low score.
-        val risk = VitaminDRiskModel.assess(
-            skinType = SkinType.fromIta(current.skinItaDegrees),
-            answers = current.vitaminDAnswers,
-            ageMonths = current.ageMonthsAtAssessment,
-            prophylaxis = status,
-            // The page shows this same sum. Without the place here, the saved result could be
-            // milder than the one the family had just been shown.
-            sunWindowAvailable = SunWindow.reachable(lastKnownLatitude(), LocalDate.now().dayOfYear),
-        )
-        val band = when {
-            screen.urgent -> RiskBand.PRIORITY
-            screen.refer -> RiskBand.REVIEW
-            risk.tier == VitaminDRiskModel.Tier.HIGH -> RiskBand.REVIEW
-            adherence.needsFollowUp || screen.unsure.isNotEmpty() -> RiskBand.MONITOR
-            risk.tier == VitaminDRiskModel.Tier.MODERATE -> RiskBand.MONITOR
-            else -> RiskBand.ON_TRACK
-        }
-
-        val notes = buildList {
-            screen.signsPresent.forEach { add(it.question) }
-            if (adherence.needsFollowUp) add(adherence.message)
-            risk.present.sortedByDescending { it.points }.forEach { add(it.label) }
-            VitaminDCounselling.triggered(current.vitaminDAnswers, current.ageMonthsAtAssessment)
-                .forEach { add(it.advice) }
-        }
-
-        persist(
-            withComposite(
-                current.copy(
-                    vitaminD = VitaminDResult(
-                        // Retained for schema compatibility; no longer a risk score.
-                        // Now the risk score rather than a sign count.
-                        score = risk.points,
-                        band = band,
-                        factors = notes,
-                    )
-                )
-            )
-        )
+        persist(withComposite(current.copy(vitaminD = VitaminDQuestion.result(current.vitaminDAnswers))))
     }
 
     /**
@@ -856,7 +780,9 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
      * Called as each module finishes rather than only at the end, so the band shown on the
      * home screen and the child profile reflects what has actually been measured so far.
      */
-    private fun withComposite(session: AssessmentSession): AssessmentSession {
+    private fun withComposite(visit: AssessmentSession): AssessmentSession {
+        // Worked out anew, also when an answer changes after the part was finished or it was finished by an older version.
+        val session = if (visit.vitaminD == null) visit else visit.copy(vitaminD = VitaminDQuestion.result(visit.vitaminDAnswers))
         val chrono = chronologicalMonthsOf(session)
         val scoring = Scoring.evaluate(session.ageMonthsAtAssessment, chrono, session.answers)
         // Vaccines are due by actual age, also for a child born early.

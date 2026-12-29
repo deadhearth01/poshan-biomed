@@ -187,7 +187,7 @@ fun HomeScreen(
                     moduleSubtitle(m2, if (visitAge < SessionPlan.MIN_MONTHS) tr("A few questions") else tr("Watching game and questions")),
                     m2, accents.violet, MaterialShapes.Clover4Leaf, Icons.Filled.Visibility, onAttention,
                 ),
-                ModuleItem(tr("Nutrition & vitamin D"), moduleSubtitle(m3, tr("Sunlight, drops and bones")), m3, accents.amber, MaterialShapes.Sunny, Icons.Filled.WbSunny, onVitaminD),
+                ModuleItem(tr("Nutrition & vitamin D"), moduleSubtitle(m3, tr("Questions, skin tone and urine test")), m3, accents.amber, MaterialShapes.Sunny, Icons.Filled.WbSunny, onVitaminD),
             ),
             next = currentStep - 1,
         )

@@ -3,6 +3,7 @@ package com.teamposhan.biomed.data.local
 import com.teamposhan.biomed.photometer.Photometer
 import com.teamposhan.biomed.photometer.PhotometerLink
 import com.teamposhan.biomed.photometer.PracticePhotometer
+import com.teamposhan.biomed.photometer.SamplePhotometer
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
@@ -41,8 +42,8 @@ class PoshanContainer(context: Context, val practice: Boolean = false) {
         allowed = { !practice && prefs.backup.first() },
     )
 
-    /** The device for the urine test. With sample data a made-up one answers, so that it can be shown without. */
-    val photometer: Photometer = if (practice) PracticePhotometer() else PhotometerLink(context.applicationContext)
+    /** The device for the urine test: one for the whole app, also beside sample data. */
+    val photometer: Photometer = PhotometerLink.of(context).let { if (practice) SamplePhotometer(it, PracticePhotometer()) else it }
 
     /** Which number is logged in, and the login that is under way. */
     val loginMemory: SharedPreferences = context.applicationContext.getSharedPreferences(prefix + "login", Context.MODE_PRIVATE)

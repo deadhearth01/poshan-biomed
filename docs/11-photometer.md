@@ -24,7 +24,7 @@ from and notified by `…0003…`. One phone at a time.
 
 | Command | Does |
 | --- | --- |
-| `1`, `2` | chooses the green lamp (590 nm channel) or the yellow one (515 nm channel) |
+| `1`, `2` | chooses the green lamp (515 nm channel) or the yellow one (590 nm channel). Measures the dark first, lamp off, for all eleven steps of amplification; busy for about three seconds |
 | `i0` | measures the clear tube, I0 |
 | `i` | measures the sample, I, with the same gain |
 | `r` | forgets all readings |
@@ -64,3 +64,25 @@ only then sends the next, because the device drops commands when more than four 
   keeps the numbers, says so, and does not judge them. They do not touch the risk points.
 - A sample the device still remembers from another child is never taken for this one: only a
   measurement asked for in this visit is kept.
+
+## Since 0.43.0
+
+* The wavelengths are 515 nm for the green lamp and 590 nm for the yellow one, as in the device code of
+  29 December 2026. In the first version they were the other way round. The device sends them along,
+  and what it sends counts.
+* A lamp is chosen anew for every tube, because choosing it measures the dark with the lid as it is.
+* A density between -0.01 and 0 is shown as 0, as the device's own page does. Anything lower stays
+  visible, because then something is wrong.
+* The app sends nothing right after connecting. A touch while the device is busy is remembered and
+  carried out when it rests.
+* **Beside sample data the real device is used.** The made-up one answers only after "Try it with a
+  practice one", and says on every page that its numbers are made up. Before, it answered at once, and
+  the real device was never looked for.
+
+### When it does not connect
+
+1. The device speaks to one partner at a time: close the page on the laptop and the app on other phones.
+2. On the phone, "What happened while connecting" in the drawer lists the steps. The same lines are in
+   the phone's log: `adb logcat -s Photometer`.
+3. "not found among N devices nearby" with N above 0: the phone's Bluetooth works and the photometer is
+   off, too far away or taken by somebody else.

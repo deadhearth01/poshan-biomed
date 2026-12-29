@@ -22,9 +22,7 @@ import com.teamposhan.biomed.domain.markers.Polarity
 import com.teamposhan.biomed.domain.milestones.MilestoneBank
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
 import com.teamposhan.biomed.domain.nutrition.RiskPolarity
-import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
-import com.teamposhan.biomed.domain.risk.RicketsSign
-import com.teamposhan.biomed.domain.risk.VitaminDCounselling
+import com.teamposhan.biomed.domain.risk.VitaminDQuestion
 import com.teamposhan.biomed.ui.AppViewModel
 import java.time.LocalDate
 import kotlinx.coroutines.delay
@@ -138,9 +136,7 @@ internal object Practice {
             vm.answerMarker(q.id, if (i == 3 && behind) ResponseType.MAYBE else fine)
         }
         if (past.game) vm.saveGaze(game(behind), SessionReplay(emptyList(), emptyList(), emptyList()))
-        for (sign in RicketsSign.forAge(age)) vm.answerVitaminD(sign.id, ResponseType.NOT_YET)
-        for ((i, risk) in VitaminDCounselling.forAge(age).withIndex()) vm.answerVitaminD(risk.id, if (behind && i % 2 == 0) ResponseType.YES_OBSERVED else ResponseType.NOT_YET)
-        vm.setProphylaxisStatus(if (age < 12f) ProphylaxisStatus.GIVING_DAILY else ProphylaxisStatus.NOT_ASKED)
+        for (q in VitaminDQuestion.forAge(age)) vm.answerVitaminD(q.id, if (q.sign || behind && q == VitaminDQuestion.OUTSIDE) ResponseType.NOT_YET else ResponseType.YES_OBSERVED)
         vm.completeVitaminD()
         vm.giveVaccines(ImmunizationSchedule.statusFor((age * 30.4375f).toInt(), emptySet(), includeIap = false).filter { it.status == DoseStatus.OVERDUE }.map { it.dose.id })
         vm.saveGrowth(GrowthMeasurement(weightKg = past.weight, heightCm = past.height, muacMm = if (behind && past.months >= 30) 121f else null))

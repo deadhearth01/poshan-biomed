@@ -16,6 +16,7 @@ import com.teamposhan.biomed.domain.markers.Polarity
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
 import com.teamposhan.biomed.domain.nutrition.RiskPolarity
 import com.teamposhan.biomed.domain.risk.CompositeRiskEngine
+import com.teamposhan.biomed.domain.risk.VitaminDQuestion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -55,17 +56,35 @@ class ReportTest {
         assertEquals(home.keys, sections.single { it.title == "Home and family" }.entries.map { it.questionId }.toSet())
     }
 
-    @Test fun `a reassuring no about bones is not marked, a yes and a not sure are`() {
-        val answers = mapOf("rs_wrist" to ResponseType.NOT_YET, "rs_rosary" to ResponseType.YES_OBSERVED, "rs_legs" to ResponseType.NOT_SURE)
-        assertEquals(setOf("rs_rosary", "rs_legs"), flagged(AnswerTranscript.vitaminD(visit.copy(vitaminDAnswers = answers), age)))
+    @Test fun `part 3 marks a yes about bones and a no about food and play`() {
+        val all = VitaminDQuestion.forAge(age)
+        assertEquals(4, all.size)
+        fun marked(answer: ResponseType) = flagged(AnswerTranscript.vitaminD(visit.copy(vitaminDAnswers = all.associate { it.id to answer }), age))
+        assertEquals(setOf("rs_wrist", "rs_legs"), marked(ResponseType.YES_OBSERVED))
+        assertEquals(setOf("v3_food", "v3_outside"), marked(ResponseType.NOT_YET))
+        assertEquals(emptySet<String>(), marked(ResponseType.NOT_SURE))
     }
 
-    @Test fun `bone signs nobody looked for are not reported as absent`() {
-        fun text(vararg answers: Pair<String, ResponseType>) = ReportBuilder.build(child, visit.copy(vitaminDAnswers = mapOf(*answers)))
-        assertFalse(text("vd_indoors" to ResponseType.YES_OBSERVED).contains("None were seen."))
-        assertFalse(text("rs_seizure" to ResponseType.NOT_SURE).contains("None were seen."))
-        assertTrue(text("rs_wrist" to ResponseType.NOT_YET).contains("None were seen."))
+    @Test fun `questions nobody asked are not reported as answered`() {
+        val text = ReportBuilder.build(child, visit.copy(vitaminDAnswers = mapOf("rs_wrist" to ResponseType.NOT_YET)))
+        assertTrue("Plays outside on most days: Sometimes" in ReportBuilder.build(child, visit.copy(vitaminDAnswers = mapOf("v3_outside") { ResponseType.MAYBE })))
+        assertTrue(text, "Swollen wrists or ankles: No" in text && "Legs more bent than usual: not asked" in text)
     }
+
+    /** What the team had taken out must not come back through the record of an older visit. */
+    @Test fun `no advice and nothing archived is in any report`() {
+        val old = mapOf("vd_calcium", "vd_mother", "vd_cover", "vd_sun", "rs_rosary", "rs_walk", "rs_wrist", "rs_legs") { ResponseType.YES_OBSERVED }
+        val before = visit.copy(
+            vitaminDAnswers = old, prophylaxisStatus = "NOT_GIVING", skinItaDegrees = 20.0,
+            vitaminD = VitaminDResult(9, RiskBand.PRIORITY, listOf("Little calcium in the diet", "No daily vitamin D drops")),
+        )
+        val session = Judge.judged(child, before).let { it.copy(composite = it.composite!!.copy(referrals = listOf(CompositeRiskEngine.ARCHIVED_REFERRAL))) }
+        val report = ReportBuilder.report(child, session)
+        for (text in listOf(report.asText(), report.asMarkdown(AnswerTranscript.all(child, session)), ReportBuilder.message(child, session)))
+            for (word in listOf("calcium", "drops", "midday", "minutes of", "25(OH)D", "mother", "ribs", "low vitamin D")) assertFalse("$word in\n$text", text.contains(word, ignoreCase = true))
+    }
+
+    private fun mapOf(vararg ids: String, answer: () -> ResponseType) = ids.associateWith { answer() }
 
     @Test fun `every kind of report says the same about a thin child`() {
         val z = GrowthStandards.z(child.sex, age, 6.2f, 74f)
@@ -99,7 +118,7 @@ class ReportTest {
             "thin" to visit.copy(growth = GrowthMeasurement(weightKg = 6.4f), growthZ = GrowthStandards.z(Sex.FEMALE, age, 6.4f, null)),
             "arm" to visit.copy(growth = GrowthMeasurement(muacMm = 120f)),
             "game" to visit.copy(attention = AttentionResult(engine = 1, inconclusive = false, band = RiskBand.REVIEW, outcome = "ASK", standsOut = listOf("PEOPLE", "NAME"))),
-            "sun" to visit.copy(vitaminD = VitaminDResult(9, RiskBand.REVIEW)),
+            "bones" to visit.copy(vitaminDAnswers = mapOf("rs_legs" to ResponseType.YES_OBSERVED), vitaminD = VitaminDQuestion.result(mapOf("rs_legs" to ResponseType.YES_OBSERVED))),
         )
         for ((name, v) in visits) {
             val judged = vm.judged(child, v)

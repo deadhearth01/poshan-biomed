@@ -38,7 +38,7 @@ class PracticePhotometer(private val takesMs: Long = 900, private val clock: () 
     }
 
     private fun run(command: String) {
-        if (command == "1" || command == "2") { lamp = Lamp.entries.first { it.select == command }; main.postDelayed({ hear(state()) }, 60); return }
+        if (command == "1" || command == "2") { lamp = Lamp.entries.first { it.select == command }; hear(state(busy = true)); main.postDelayed({ hear(state()) }, takesMs); return }
         hear(state(busy = true))
         main.postDelayed({
             val error = nextError.also { nextError = DeviceError.NONE }

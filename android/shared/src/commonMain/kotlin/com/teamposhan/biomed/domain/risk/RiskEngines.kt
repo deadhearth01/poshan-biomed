@@ -71,6 +71,7 @@ object VitaminDEngine {
 // ---------------------------------------------------------------------------
 
 object CompositeRiskEngine {
+    const val ARCHIVED_REFERRAL = "Consider serum 25(OH)D test"
 
     private const val W_DEV = 0.40f
     private const val W_GROWTH = 0.20f
@@ -177,8 +178,8 @@ object CompositeRiskEngine {
         // ---- vitamin D ----
         val vitDRisk = VitaminDEngine.riskFraction(vitaminD)
         if (vitaminD != null && vitaminD.band >= RiskBand.REVIEW) {
-            reasons += "Vitamin D deficiency risk score ${vitaminD.score}"
-            referrals += "Consider serum 25(OH)D test"
+            reasons += vitaminD.factors
+            referrals += "A look at the wrists, ankles and legs"
         }
 
         // ---- immunization ----

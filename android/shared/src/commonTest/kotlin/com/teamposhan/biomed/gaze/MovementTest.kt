@@ -93,6 +93,40 @@ class MovementTest {
         assertTrue(ready >= all - 1, "$ready of $all")
     }
 
+    /** How far the ring is from the target, in shares of the width, over all the moments when that is known. */
+    private fun ringOff(child: VirtualChild, learns: Boolean): Double {
+        val (d, _) = VirtualChild.play(child)
+        val live = LiveGaze(VirtualChild.phone)
+        val start = GazeModel.forAge(28.0)
+        val far = ArrayList<Double>()
+        for (p in d.played) for (f in d.frames.filter { it.tMs in p.startMs..p.endMs }) {
+            val target = LiveGaze.target(p.scene, f.tMs - p.startMs)
+            live.add(f, start, if (learns) target else null)
+            if (p.scene is Scene.Getter && target != null) live.at?.let { far += kotlin.math.abs(it.x - target.x) }
+        }
+        return far.sorted()[far.size / 2]
+    }
+
+    @Test fun `the ring is near the target even before the eyes are calibrated`() {
+        val seeds = 1..8
+        val with = seeds.map { ringOff(VirtualChild(it, shiftMm = 30.0, turnDeg = 6.0), learns = true) }
+        val without = seeds.map { ringOff(VirtualChild(it, shiftMm = 30.0, turnDeg = 6.0), learns = false) }
+        assertTrue(with.average() < without.average() * 0.8, "with ${with.average()} without ${without.average()}")
+        assertTrue(with.all { it < 0.1 }, "$with")
+    }
+
+    @Test fun `the ring rests through a blink and is gone when the child is`() {
+        val (d, _) = VirtualChild.play(VirtualChild(1))
+        val live = LiveGaze(VirtualChild.phone)
+        val open = d.frames.filter { it.usable }.take(20)
+        open.forEach { live.add(it, d.model) }
+        val end = open.last().tMs
+        for (t in 40L..400L step 40) live.add(GazeFrame(end + t, face = true), d.model)
+        assertNotNull(live.at); assertTrue(!live.seen)
+        for (t in 440L..1_400L step 40) live.add(GazeFrame(end + t, face = false), d.model)
+        assertNull(live.at)
+    }
+
     private fun result(child: VirtualChild, age: Double = 28.0) = VirtualChild.play(child, age).second.let { it.toResult(Reading.of(it, age), Games(), false) }
 
     @Test fun `an ordinary child has around eighty points and one who struggles far fewer`() {

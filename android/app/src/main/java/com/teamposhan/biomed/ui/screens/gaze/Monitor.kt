@@ -324,18 +324,32 @@ internal fun gazeLines(at: ScreenPoint?, model: GazeModel?): List<Line> = listOf
     ),
 )
 
-/** A ring where the child is looking, with the path the eyes took to get there. */
+/**
+ * A ring where the child is looking, with the path the eyes took to get there.
+ *
+ * Reckoned back from the newest place and not from this moment: between a picture and its answer
+ * lies the time the phone needs to work it out, and on a busy phone the ring used to be gone
+ * before it could be drawn. It fades only when nothing new has come for a while.
+ */
 internal fun DrawScope.drawGaze(path: List<Pair<Long, ScreenPoint>>, now: Long) {
+    val newest = path.lastOrNull() ?: return
+    val silent = now - newest.first
+    if (silent !in -500..STALE_MS) return
+    val there = 1f - ((silent - STALE_MS / 2f) / (STALE_MS / 2f)).coerceIn(0f, 1f)
     fun place(p: ScreenPoint) = Offset(p.x.toFloat().coerceIn(0.02f, 0.98f) * size.width, p.y.toFloat().coerceIn(0.05f, 0.95f) * size.height)
     val r = size.height * 0.07f
-    val recent = path.filter { now - it.first in 0..700 }
+    val recent = path.filter { newest.first - it.first in 0..700 }
     for (i in 1 until recent.size) {
-        val age = (now - recent[i].first) / 700f
-        drawLine(Color.White.copy(alpha = 0.7f * (1 - age)), place(recent[i - 1].second), place(recent[i].second), r * 0.25f * (1 - age * 0.6f), StrokeCap.Round)
+        val age = (newest.first - recent[i].first) / 700f
+        drawLine(Color.White.copy(alpha = 0.7f * (1 - age) * there), place(recent[i - 1].second), place(recent[i].second), r * 0.25f * (1 - age * 0.6f), StrokeCap.Round)
     }
-    val last = recent.lastOrNull()?.takeIf { now - it.first < 350 } ?: return
-    val c = place(last.second)
-    drawCircle(Color(0x44FFFFFF), r, c)
-    drawCircle(Color(0xFF111111), r, c, style = Stroke(r * 0.32f))
-    drawCircle(Color(0xFFFFE066), r, c, style = Stroke(r * 0.17f))
+    val c = place(newest.second)
+    // Beside the screen the ring stops at the edge, and is open to say so.
+    val outside = newest.second.let { it.x !in -0.02..1.02 || it.y !in -0.05..1.05 }
+    drawCircle(Color(0x44FFFFFF).copy(alpha = 0.27f * there), r, c)
+    drawCircle(Color(0xFF111111).copy(alpha = there), r, c, style = Stroke(r * 0.32f))
+    drawCircle((if (outside) Color(0xFFFFA24D) else Color(0xFFFFE066)).copy(alpha = there), r, c, style = Stroke(r * 0.17f))
+    if (!outside) drawCircle(Color(0xFFE53935).copy(alpha = there), r * 0.22f, c)
 }
+
+private const val STALE_MS = 1_500L

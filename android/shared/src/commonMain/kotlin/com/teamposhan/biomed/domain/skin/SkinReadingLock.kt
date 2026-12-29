@@ -131,7 +131,7 @@ class SkinReadingLock {
 
     /** Why this frame cannot contribute, in the operator's words, or null if it can. */
     private fun blockingReason(m: SkinMeasurement): String? = when {
-        !m.usedCard -> "Put the grey card in the right-hand box"
+        !m.usedCard -> "Put the grey card in one of the boxes"
         !m.skinPatch.usable -> "Fill the left box with bare skin"
         !m.reading.reliable -> m.reading.note ?: "Move into better light"
         else -> null

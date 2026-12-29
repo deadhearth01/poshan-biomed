@@ -150,7 +150,7 @@ private fun slides(): List<Slide> {
             ),
         ),
         Slide(
-            R.drawable.guide_food, tr("Growth, food and vaccines"), tr("Weight, height, food, vitamin D drops and vaccine dates, all in one place."),
+            R.drawable.guide_food, tr("Growth, food and vaccines"), tr("Weight, height, food, vitamin D and vaccine dates, all in one place."),
             MaterialShapes.Cookie12Sided, ground(0xFFFFD9CC, 0xFF54291C),
             listOf(
                 Badge(Icons.AutoMirrored.Filled.ShowChart, 0.05f, 0.14f, 58.dp, MaterialShapes.Cookie9Sided, c.primary, c.onPrimary),

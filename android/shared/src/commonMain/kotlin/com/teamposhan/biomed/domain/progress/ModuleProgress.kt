@@ -5,8 +5,7 @@ import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
 import com.teamposhan.biomed.domain.milestones.MilestoneBank
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
-import com.teamposhan.biomed.domain.risk.RicketsSign
-import com.teamposhan.biomed.domain.risk.VitaminDCounselling
+import com.teamposhan.biomed.domain.risk.VitaminDQuestion
 
 /**
  * How far through each module a child actually is.
@@ -105,18 +104,14 @@ object ModuleProgress {
     }
 
     private fun vitaminD(session: AssessmentSession?, ageMonths: Float): Progress {
-        val signs = RicketsSign.forAge(ageMonths)
-        val counselling = VitaminDCounselling.forAge(ageMonths)
-        val answers = session?.vitaminDAnswers.orEmpty()
-        val answered = (signs.count { answers.containsKey(it.id) } +
-            counselling.count { answers.containsKey(it.id) })
+        val questions = VitaminDQuestion.forAge(ageMonths)
+        val answered = questions.count { session?.vitaminDAnswers?.containsKey(it.id) == true }
 
         return Progress(
             module = Module.VITAMIN_D,
             answered = answered,
-            total = signs.size + counselling.size,
-            // Module 3's Save writes the referral decision; that is its real completion,
-            // independent of how many optional counselling items were answered.
+            total = questions.size,
+            // Finishing is a step of its own, after the skin and the urine test.
             finalised = session?.vitaminD != null,
         )
     }

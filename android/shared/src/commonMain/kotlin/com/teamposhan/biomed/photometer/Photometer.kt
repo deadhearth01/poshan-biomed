@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 /** The two lights of the photometer. The device tells the wavelengths itself; these are what it is built with. */
 enum class Lamp(val channel: Int, val nm: Int) {
-    GREEN(1, 590), YELLOW(2, 515);
+    GREEN(1, 515), YELLOW(2, 590);
 
     val select get() = channel.toString()
 }
@@ -52,6 +52,9 @@ data class DeviceState(
     companion object {
         const val SIZE = 20
 
+        /** A trembling sensor can put a clear tube a hair under nought. More than that stays visible: something is wrong. */
+        fun settled(density: Float) = if (density < 0 && density > -0.01f) 0f else density
+
         /** Twenty bytes, little end first: flags, lamp, error, gain, three floats, two wavelengths. Null if it is something else. */
         fun decode(b: ByteArray): DeviceState? {
             if (b.size < SIZE) return null
@@ -62,7 +65,7 @@ data class DeviceState(
                 sensorOk = u8(0) and 1 != 0, busy = u8(0) and 2 != 0,
                 lamp = Lamp.entries.firstOrNull { it.channel == u8(1) },
                 error = DeviceError.entries.firstOrNull { it.code == u8(2) } ?: DeviceError.OTHER,
-                gain = u8(3), clear = f32(4), sample = f32(8), density = f32(12), nm = listOf(u16(16), u16(18)),
+                gain = u8(3), clear = f32(4), sample = f32(8), density = f32(12)?.let(::settled), nm = listOf(u16(16), u16(18)),
             )
         }
     }

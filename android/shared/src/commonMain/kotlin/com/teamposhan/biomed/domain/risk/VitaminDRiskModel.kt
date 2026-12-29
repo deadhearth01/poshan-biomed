@@ -1,3 +1,6 @@
+// ARCHIVED on 29 December 2026 at the team's request: none of this is shown in the app any more.
+// Part 3 asks the four questions of VitaminDQuestion.kt and gives no advice.
+
 package com.teamposhan.biomed.domain.risk
 
 import com.teamposhan.biomed.data.model.ResponseType

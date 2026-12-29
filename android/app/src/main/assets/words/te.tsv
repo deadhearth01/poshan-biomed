@@ -1121,7 +1121,7 @@ steady to {0} degrees	{0} డిగ్రీల లోపు నిలకడ
 Close to the line between two skin types. Take it again in better light if it matters.	రెండు రకాల హద్దుకు దగ్గరగా ఉంది. అవసరమైతే మంచి వెలుతురులో మళ్లీ తీయండి.
 What the app is seeing	యాప్ చూస్తున్నది
 As seen	కనిపించినట్టు
-Grey card	బూడిదరంగు కార్డు
+Grey card	బూడిద రంగు కార్డు
 Corrected	సరిచేసినది
 Kept {0} of {1} pixels · dropped {2} shiny, {3} not skin	{1}లో {0} చుక్కలు తీసుకున్నాం · {2} మెరిసేవి, {3} చర్మం కానివి తీసేశాం
 Skin found by the on-device model	ఫోన్‌లోని మోడల్ చర్మాన్ని గుర్తించింది
@@ -1718,3 +1718,51 @@ Live from the device	పరికరం నుండి నేరుగా
 Calibrated and ready for a sample	సిద్ధంగా ఉంది, నమూనా పెట్టవచ్చు
 Not calibrated yet. The urine test in part 3 leads you through it.	పరికరం ఇంకా సిద్ధం కాలేదు. మూడో భాగంలోని మూత్ర పరీక్ష ఎలా చేయాలో చూపిస్తుంది.
 Show the steps	పద్ధతి చూపించు
+No device here? Try it with a practice one	పరికరం దగ్గర లేదా? సాధన పరికరంతో ప్రయత్నించండి
+This is a practice device. Its numbers are made up.	ఇది సాధన పరికరం. ఇందులోని సంఖ్యలు నిజమైనవి కావు.
+Use the real device	నిజమైన పరికరం వాడండి
+What happened while connecting	కనెక్ట్ అవుతున్నప్పుడు ఏం జరిగింది
+measuring the dark	చీకటిని కొలుస్తోంది
+measuring the light	వెలుతురును కొలుస్తోంది
+Keep the lid closed and the device still. It takes about fifteen seconds.	మూత మూసి ఉంచండి, పరికరాన్ని కదపకండి. దీనికి సుమారు పదిహేను సెకన్లు పడుతుంది.
+Not sure about the bones	ఎముకల గురించి ఖచ్చితంగా తెలియదు
+No signs seen on the bones	ఎముకల మీద ఏ లక్షణమూ కనిపించలేదు
+Something was seen on the bones	ఎముకల మీద ఏదో కనిపించింది
+Wrists, ankles and legs look as usual.	మణికట్లు, చీలమండలు, కాళ్లు మామూలుగా ఉన్నాయి.
+Wrists and ankles look as usual.	మణికట్లు, చీలమండలు మామూలుగా ఉన్నాయి.
+Inner arm in one box, grey card in the other	ఒక పెట్టెలో చేతి లోపలి భాగం, మరో పెట్టెలో బూడిద రంగు కార్డు
+Two boxes appear. Put the child's inner arm in one box and the grey card flat in the other. Either way round is fine: each box shows its name. Hold the phone about one hand-span away and keep it steady.	రెండు పెట్టెలు కనిపిస్తాయి. ఒక పెట్టెలో పిల్లల చేతి లోపలి భాగం, మరో పెట్టెలో బూడిద రంగు కార్డును చదునుగా ఉంచండి. ఏది ఏ వైపు ఉన్నా పర్వాలేదు: ప్రతి పెట్టె మీద దాని పేరు కనిపిస్తుంది. ఫోన్‌ను సుమారు ఒక జానెడు దూరంలో పట్టుకుని కదలకుండా ఉంచండి.
+Weight, height, food, vitamin D and vaccine dates, all in one place.	బరువు, ఎత్తు, ఆహారం, విటమిన్ డి, టీకాల తేదీలు, అన్నీ ఒకే చోట.
+Questions, skin tone and urine test	ప్రశ్నలు, చర్మం రంగు, మూత్ర పరీక్ష
+Grey card in one box, inner arm in the other. Either way round.	ఒక పెట్టెలో బూడిద రంగు కార్డు, మరో పెట్టెలో చేతి లోపలి భాగం. ఏది ఏ వైపు ఉన్నా పర్వాలేదు.
+Inner arm	చేతి లోపలి వైపు
+This reads skin tone only. It cannot tell how much vitamin D the child has.	ఇది చర్మం రంగును మాత్రమే చూస్తుంది. పిల్లల్లో ఎంత విటమిన్ డి ఉందో చెప్పలేదు.
+It cannot see vitamin D. What it sees is how light or dark the skin is, and it says so as one number.	ఇది విటమిన్ డిని చూడలేదు. చర్మం ఎంత తెల్లగా లేదా నల్లగా ఉందో చూసి, దాన్ని ఒక సంఖ్యగా చెబుతుంది.
+This is not a vitamin D test. Compared against real blood tests, skin tone explains only about one twentieth of the difference between children. It cannot say whether a child's vitamin D is low or high.	ఇది విటమిన్ డి పరీక్ష కాదు. నిజమైన రక్త పరీక్షలతో పోల్చితే, పిల్లల మధ్య తేడాలో చర్మం రంగు సుమారు ఇరవయ్యో వంతు మాత్రమే వివరిస్తుంది. పిల్లల విటమిన్ డి తక్కువగా ఉందా ఎక్కువగా ఉందా అని ఇది చెప్పలేదు.
+All answered	అన్నిటికీ జవాబు ఇచ్చారు
+Back to the overview	తిరిగి జాబితాకు
+Change something	ఏదైనా మార్చండి
+Food, play and bones	ఆహారం, ఆట, ఎముకలు
+One question	ఒక ప్రశ్న
+{0} short questions	{0} చిన్న ప్రశ్నలు
+See the result	ఫలితం చూడండి
+Urine test	మూత్ర పరీక్ష
+With the camera and the grey card	కెమెరా, బూడిద రంగు కార్డుతో
+With the photometer	ఫోటోమీటర్‌తో
+Your answers	మీ జవాబులు
+not asked	అడగలేదు
+A look at the wrists, ankles and legs	మణికట్లు, చీలమండలు, కాళ్ల పరిశీలన
+Put the grey card in one of the boxes. Without it the light in the room changes the answer.	బూడిద రంగు కార్డును ఏదో ఒక పెట్టెలో ఉంచండి. అది లేకపోతే గదిలోని వెలుతురు ఫలితాన్ని మార్చేస్తుంది.
+Does your child eat foods like milk, curd, ragi, dal or green leafy vegetables on most days?	మీ పిల్లలు ఎక్కువ రోజులు పాలు, పెరుగు, రాగి, పప్పు లేదా ఆకుకూరలు తింటారా?
+Even one of these a day is good.	రోజుకు వీటిలో ఒక్కటి తిన్నా మంచిదే.
+Does your child play outside on most days?	మీ పిల్లలు ఎక్కువ రోజులు బయట ఆడుకుంటారా?
+In the yard, on the terrace, in a park or on a walk.	పెరట్లో, మేడ మీద, పార్కులో లేదా నడకకు వెళ్లినప్పుడు.
+Do your child's wrists or ankles look swollen?	మీ పిల్లల మణికట్లు లేదా చీలమండలు ఉబ్బినట్టు కనిపిస్తున్నాయా?
+Gently hold both hands, then both feet. Do the joints look wider than usual?	మెల్లగా రెండు చేతులు, తర్వాత రెండు పాదాలు పట్టుకోండి. కీళ్లు మామూలు కంటే వెడల్పుగా కనిపిస్తున్నాయా?
+Do your child's legs look more bent than other children of the same age?	అదే వయసు పిల్లల కంటే మీ పిల్లల కాళ్లు ఎక్కువ వంకరగా కనిపిస్తున్నాయా?
+Ask your child to stand straight, then look from the front. A small bend is common in little ones.	పిల్లలను నిటారుగా నిలబడమని చెప్పి, ముందు నుండి చూడండి. చిన్న పిల్లల్లో కొద్దిగా వంపు మామూలే.
+Milk, curd, ragi, dal or greens on most days	ఎక్కువ రోజులు పాలు, పెరుగు, రాగి, పప్పు లేదా ఆకుకూరలు
+Plays outside on most days	ఎక్కువ రోజులు బయట ఆడుకుంటారు
+Swollen wrists or ankles	ఉబ్బిన మణికట్లు లేదా చీలమండలు
+Legs more bent than usual	కాళ్లు మామూలు కంటే ఎక్కువ వంకర
+Put the grey card in one of the boxes	బూడిద రంగు కార్డును ఏదో ఒక పెట్టెలో ఉంచండి

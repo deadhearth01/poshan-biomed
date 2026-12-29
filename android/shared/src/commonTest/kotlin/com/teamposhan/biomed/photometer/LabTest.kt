@@ -16,6 +16,7 @@ class DeviceDouble {
     private val kept = Lamp.entries.associateWith { Kept() }
     var lamp: Lamp? = null
     var sensor = true
+    var measuresDark = true
     var lets: (Lamp) -> Float = { 1f }
 
     /** Counts at full light, before the tube. Drifts by this factor with every measurement. */
@@ -29,10 +30,11 @@ class DeviceDouble {
         commands += command
         fun tell(error: DeviceError = DeviceError.NONE, busy: Boolean = false): DeviceState {
             val k = kept[lamp]
-            return DeviceState(sensor, busy, lamp, error, k?.gain ?: 0, k?.i0, k?.i, k?.od, listOf(590, 515))
+            return DeviceState(sensor, busy, lamp, error, k?.gain ?: 0, k?.i0, k?.i, k?.od, listOf(515, 590))
         }
         when (command) {
-            "1", "2" -> { lamp = Lamp.entries.first { it.select == command }; return listOf(tell()) }
+            // The newer code measures the dark here, and says so; the first one answered at once.
+            "1", "2" -> { lamp = Lamp.entries.first { it.select == command }; return if (measuresDark) listOf(tell(busy = true), tell()) else listOf(tell()) }
             "r" -> { kept.values.forEach { it.i0 = null; it.i = null; it.od = null }; return listOf(tell()) }
         }
         val first = tell(busy = true)
@@ -89,7 +91,7 @@ class LabTest {
         assertEquals(listOf(Lamp.GREEN, Lamp.YELLOW), r.map { it.lamp })
         assertEquals(0.301f, r[0].density, 0.001f); assertEquals(1f, r[1].density, 0.001f)
         assertEquals(50f, r[0].through, 0.1f); assertEquals(10f, r[1].through, 0.1f)
-        assertEquals(12_000f, r[0].sample); assertEquals(515, r[1].nm)
+        assertEquals(12_000f, r[0].sample); assertEquals(590, r[1].nm)
         assertTrue(lab.calibrated, "the zero is still good for the next sample")
     }
 
@@ -141,8 +143,7 @@ class LabTest {
         connected()
         val first = lab.start(Task.CALIBRATE)!!
         val stray = device.run("1").last()
-        val next = lab.heard(device.run(first).last()).next
-        assertEquals("i0", next)
+        assertEquals("i0", device.run(first).map { lab.heard(it).next }.last())
         assertNull(lab.heard(stray).next, "the same as before, and it was never busy")
         val (busy, done) = device.run("i0")
         assertNull(lab.heard(busy).next)
@@ -171,7 +172,24 @@ class LabTest {
         var next: String? = c
         while (next != null) { lab.work?.let { seen += it }; val m = device.run(next); next = null; m.forEach { s -> lab.heard(s).next?.let { next = it } } }
         assertEquals((0..5).toList(), seen.map { it.step }); assertTrue(seen.all { it.steps == 6 })
-        assertEquals(listOf(false, false, true, false, false, true), seen.map { it.checking })
+        assertEquals(listOf(Work.Doing.DARK, Work.Doing.LIGHT, Work.Doing.CHECK).let { it + it }, seen.map { it.doing })
+    }
+
+    @Test fun `asked for while the device is busy, it begins when the device rests`() {
+        val (busy, rests) = device.run("2")
+        lab.heard(busy)
+        assertNull(lab.start(Task.CALIBRATE)); assertNull(lab.trouble)
+        assertEquals(Task.CALIBRATE, lab.link()!!.work!!.task, "the touch is not lost")
+        val first = lab.heard(rests).next
+        assertEquals("1", first); play(first)
+        assertTrue(lab.calibrated)
+    }
+
+    @Test fun `the first version of the device still works`() {
+        device.measuresDark = false
+        connected(); play(lab.start(Task.CALIBRATE)); assertTrue(lab.calibrated)
+        device.lets = { 0.5f }
+        assertEquals(2, play(lab.start(Task.MEASURE)).size)
     }
 
     @Test fun `little light is noted`() {

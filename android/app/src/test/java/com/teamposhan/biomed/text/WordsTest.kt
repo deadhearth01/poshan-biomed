@@ -6,9 +6,7 @@ import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
 import com.teamposhan.biomed.domain.milestones.AgeBand
 import com.teamposhan.biomed.domain.milestones.MilestoneBank
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
-import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
-import com.teamposhan.biomed.domain.risk.RicketsSign
-import com.teamposhan.biomed.domain.risk.VitaminDCounselling
+import com.teamposhan.biomed.domain.risk.VitaminDQuestion
 import com.teamposhan.biomed.domain.skin.SkinType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -50,9 +48,7 @@ class WordsTest {
             AgeBand.entries.forEach { add(it.label) }
             (0..60).flatMap { EarlyMarkerBank.forAge(it.toFloat()) }.forEach { add(it.text); add(it.rationale) }
             (0..60).flatMap { NutritionQuestionBank.forAge(it.toFloat()) }.plus(NutritionQuestionBank.backgroundQuestions).forEach { add(it.text); it.rationale?.let(::add) }
-            RicketsSign.entries.forEach { add(it.question); add(it.whatToLookFor) }
-            VitaminDCounselling.entries.forEach { add(it.question); add(it.advice) }
-            ProphylaxisStatus.entries.forEach { add(it.label) }
+            VitaminDQuestion.entries.forEach { add(it.question); add(it.hint); add(it.short) }
             ImmunizationSchedule.doses.forEach { add(it.name); add(it.group) }
             SkinType.entries.forEach { add(it.itaLabel); add(it.plain) }
             listOf(-4f, -2.5f, -1.5f, 0f, 1.5f, 2.5f, 4f).forEach { z ->

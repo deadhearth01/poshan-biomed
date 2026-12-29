@@ -79,6 +79,8 @@ import com.teamposhan.biomed.photometer.Work
 import com.teamposhan.biomed.text.fixed
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.ConnectButton
+import com.teamposhan.biomed.ui.components.ConnectByItself
+import com.teamposhan.biomed.ui.components.Practice
 import com.teamposhan.biomed.ui.components.DeviceLight
 import com.teamposhan.biomed.ui.components.DeviceStanding
 import com.teamposhan.biomed.ui.components.GuideArt
@@ -112,13 +114,14 @@ fun UrineTestSection(photometer: Photometer, test: UrineTest?, onReadings: (List
     val keep by rememberUpdatedState(onReadings)
     LaunchedEffect(photometer) { photometer.finished.collect { keep(it) } }
     val on = link as? Link.On
+    ConnectByItself(photometer)
     val done = !test?.readings.isNullOrEmpty()
     val phase = when { on == null -> Phase.AWAY; on.work != null -> Phase.WORKING; !on.calibrated -> Phase.ZERO; else -> Phase.SAMPLE }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (on != null) Connected(on, photometer)
+        if (on != null) { Connected(on, photometer); Practice(photometer) }
         // A result is what they came for: it stands first, and measuring again below it.
-        AnimatedVisibility(done && phase != Phase.WORKING) { if (test != null) Result(test, onForget) }
+        AnimatedVisibility(done && phase != Phase.WORKING) { if (test != null) UrineResult(test, onForget) }
         PoshanCard {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (on != null) Stages(when { phase == Phase.ZERO || on.work?.task == Task.CALIBRATE -> 0; on.work?.task == Task.MEASURE || !done -> 1; else -> 2 })
@@ -148,6 +151,7 @@ private fun Away(link: Link, photometer: Photometer) {
         PermissionHint(photometer)
     } else Text(tr("Keep the device switched on and close to the phone."), style = MaterialTheme.typography.bodyLarge)
     ConnectButton(photometer, Modifier.fillMaxWidth())
+    Practice(photometer)
 }
 
 @Composable
@@ -200,10 +204,10 @@ private fun Working(work: Work?) {
     ) {
         LoadingIndicator(Modifier.size(96.dp), color = ink)
         Text(if (w.task == Task.CALIBRATE) tr("Calibrating") else tr("Measuring the sample"), color = ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text(lampName(w.lamp) + (if (w.checking) ": " + tr("checking the zero") else ""), color = ink, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(lampName(w.lamp) + ": " + when (w.doing) { Work.Doing.DARK -> tr("measuring the dark"); Work.Doing.LIGHT -> tr("measuring the light"); Work.Doing.CHECK -> tr("checking the zero") }, color = ink, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         LinearWavyProgressIndicator({ share }, Modifier.fillMaxWidth(), color = ink, trackColor = ink.copy(alpha = 0.25f))
     }
-    Text(tr("Keep the lid closed and the device still. It takes a few seconds."), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
+    Text(tr("Keep the lid closed and the device still. It takes about fifteen seconds."), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
 }
 
 // ---------------------------------------------------------------- the pieces
@@ -315,7 +319,7 @@ private fun Fact(name: String, value: String, dot: Color? = null) = Row(Modifier
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Result(test: UrineTest, onForget: () -> Unit) {
+internal fun UrineResult(test: UrineTest, onForget: (() -> Unit)? = null) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val haptics = rememberAppHaptics()
     PoshanCard {
@@ -337,7 +341,7 @@ private fun Result(test: UrineTest, onForget: () -> Unit) {
                 if (r == null) Text(tr("Not measured with this light."), style = MaterialTheme.typography.bodyLarge) else ReadingPage(r)
             }
             Text(tr("These numbers are kept as measured. What they mean for vitamin D has to be read from your laboratory's table."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextLink(tr("Delete this result")) { onForget() }
+            if (onForget != null) TextLink(tr("Delete this result"), onClick = onForget)
         }
     }
 }

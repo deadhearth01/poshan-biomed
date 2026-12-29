@@ -16,6 +16,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,11 +25,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -62,6 +65,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.teamposhan.biomed.domain.skin.SkinMeasurement
@@ -89,8 +93,8 @@ import kotlin.math.roundToInt
  * never tell which pixels produced the number; a fixed reticle the operator aims makes the
  * measurement repeatable and any failure obvious while it is happening.
  */
-private val SKIN_RETICLE = SkinPatchSampler.Reticle(0.18f, 0.34f, 0.46f, 0.62f)
-private val CARD_RETICLE = SkinPatchSampler.Reticle(0.56f, 0.38f, 0.84f, 0.58f)
+private val LEFT = SkinPatchSampler.Reticle(0.12f, 0.34f, 0.46f, 0.62f)
+private val RIGHT = SkinPatchSampler.Reticle(0.54f, 0.34f, 0.88f, 0.62f)
 
 /**
  * Skin-tone capture for the vitamin D module.
@@ -262,7 +266,7 @@ fun SkinCaptureScreen(
         }
         Gap(10)
         InfoBanner(
-            tr("This reads skin tone only. It tells us how long in the sun this child needs — it cannot tell us how much vitamin D the child has."),
+            tr("This reads skin tone only. It cannot tell how much vitamin D the child has."),
         )
 
         Gap(16)
@@ -498,11 +502,9 @@ private fun bindSkinCamera(
                     // coordinate space the operator is actually looking at.
                     val upright = image.toUprightBitmap()
                     val mask = segmenter.skinMask(upright)
-                    val skin = SkinPatchSampler.patch(upright, SKIN_RETICLE, mask)
-                    // No mask for the card: the card is not skin, and asking a skin model
-                    // about it would reject every pixel of it.
-                    val card = SkinPatchSampler.patch(upright, CARD_RETICLE, null)
-                    onMeasurement(SkinMeasurement.from(skin, card.pixels))
+                    // Arm left and card right, or the other way round: whoever holds them should
+                    // not have to turn the phone.
+                    onMeasurement(SkinMeasurement.eitherWay(SkinPatchSampler.patch(upright, LEFT, mask), SkinPatchSampler.patch(upright, RIGHT, mask)))
                 } catch (t: Throwable) {
                     // One bad frame must not end the session; the next one is 33 ms away.
                 } finally {
@@ -563,6 +565,7 @@ private fun ReticleOverlay(measurement: SkinMeasurement?, isLocked: Boolean) {
     val good = isLocked
     val skinOk = measurement?.skinPatch?.usable == true
     val cardOk = measurement?.usedCard == true
+    val cardLeft = measurement?.cardOnLeft == true
 
     Canvas(Modifier.fillMaxSize()) {
         fun box(r: SkinPatchSampler.Reticle, ok: Boolean) {
@@ -574,15 +577,24 @@ private fun ReticleOverlay(measurement: SkinMeasurement?, isLocked: Boolean) {
             )
         }
         drawRect(Color.Black.copy(alpha = if (good) 0.08f else 0.22f))
-        box(SKIN_RETICLE, skinOk)
-        box(CARD_RETICLE, cardOk)
+        box(if (cardLeft) RIGHT else LEFT, skinOk)
+        box(if (cardLeft) LEFT else RIGHT, cardOk)
+    }
+    // Each box says what belongs in it, and changes as soon as the card is seen in the other one.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        for ((box, isCard) in listOf(LEFT to cardLeft, RIGHT to !cardLeft)) Text(
+            if (isCard) tr("Grey card") else tr("Inner arm"),
+            Modifier.offset(x = maxWidth * box.left, y = maxHeight * box.top - 34.dp).width(maxWidth * (box.right - box.left))
+                .background(if (if (isCard) cardOk else skinOk) Color(0xFF2E7D32) else Color(0xB3000000), CircleShape).padding(vertical = 4.dp),
+            color = Color.White, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+        )
     }
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Bottom) {
         Text(
             when {
                 isLocked -> tr("Locked")
                 cardOk -> tr("Grey card found")
-                else -> tr("Put the grey card in the right-hand box")
+                else -> tr("Grey card in one box, inner arm in the other. Either way round.")
             },
             style = MaterialTheme.typography.labelMedium,
             color = Color.White,

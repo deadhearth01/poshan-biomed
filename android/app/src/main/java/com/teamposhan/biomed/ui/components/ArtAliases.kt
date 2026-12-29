@@ -69,13 +69,6 @@ object ArtAliases {
         "guide_m1_no_internet" to listOf("guide_offline"),
 
         // --- module 3 walkthrough --------------------------------------------
-        // The four narrative steps were not in this batch. Rather than show four blank
-        // panels in a row, the nearest delivered picture stands in; each is still the right
-        // subject, just less specific than the step it illustrates.
-        "guide_m3_what_this_is" to listOf("guide_m3_shade", "icon3d_sun_droplet"),
-        "guide_m3_not_a_blood_test" to listOf("icon3d_heart_check"),
-        "guide_m3_daily_drops" to listOf("icon3d_sun_droplet"),
-        "guide_m3_what_you_get" to listOf("guide_m3_shade"),
     )
 
     /** Every drawable name worth trying for [slot], in order of preference. */

@@ -61,9 +61,7 @@ import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.attention.GazeSummary
 import com.teamposhan.biomed.domain.progress.ModuleProgress
 import com.teamposhan.biomed.domain.report.stored
-import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
-import com.teamposhan.biomed.domain.skin.SkinType
-import com.teamposhan.biomed.domain.skin.SunExposureFactor
+import com.teamposhan.biomed.domain.risk.VitaminDQuestion
 import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.text.epochDayOf
 import com.teamposhan.biomed.text.today
@@ -112,11 +110,6 @@ fun AssessmentResultsScreen(
     val composite = session?.composite
     val attention = session?.attention
     val growthZ = session?.growthZ
-    val skinIta = session?.skinItaDegrees
-    val prophylaxis = runCatching {
-        ProphylaxisStatus.valueOf(session?.prophylaxisStatus ?: "NOT_ASKED")
-    }.getOrDefault(ProphylaxisStatus.NOT_ASKED)
-
     var openSheet by remember { mutableStateOf<ResultSheet?>(null) }
 
     // The result announces itself with a weight matched to what it says. On-track is a light
@@ -162,7 +155,7 @@ fun AssessmentResultsScreen(
             ModuleResultCard(
                 artKey = "micro_module_vitamind",
                 name = tr("Sunlight and vitamin D"),
-                verdict = vitaminDSentence(skinIta, prophylaxis, session),
+                verdict = vitaminDSentence(session),
                 status = vitaminDStatus(session),
                 onOpen = { openSheet = ResultSheet.VITAMIN_D },
             )
@@ -217,7 +210,7 @@ fun AssessmentResultsScreen(
                 when (which) {
                     ResultSheet.MILESTONES -> MilestoneDetail(dq, categories, growthZ, child)
                     ResultSheet.ATTENTION -> AttentionDetail(attention)
-                    ResultSheet.VITAMIN_D -> VitaminDDetail(skinIta, prophylaxis, session)
+                    ResultSheet.VITAMIN_D -> VitaminDDetail(session)
                 }
                 Gap(40)
             }
@@ -445,66 +438,17 @@ private fun ColumnScope.AttentionDetail(a: AttentionResult?) {
 }
 
 @Composable
-private fun VitaminDDetail(
-    skinIta: Double?,
-    prophylaxis: ProphylaxisStatus,
-    session: AssessmentSession?,
-) {
-    Text(
-        tr("Sunlight and vitamin D"),
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold,
-    )
+private fun VitaminDDetail(session: AssessmentSession?) {
+    Text(tr("Sunlight and vitamin D"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     Gap(14)
-
-    val ita = skinIta?.takeIf { !it.isNaN() }
-    val type = SkinType.fromIta(ita)
-    if (ita != null && type != null) {
-        BigNumber(
-            value = "${SunExposureFactor.suggestedMinutes(ita)}",
-            caption = tr("minutes of midday sun"),
-            meaning = tr("Skin type {0} — {1}", type.roman, tr(type.itaLabel)),
-            tint = riskColors.low,
-        )
-        Gap(8)
-        Text(
-            SunExposureFactor.caregiverMessage(ita),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Gap(18)
+    if (session == null || vitaminDStatus(session) == DomainStatus.NOT_ASSESSED) {
+        Text(tr("Not done yet"), style = MaterialTheme.typography.bodyLarge)
+        return
     }
-
-    if (prophylaxis != ProphylaxisStatus.NOT_ASKED) {
-        SectionLabel(tr("The daily drops"))
-        Gap(8)
-        MetricRow(tr("Right now"), tr(prophylaxis.label))
-        Gap(16)
-    }
-
-    session?.vitaminD?.factors?.takeIf { it.isNotEmpty() }?.let { notes ->
-        SectionLabel(tr("Noted today"))
-        Gap(8)
-        notes.forEach {
-            PoshanCard(
-                modifier = Modifier.padding(bottom = 8.dp),
-                contentPadding = PaddingValues(14.dp),
-            ) { Text(stored(it), style = MaterialTheme.typography.bodyLarge) }
-        }
-        Gap(10)
-    }
-
-    if (ita != null) {
-        // Passing a null measurement shows the formula and the limits without the
-        // per-pixel stages, which belong to the moment of capture and are not stored.
-        SkinCalculationSection(ita = ita, measurement = null)
-    } else {
-        SectionLabel(tr("How this works"))
-        Gap(8)
-        CalcCard(
-            title = tr("No skin reading taken"),
-            formula = tr("skin tone not measured this visit"),
-            explanation = tr("Without it the app cannot suggest how long this child should be in the sun. Everything else in this module still applies: the daily drops are for every baby under one year, whatever their skin tone."),
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        VitaminDFindings(VitaminDQuestion.forAge(session.ageMonthsAtAssessment), session.vitaminDAnswers, session.skinItaDegrees, session.urineTest)
+        // Without the measurement the steps for single pixels are left out: those are never stored.
+        session.skinItaDegrees?.takeIf { !it.isNaN() }?.let { SkinCalculationSection(it, null) }
     }
 }
 
@@ -662,33 +606,19 @@ private fun attentionStatus(a: AttentionResult?): DomainStatus = when {
     else -> DomainStatus.DELAYED
 }
 
-private fun vitaminDSentence(
-    ita: Double?,
-    prophylaxis: ProphylaxisStatus,
-    session: AssessmentSession?,
-): String {
-    val band = session?.vitaminD?.band
-    val type = SkinType.fromIta(ita)
-    val minutes = ita?.takeIf { !it.isNaN() }?.let { SunExposureFactor.suggestedMinutes(it) }
-    return when {
-        session?.vitaminD == null && ita == null -> tr("Not done yet")
-        band == RiskBand.PRIORITY -> tr("Something should be looked at today")
-        band == RiskBand.REVIEW -> tr("Higher risk of low vitamin D")
-        prophylaxis == ProphylaxisStatus.NOT_GIVING -> tr("The daily drops have not been started")
-        band == RiskBand.MONITOR -> tr("Some risk of low vitamin D")
-        type != null && minutes != null ->
-            tr("Skin type {0} · about {1} minutes of midday sun", type.roman, minutes)
-        else -> tr("Daily drops and sunlight are on track")
-    }
+private fun vitaminDSentence(session: AssessmentSession?): String = when {
+    vitaminDStatus(session) == DomainStatus.NOT_ASSESSED -> tr("Not done yet")
+    VitaminDQuestion.signsSeen(session!!.vitaminDAnswers).isNotEmpty() -> tr("Something was seen on the bones")
+    VitaminDQuestion.unsure(session.vitaminDAnswers, session.ageMonthsAtAssessment).isNotEmpty() -> tr("Not sure about the bones")
+    else -> tr("No signs seen on the bones")
 }
 
-private fun vitaminDStatus(session: AssessmentSession?): DomainStatus =
-    when (session?.vitaminD?.band) {
-        null -> DomainStatus.NOT_ASSESSED
-        RiskBand.ON_TRACK -> DomainStatus.ON_TRACK
-        RiskBand.MONITOR -> DomainStatus.CONCERN
-        else -> DomainStatus.DELAYED
-    }
+/** From the answers, so that a visit of an older version is not judged by what is archived now. */
+private fun vitaminDStatus(session: AssessmentSession?): DomainStatus = when {
+    session?.vitaminD == null -> DomainStatus.NOT_ASSESSED
+    VitaminDQuestion.signsSeen(session.vitaminDAnswers).isEmpty() -> DomainStatus.ON_TRACK
+    else -> DomainStatus.CONCERN
+}
 
 private fun dqMeaning(dq: Float): String = when {
     dq >= 85f -> tr("Doing the things usual for this age")

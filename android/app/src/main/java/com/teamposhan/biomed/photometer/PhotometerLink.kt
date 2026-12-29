@@ -11,7 +11,6 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.le.ScanCallback
-import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
@@ -21,7 +20,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.os.ParcelUuid
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import java.util.UUID
@@ -42,6 +41,25 @@ interface Photometer {
 
     /** Calibrates, or measures the sample, with both lamps; [Link.On.work] follows it. */
     fun start(task: Task)
+
+    /** What Android wants to be allowed before this can connect; none if it is, or for a device that is not real. */
+    fun missingPermissions(context: Context): Array<String> = emptyArray()
+
+    /** It has been connected before, so it may be looked for without being asked. */
+    val known: Boolean get() = false
+
+    /** The last steps of connecting, for whoever has to find out why it does not work. */
+    val story: StateFlow<List<String>> get() = NO_STORY
+
+    /** With sample data only: a device that is not there can answer instead, when nobody has a real one at hand. */
+    val canPractise: Boolean get() = false
+    val practising: StateFlow<Boolean> get() = NEVER
+    fun practise(on: Boolean) = Unit
+
+    private companion object {
+        val NO_STORY = MutableStateFlow(emptyList<String>())
+        val NEVER = MutableStateFlow(false)
+    }
 }
 
 /**
@@ -54,6 +72,16 @@ interface Photometer {
 class PhotometerLink(private val context: Context) : Photometer {
     override val link = MutableStateFlow<Link>(Link.Off())
     override val finished = MutableSharedFlow<List<UrineReading>>(extraBufferCapacity = 4)
+    override val story = MutableStateFlow(emptyList<String>())
+    private val memory = context.getSharedPreferences("photometer", Context.MODE_PRIVATE)
+    override val known get() = memory.getBoolean("known", false)
+    override fun missingPermissions(context: Context) = permissions.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }.toTypedArray()
+
+    /** Also in the phone's log, under "Photometer". Says nothing about the child. */
+    private fun note(what: String) {
+        Log.i("Photometer", what)
+        story.value = (story.value + what).takeLast(14)
+    }
 
     private val main = Handler(Looper.getMainLooper())
     private val adapter get() = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
@@ -64,6 +92,7 @@ class PhotometerLink(private val context: Context) : Photometer {
     private var scanning: ScanCallback? = null
     private var wanted = false
     private var triesLeft = 0
+    private var freshened = false
 
     override fun connect() {
         if (link.value is Link.On || link.value is Link.Searching) return
@@ -73,8 +102,9 @@ class PhotometerLink(private val context: Context) : Photometer {
             adapter?.isEnabled != true -> link.value = Link.Off(Link.Problem.BLUETOOTH_OFF)
             // Up to Android 11 a search finds nothing, and says nothing, while Location is off.
             Build.VERSION.SDK_INT < 31 && !LocationManagerCompat.isLocationEnabled(context.getSystemService(Context.LOCATION_SERVICE) as LocationManager) -> link.value = Link.Off(Link.Problem.LOCATION_OFF)
-            else -> { wanted = true; triesLeft = 2; search() }
+            else -> { wanted = true; triesLeft = 3; story.value = emptyList(); note("Android ${Build.VERSION.RELEASE}, ${Build.MODEL}"); search() }
         }
+        (link.value as? Link.Off)?.problem?.let { note("cannot begin: $it") }
     }
 
     override fun disconnect() {
@@ -107,22 +137,36 @@ class PhotometerLink(private val context: Context) : Photometer {
 
     // ---- finding it ----
 
+    /**
+     * Looks at everything that sends nearby and picks the photometer out here. Leaving the
+     * picking to the phone's Bluetooth chip is quicker, but some chips miss long service numbers
+     * and then find nothing at all.
+     */
     private fun search() {
         link.value = Link.Searching
         val scanner = adapter?.bluetoothLeScanner ?: return end(Link.Problem.BLUETOOTH_OFF)
+        val others = HashSet<String>()
         val found = object : ScanCallback() {
-            override fun onScanResult(type: Int, result: ScanResult) { main.post { if (scanning === this) { stopSearching(); open(result.device) } } }
-            override fun onScanFailed(code: Int) { main.post { if (scanning === this) end(Link.Problem.NOT_FOUND) } }
+            override fun onScanResult(type: Int, result: ScanResult) { main.post { look(result) } }
+            override fun onBatchScanResults(results: List<ScanResult>) { main.post { results.forEach(::look) } }
+            private fun look(result: ScanResult) {
+                if (scanning !== this) return
+                val sent = result.scanRecord
+                val name = sent?.deviceName ?: runCatching { result.device.name }.getOrNull()
+                if (sent?.serviceUuids?.any { it.uuid == SERVICE } == true || name == NAME) {
+                    note("found $name, ${result.rssi} dBm")
+                    stopSearching()
+                    // Some phones fail to connect while the search is still winding down.
+                    main.postDelayed({ if (wanted && gatt == null) open(result.device) }, 250)
+                } else others += result.device.address
+            }
+            override fun onScanFailed(code: Int) { main.post { if (scanning === this) { note("search refused, code $code"); end(Link.Problem.NOT_FOUND) } } }
         }
         scanning = found
-        val ok = runCatching {
-            scanner.startScan(
-                listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE)).build()),
-                ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), found,
-            )
-        }.isSuccess
-        if (!ok) return end(Link.Problem.NO_PERMISSION)
-        main.postDelayed({ if (scanning === found) end(Link.Problem.NOT_FOUND) }, SEARCH_MS)
+        val asked = runCatching { scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), found) }
+        asked.exceptionOrNull()?.let { note("search not possible: ${it.javaClass.simpleName}"); return end(Link.Problem.NO_PERMISSION) }
+        note("searching")
+        main.postDelayed({ if (scanning === found) { note("not found among ${others.size} devices nearby"); end(Link.Problem.NOT_FOUND) } }, SEARCH_MS)
     }
 
     private fun stopSearching() {
@@ -132,13 +176,16 @@ class PhotometerLink(private val context: Context) : Photometer {
     }
 
     private fun open(device: BluetoothDevice) {
+        note("connecting")
+        freshened = false
         val opened = runCatching { device.connectGatt(context, false, Answers(), BluetoothDevice.TRANSPORT_LE) }.getOrNull() ?: return end(Link.Problem.LOST)
         gatt = opened
-        main.postDelayed({ if (gatt === opened && link.value is Link.Searching) failed() }, OPEN_MS)
+        main.postDelayed({ if (gatt === opened && link.value is Link.Searching) { note("no answer"); failed() } }, OPEN_MS)
     }
 
     /** Lost, or it never came about: tried again a few times, because the first try often fails on Android. */
     private fun failed() {
+        if (link.value !is Link.Searching && link.value !is Link.On) return
         val again = wanted && triesLeft > 0
         val hadIt = link.value is Link.On
         end(if (again) null else if (hadIt || wanted) Link.Problem.LOST else null)
@@ -179,31 +226,42 @@ class PhotometerLink(private val context: Context) : Photometer {
         if (answer.finished.isNotEmpty()) finished.tryEmit(answer.finished.map { it.copy(at = System.currentTimeMillis()) })
         if (answer.next != null) ask(answer.next!!) else watch()
         if (first) {
-            triesLeft = 2
-            // Both lamps in turn, so that everything the device already knows is on the page.
-            waiting += (Lamp.entries.filter { it != Lamp.GREEN } + Lamp.GREEN).map { it.select }
-            next()
+            triesLeft = 3
+            memory.edit().putBoolean("known", true).apply()
+            note("ready, sensor ${if (state.sensorOk) "answers" else "missing"}, ${state.nm.joinToString(" and ")} nm")
         }
     }
+
+    /** Android's own way to do this is hidden, and asked for by name it may be gone one day: then it is simply not done. */
+    private fun forget(g: BluetoothGatt) = runCatching { g.javaClass.getMethod("refresh").invoke(g) as? Boolean }.getOrNull() == true
 
     private inner class Answers : BluetoothGattCallback() {
         private fun mine(g: BluetoothGatt, act: () -> Unit) { main.post { if (gatt === g) act() } }
 
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, state: Int) = mine(g) {
-            if (state == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) main.postDelayed({ if (gatt === g) g.discoverServices() }, 250)
-            else if (state == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) failed()
+            if (state == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
+                note("connected")
+                main.postDelayed({ if (gatt === g && !g.discoverServices()) { note("services not asked"); failed() } }, 300)
+            } else if (state == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) { note("disconnected, code $status"); failed() }
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) = mine(g) {
-            val state = g.getService(SERVICE)?.getCharacteristic(STATE) ?: return@mine failed()
+            val state = g.getService(SERVICE)?.getCharacteristic(STATE)
+            val switch = state?.getDescriptor(NOTIFY)
+            if (state == null || switch == null) {
+                note("services ${g.services.size}, code $status, ${if (state == null) "without the photometer's" else "without messages"}")
+                // Android remembers what a device offered before. After new code was put on it, that is out of date.
+                if (!freshened && forget(g)) { freshened = true; main.postDelayed({ if (gatt === g) g.discoverServices() }, 600) } else failed()
+                return@mine
+            }
             g.setCharacteristicNotification(state, true)
-            val switch = state.getDescriptor(NOTIFY) ?: return@mine failed()
-            if (Build.VERSION.SDK_INT >= 33) g.writeDescriptor(switch, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+            val asked = if (Build.VERSION.SDK_INT >= 33) g.writeDescriptor(switch, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS
             else @Suppress("DEPRECATION") run { switch.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE; g.writeDescriptor(switch) }
+            if (!asked) { note("messages not switched on"); failed() }
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) = mine(g) {
-            if (status != BluetoothGatt.GATT_SUCCESS) failed() else g.readCharacteristic(g.getService(SERVICE).getCharacteristic(STATE))
+            if (status != BluetoothGatt.GATT_SUCCESS) { note("messages refused, code $status"); failed() } else g.readCharacteristic(g.getService(SERVICE).getCharacteristic(STATE))
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) = mine(g) { sending = false; next() }
@@ -219,6 +277,7 @@ class PhotometerLink(private val context: Context) : Photometer {
     }
 
     companion object {
+        private const val NAME = "Photometer"
         private val SERVICE = UUID.fromString("7d0a0001-5b1e-4c6f-9a37-2f1c8e515590")
         private val COMMAND = UUID.fromString("7d0a0002-5b1e-4c6f-9a37-2f1c8e515590")
         private val STATE = UUID.fromString("7d0a0003-5b1e-4c6f-9a37-2f1c8e515590")
@@ -226,6 +285,11 @@ class PhotometerLink(private val context: Context) : Photometer {
         private const val SEARCH_MS = 15_000L
         private const val OPEN_MS = 12_000L
         private const val SILENCE_MS = 10_000L
+
+        @Volatile private var one: PhotometerLink? = null
+
+        /** One for the whole app: two would take the device from one another, for it speaks to one at a time. */
+        fun of(context: Context) = one ?: synchronized(this) { one ?: PhotometerLink(context.applicationContext).also { one = it } }
 
         /** What Android wants the family to allow before anything can be found nearby. */
         val permissions: Array<String> =

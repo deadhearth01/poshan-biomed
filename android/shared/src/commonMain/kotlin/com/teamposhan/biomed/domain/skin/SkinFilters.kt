@@ -241,6 +241,8 @@ data class SkinMeasurement(
     val lab: SkinColorimetry.Lab,
     val reading: SkinColorimetry.SkinReading,
     val usedCard: Boolean,
+    /** Which of the two boxes the card was found in. */
+    val cardOnLeft: Boolean = false,
 ) {
     val balancedR: Int get() = skinPatch.r
     val balancedG: Int get() = skinPatch.g
@@ -259,8 +261,7 @@ data class SkinMeasurement(
     val caveat: String?
         get() = when {
             !usedCard ->
-                "Put the grey card in the right-hand box. Without it the light in the room " +
-                    "changes the answer."
+                "Put the grey card in one of the boxes. Without it the light in the room changes the answer."
             !skinPatch.usable ->
                 "Most of that box was not skin. Fill it with bare skin from the inner arm, " +
                     "and move out of direct sun."
@@ -269,6 +270,42 @@ data class SkinMeasurement(
         }
 
     companion object {
+        /**
+         * The arm in one box and the card in the other, whichever way round they are held.
+         *
+         * The card is grey and skin never is, so the box with less colour in it is the card. Only
+         * when that leaves one of the two unusable is the other way tried as well.
+         */
+        fun eitherWay(left: SkinPatchSampler.Patch, right: SkinPatchSampler.Patch): SkinMeasurement {
+            fun with(cardLeft: Boolean) = (if (cardLeft) from(right, left.pixels) else from(left, right.pixels)).copy(cardOnLeft = cardLeft)
+            val first = colour(left.pixels) < colour(right.pixels)
+            val likely = with(first)
+            if (likely.usedCard && likely.skinPatch.usable) return likely
+            return with(!first).takeIf { it.usedCard && it.skinPatch.usable } ?: likely
+        }
+
+        /**
+         * Whether that box really holds the grey card.
+         *
+         * Blown out or in deep shadow it corrects nothing. And skin that is corrected with a
+         * true card is still the colour of skin; corrected with other skin, or with cloth, it
+         * turns grey or worse. Before this was asked, anything at all in the box passed as the
+         * card, and the one card refused was a perfectly grey one, since it had nothing to correct.
+         */
+        private fun isCard(card: SkinFilters.FilteredPatch, skin: SkinFilters.FilteredPatch): Boolean {
+            val c = listOf(card.r, card.g, card.b)
+            if (c.any { it < 20 || it > 245 }) return false
+            if (skin.keptPixels < 100) return (c.max() - c.min()) < 0.4 * c.max()
+            return skin.r > skin.b && skin.r - minOf(skin.g, skin.b) > 0.15 * skin.r
+        }
+
+        /** How far from grey the middle pixel is, as a share of its brightness. */
+        private fun colour(pixels: IntArray): Double {
+            if (pixels.isEmpty()) return 1.0
+            val step = maxOf(1, pixels.size / 400)
+            return (pixels.indices step step).map { val p = pixels[it]; val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255; (maxOf(r, g, b) - minOf(r, g, b)) / maxOf(r, g, b, 1).toDouble() }.sorted().let { it[it.size / 2] }
+        }
+
         /**
          * Runs the whole pipeline.
          *
@@ -306,9 +343,7 @@ data class SkinMeasurement(
                 cardPatch = card,
                 lab = lab,
                 reading = SkinColorimetry.itaFrom(lab),
-                // A card that was found but judged unusable (blown, in shadow) yields unit
-                // gains, and a reading built on unit gains has not actually been corrected.
-                usedCard = card != null && gains != unit,
+                usedCard = card != null && isCard(card, balanced),
             )
         }
     }

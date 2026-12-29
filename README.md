@@ -41,8 +41,8 @@ It **does not diagnose**, and it never names a condition — not in the UI, not 
 Three specific restraints are worth stating because they cost capability:
 
 - **No saccade metrics.** A phone camera runs at 15–30 fps. Saccades are not resolvable at that rate, and neither is eye-region versus mouth fixation on a 6″ screen. The module reports only slow, robust quantities.
-- **No vitamin D level.** There is no validated non-invasive biomarker for vitamin D status. The 7-dehydrocholesterol reaction is driven by UV-B near 295 nm, which a phone sensor cannot see; circulating 25(OH)D sits four orders of magnitude below optical detectability. Module 3 reports *risk from documented factors*, not a concentration.
-- **No dose figures on screen.** Supplementation preparations differ by an order of magnitude, so printing "400 IU" invites a caregiver to convert wrongly. The app says "the daily drops"; the bottle and the health worker supply the amount. `MAX_SAFE_DAILY_IU = 400` is enforced in code and never exceeded.
+- **No vitamin D level.** There is no validated non-invasive biomarker for vitamin D status. The 7-dehydrocholesterol reaction is driven by UV-B near 295 nm, which a phone sensor cannot see; circulating 25(OH)D sits four orders of magnitude below optical detectability. Module 3 reports what was answered, seen and measured, not a concentration.
+- **No dose figures on screen.** Supplementation preparations differ by an order of magnitude, so printing "400 IU" invites a caregiver to convert wrongly. Since 0.43.0 module 3 gives no advice at all, about drops or anything else.
 
 ---
 
@@ -217,7 +217,7 @@ camera frame (RGBA_8888, AE + AWB locked, effects off)
 
 No contrast enhancement of any kind. CLAHE and similar rewrite `L*` per tile while leaving `b*` alone, corrupting the arctan ratio — the most common defect in published phone-ITA pipelines.
 
-### Layer 2 — Deficiency risk (modelled)
+### Layer 2 — Deficiency risk (archived since 0.43.0, not shown in the app)
 
 A weighted additive score over documented risk factors: skin type, time outdoors, covering, air quality, solar altitude for the latitude and date, supplementation adherence, prematurity, maternal status, dietary calcium and vitamin D. One interaction term — dark skin combined with little sun, because required exposure rises as available exposure falls.
 

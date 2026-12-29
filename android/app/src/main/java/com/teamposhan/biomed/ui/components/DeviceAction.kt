@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,7 +65,6 @@ import com.teamposhan.biomed.photometer.DeviceError
 import com.teamposhan.biomed.photometer.Lamp
 import com.teamposhan.biomed.photometer.Link
 import com.teamposhan.biomed.photometer.Photometer
-import com.teamposhan.biomed.photometer.PhotometerLink
 import com.teamposhan.biomed.text.fixed
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
@@ -132,6 +132,36 @@ fun DeviceSheet(photometer: Photometer, onClose: () -> Unit) = ModalBottomSheet(
             PermissionHint(photometer)
         }
         ConnectButton(photometer, Modifier.fillMaxWidth())
+        Practice(photometer)
+        if (link is Link.Off) Story(photometer)
+    }
+}
+
+/** With sample data: a made-up device for when there is no real one, and always told apart from it. */
+@Composable
+fun Practice(photometer: Photometer) {
+    if (!photometer.canPractise) return
+    val practising by photometer.practising.collectAsState()
+    if (practising) InfoBanner(tr("This is a practice device. Its numbers are made up."))
+    TextLink(if (practising) tr("Use the real device") else tr("No device here? Try it with a practice one")) { photometer.practise(!practising) }
+}
+
+/** What happened while connecting, for whoever helps. Folded away. */
+@Composable
+private fun Story(photometer: Photometer) {
+    val story by photometer.story.collectAsState()
+    if (story.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    TextLink(tr("What happened while connecting")) { open = !open }
+    if (open) Text(story.joinToString("\n"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Looks for the device by itself where it is needed, if it has been connected before and nothing has to be asked. */
+@Composable
+fun ConnectByItself(photometer: Photometer) {
+    val context = LocalContext.current
+    LaunchedEffect(photometer) {
+        if (photometer.known && photometer.missingPermissions(context).isEmpty() && (photometer.link.value as? Link.Off)?.let { it.problem == null } == true) photometer.connect()
     }
 }
 
@@ -139,7 +169,7 @@ fun DeviceSheet(photometer: Photometer, onClose: () -> Unit) = ModalBottomSheet(
 @Composable
 fun PermissionHint(photometer: Photometer) {
     val context = LocalContext.current
-    if (photometer !is PhotometerLink || PhotometerLink.allowed(context)) return
+    if (photometer.missingPermissions(context).isEmpty()) return
     InfoBanner(
         if (Build.VERSION.SDK_INT >= 31) tr("Your phone will ask to find nearby devices. Touch Allow. It is used only for the photometer.")
         else tr("Your phone will ask for your location. Touch Allow: this phone needs it to find a device nearby. Your place is not recorded for this."),
@@ -202,7 +232,8 @@ fun ConnectButton(photometer: Photometer, modifier: Modifier = Modifier) {
         off?.problem == Link.Problem.LOCATION_OFF -> PoshanPrimaryButton(tr("Turn Location on"), modifier) { runCatching { switchOn.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } }
         off?.problem == Link.Problem.BLUETOOTH_OFF -> PoshanPrimaryButton(tr("Turn Bluetooth on"), modifier) { runCatching { switchOn.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } }
         else -> PoshanPrimaryButton(tr("Connect the device"), modifier, icon = Icons.Filled.BluetoothConnected) {
-            if (photometer is PhotometerLink && !PhotometerLink.allowed(context)) ask.launch(PhotometerLink.permissions) else photometer.connect()
+            val missing = photometer.missingPermissions(context)
+            if (missing.isNotEmpty()) ask.launch(missing) else photometer.connect()
         }
     }
 }

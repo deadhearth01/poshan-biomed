@@ -60,7 +60,6 @@ import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.growth.SampleGrowthData
 import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
-import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
 import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.locale.AppLocale
 import com.teamposhan.biomed.text.epochDayOf
@@ -671,26 +670,22 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
         // ---- part 3 and vaccines ----------------------------------------------
 
         composable(Routes.VITAMIN_D) {
-            Page(nav, tr("Sunlight and vitamin D"), compact = true, actions = { DeviceAction() }) {
+            // The page inside says its name, so that the bar at the top always tells where one is.
+            var title by remember { mutableStateOf("") }
+            Page(nav, title.ifEmpty { tr("Sunlight and vitamin D") }, compact = true, actions = { DeviceAction() }) {
                 VitaminDScreen(
                     photometer = vm.photometer,
                     urineTest = session?.urineTest,
                     onUrineReadings = vm::setUrineReadings,
                     onForgetUrine = vm::forgetUrineTest,
                     ageMonths = visitAge,
-                    // Latitude drives the sun-window calculation, which is worked out offline.
-                    // Null simply hides that card.
-                    latitude = vm.lastKnownLatitude(),
                     answers = session?.vitaminDAnswers.orEmpty(),
-                    prophylaxisStatus = runCatching { ProphylaxisStatus.valueOf(session?.prophylaxisStatus ?: "NOT_ASKED") }.getOrDefault(ProphylaxisStatus.NOT_ASKED),
                     skinIta = session?.skinItaDegrees,
                     onSkinIta = { vm.setSkinIta(it) },
-                    onProphylaxisStatus = { vm.setProphylaxisStatus(it) },
                     onAnswer = { id, response -> vm.answerVitaminD(id, response) },
-                    onSave = {
-                        vm.completeVitaminD()
-                        home()
-                    },
+                    onSave = { vm.completeVitaminD() },
+                    onTitle = { title = it },
+                    onDone = { home() },
                 )
             }
         }

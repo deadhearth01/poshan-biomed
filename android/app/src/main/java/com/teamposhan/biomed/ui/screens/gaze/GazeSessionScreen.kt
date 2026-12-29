@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import android.util.Size
 import android.view.Surface
 import android.view.View
@@ -260,6 +261,7 @@ fun GazeSessionScreen(
     if (stage == Stage.WATCHING && running != null) LaunchedEffect(running) {
         var lastFace = System.nanoTime() / 1_000_000
         var sceneStart = -1L
+        var told = 0L
         while (!running.finished && !stop.value) withFrameNanos { ns ->
             val now = ns / 1_000_000
             while (true) {
@@ -267,7 +269,7 @@ fun GazeSessionScreen(
                 running.onFrame(s.frame)
                 if (s.frame.face) lastFace = now
                 latest.value = s
-                live?.add(s.frame, running.model)
+                live?.add(s.frame, running.model, LiveGaze.target(showing.value, s.frame.tMs - sceneStart))
                 signals.add(s.frame, live?.at)
             }
             if (stop.value) running.stop(now)
@@ -280,6 +282,12 @@ fun GazeSessionScreen(
                 showing.value = scene
                 part = running.part to running.parts
                 cued = scene?.let { Cued(it, running.part) } to running.coming?.let { Cued(it, running.part + 1) }
+            }
+            if (now - told > 3_000) {
+                told = now
+                val f = signals.frames
+                val lag = f.lastOrNull()?.let { now - it.tMs } ?: -1
+                Log.i("PoshanGaze", "scene ${scene?.let { it::class.simpleName }} pictures ${if (f.size < 2) 0 else (f.size - 1) * 1000 / (f.last().tMs - f.first().tMs).coerceAtLeast(1)}/s took ${latest.value?.tookMs} ms late $lag ms eyes ${if (f.isEmpty()) 0 else f.count { it.usable } * 100 / f.size}% calibration ${running.model.calibration.level} ${running.model.calibration.errorX?.toInt()}")
             }
             // The advanced view matters only while something is being scored.
             if (advanced && scene?.scored == true) advancedSeen = true
@@ -347,9 +355,10 @@ fun GazeSessionScreen(
 
         when (stage) {
             Stage.WATCHING -> {
-                WatchStage(cued.first, cued.second, figures, { clock.longValue }, Modifier.fillMaxSize()) {
-                    if (advanced) drawGaze(signals.gaze, time.longValue)
-                }
+                WatchStage(cued.first, cued.second, figures, { clock.longValue }, Modifier.fillMaxSize())
+                // On a sheet of its own, drawn when there is a new picture from the camera and not at
+                // every frame of the film: the film and the tracking share one graphics chip.
+                if (advanced) Canvas(Modifier.fillMaxSize()) { signals.changed.value; drawGaze(signals.gaze, time.longValue) }
                 FilmCount(part.first, part.second, Modifier.align(Alignment.TopCenter))
                 if (advanced) AdvancedPanel(
                     latest, signals,
@@ -533,7 +542,10 @@ private fun CameraFeed(camera: GazeCamera, small: Boolean) {
         future.addListener({
             runCatching {
                 val provider = future.get()
-                val preview = Preview.Builder().build().also { it.surfaceProvider = feed.surfaceProvider }
+                // The same shape as the pictures that are measured; in another shape the rings would sit beside the eyes.
+                val preview = Preview.Builder().setResolutionSelector(
+                    ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY).build(),
+                ).build().also { it.surfaceProvider = feed.surfaceProvider }
                 val analysis = ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)

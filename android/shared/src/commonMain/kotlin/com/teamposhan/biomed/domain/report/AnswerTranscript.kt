@@ -8,8 +8,7 @@ import com.teamposhan.biomed.domain.milestones.AgeBand
 import com.teamposhan.biomed.domain.milestones.MilestoneBank
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestion
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
-import com.teamposhan.biomed.domain.risk.RicketsSign
-import com.teamposhan.biomed.domain.risk.VitaminDCounselling
+import com.teamposhan.biomed.domain.risk.VitaminDQuestion
 import com.teamposhan.biomed.text.tr
 
 /**
@@ -132,20 +131,12 @@ object AnswerTranscript {
         val answers = session.vitaminDAnswers
         return listOf(
             Section(
-                title = tr("Signs of weak bones"),
-                subtitle = tr("From India's national child health screening list"),
-                entries = RicketsSign.forAge(ageMonths).map { Entry(it.id, tr(it.question), answers[it.id], worrying(answers[it.id]), tr(it.whatToLookFor)) },
-            ),
-            Section(
-                title = tr("Sun, food and drops"),
+                title = tr("Food, play and bones"),
                 subtitle = null,
-                entries = VitaminDCounselling.forAge(ageMonths).map { Entry(it.id, tr(it.question), answers[it.id], worrying(answers[it.id])) },
+                entries = VitaminDQuestion.forAge(ageMonths).map { Entry(it.id, tr(it.question), answers[it.id], it.noted(answers[it.id]), tr(it.hint)) },
             ),
         ).filter { it.hasAnything }
     }
-
-    /** For the questions of part 3, where every "yes" is a sign or a risk. */
-    private fun worrying(response: ResponseType?) = response != null && response != ResponseType.NOT_YET
 
     /** Everything that was asked and answered, by part, for the printed report and the table file. */
     fun all(child: ChildProfile, session: AssessmentSession): List<Pair<String, List<Section>>> {
