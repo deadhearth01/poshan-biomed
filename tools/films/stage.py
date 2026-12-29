@@ -10,6 +10,8 @@ def start(w, h, samples=48, fps=30, gpu=False):
         p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices()
         for d in p.devices: d.use = d.type == 'OPTIX'
         c.device = 'GPU'
+        if hasattr(c, 'denoising_use_gpu'): c.denoising_use_gpu = True
+        c.denoising_prefilter = 'FAST'; s.render.threads_mode = 'FIXED'; s.render.threads = 8
     s.render.use_persistent_data = True; s.render.resolution_x = w; s.render.resolution_y = h; s.render.fps = fps; s.view_settings.view_transform = 'Khronos PBR Neutral'; s.view_settings.exposure = -.1  # keeps strong colours strong
     return s
 

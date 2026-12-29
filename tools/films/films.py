@@ -10,7 +10,7 @@ import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cast import *; from animals import *; from garden import *; from toys import *; import stage
 
-FPS = 30
+FPS = 24
 smooth = lambda x: (lambda t: t * t * (3 - 2 * t))(float(np.clip(x, 0, 1)))
 def between(t, a, b, soft=.3): return smooth((t - a) / soft) * (1 - smooth((t - b + soft) / soft))
 def shut(t, seed, every=3.1):
@@ -22,7 +22,7 @@ spring = lambda t: 0. if t <= 0 else 1 - math.exp(-6 * t) * math.cos(11 * t)
 
 class Film:
     """w, h: picture. seconds. build() makes the scene, at(t) moves it, points() names what the app wants to know."""
-    w, h, alpha, samples = 1600, 720, False, 40
+    w, h, alpha, samples = 1600, 720, False, 24
     def points(self): return {}
 
 def look(height, z, x=0., tilt=0., sharp=True, w=1600, h=720):
@@ -59,9 +59,13 @@ class Talk(Film):
             s = 1 if who == 0 else -1; mine = turn >= 0 and turn < 6 and turn % 2 == who; o = w = r = 0.; e = 0.
             if mine: L = self.lines[turn]; i = min(len(L[0]) - 1, max(0, int(round(into * FPS)))); o, w, r = (float(v[i]) for v in L) if into * FPS < len(L[0]) - 1 else (0., 0., 0.); e = between(into, 0, self.TURN, .35)
             idle = math.sin(t * 1.5 + who * 2); beat = math.sin(into * 7.) if mine else 0.; up = e * (.5 + .5 * math.sin(into * 3.1 + turn))
-            hand = (s * (.62 + .20 * e) , -.12 - .42 * e, -.52 + (.62 + .42 * up) * e + .05 * beat * e); face = dict(open=.05 + .85 * o, wide=w, round=r, smile=.62 + .30 * (1 - o) if mine else .72, brow=.15 + .55 * e * (.4 + .6 * o), blink=shut(t, 5 + who), look=(.05 * idle, 0))
-            kid.pose(lean=(.030 * idle + s * .04 * e, -.10 * e), bob=.012 * idle, turn=s * .10 + .05 * idle + .06 * beat * e, nod=.05 * o * e - .02, tilt=s * .05 * idle * (.4 + e), **{'right' if who == 0 else 'left': hand if e > .01 else None}, face=face)
+            hand = (s * (.62 + .20 * e) , -.12 - .42 * e, -.52 + (.62 + .42 * up) * e + .05 * beat * e); face = dict(open=.05 + .85 * o, wide=w, round=r, smile=.62 + .30 * (1 - o) if mine else .72, brow=.15 + .45 * e * up, blink=shut(t, 5 + who), look=(.05 * idle, 0))
+            kid.pose(lean=(.030 * idle + s * .04 * e, -.10 * e), bob=.012 * idle, turn=s * .10 + .05 * idle + .06 * beat * e, nod=.03 * e * math.sin(into * 9.) - .02, tilt=s * .05 * idle * (.4 + e), **{'right' if who == 0 else 'left': hand if e > .01 else None}, face=face)
     def points(self): return {'left': self.a.head.root, 'right': self.k.head.root}
+    def part(self, t):
+        """The piece of the picture round the speaker's face, all that differs from the same film in another language; None while nobody talks."""
+        turn = int((t - self.LEAD) // self.TURN) if t >= self.LEAD else -1
+        return None if not 0 <= turn < 6 else ((.155, .465, .22, .86) if turn % 2 == 0 else (.535, .845, .22, .86))
 
 # ------------------------------------------------------------------ children or patterns
 
@@ -205,6 +209,10 @@ def main():
         if not want and film.alpha: continue
         if not want and 'only' in o: continue
         film.at(f / FPS); bpy.context.view_layer.update(); where[f] = {q: [round(v, 4) for v in (lambda c: (c.x, 1 - c.y))(world_to_camera_view(s, s.camera, p.matrix_world.translation))] for q, p in film.points().items()}
+        if 'faces' in o:  # only what the language changes
+            b = film.part(f / FPS)
+            if b is None: continue
+            r = s.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = b
         if want: stage.shoot(f'{out}/{f:04d}.png'); done += 1; print(f'{a[0]} {f + 1}/{n} {round((time.time() - t0) / done, 2)} s each', flush=True)
     if 'only' not in o and film.points() is not None and where: json.dump(dict(film=a[0], fps=FPS, frames=n, places=where), open(f'{out}/places.json', 'w'))
 if __name__ == '__main__': main()
