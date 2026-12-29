@@ -57,7 +57,7 @@ class PhotometerScreenTest {
 
     @Before fun stopTheClock() { rule.mainClock.autoAdvance = false }
 
-    private fun wait(ms: Long = 1_200) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms)); rule.mainClock.advanceTimeBy(700) }
+    private fun pass(ms: Long = 1_200) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms)); rule.mainClock.advanceTimeBy(700) }
     private fun press(text: String) { rule.onNodeWithText(text).performClick(); rule.mainClock.advanceTimeBy(200) }
     private fun sees(text: String) = rule.onNodeWithText(text, substring = true).assertExists(text)
 
@@ -91,47 +91,47 @@ class PhotometerScreenTest {
         press("Connect the device")
         rule.onAllNodesWithContentDescription("Looking for the device").onFirst().assertExists()
         shot("photometer-2-looking")
-        wait()
+        pass()
         rule.onAllNodesWithContentDescription("Device connected").onFirst().assertExists()
         sees("Step 1")
         shot("photometer-3-connected")
 
         press("Measure the clear tube")
         sees("Measuring"); shot("photometer-4-measuring")
-        wait()
+        pass()
         sees("Step 2"); sees("21480")
         assertNull("the clear tube alone is no result", test)
-        press("Measure the sample"); wait()
+        press("Measure the sample"); pass()
         assertEquals(0.208f, test!!.of(Lamp.GREEN)!!.density, 0.001f)
         sees("0.208"); sees("62.0%"); shot("photometer-5-green")
 
-        press("Yellow light"); wait()
+        press("Yellow light"); pass()
         sees("Step 1")
-        press("Measure the clear tube"); wait(); press("Measure the sample"); wait()
+        press("Measure the clear tube"); pass(); press("Measure the sample"); pass()
         assertEquals(515, test!!.of(Lamp.YELLOW)!!.nm)
         assertEquals("the green one stays", 0.208f, test!!.of(Lamp.GREEN)!!.density, 0.001f)
         sees("0.387"); shot("photometer-6-yellow")
 
-        press("Clear all readings"); wait()
+        press("Clear all readings"); pass()
         assertNull(test); sees("Step 1")
     }
 
     @Test fun `the drawer shows the device and its newest numbers`() {
         show()
         rule.onAllNodesWithContentDescription("Device not connected").onFirst().performClick()
-        wait(300); sees("Switch the photometer on."); shot("photometer-9-drawer-away")
-        rule.runOnUiThread { device.connect() }; wait()
-        rule.runOnUiThread { device.ask("i0") }; wait(); rule.runOnUiThread { device.ask("i") }; wait()
+        pass(300); sees("Switch the photometer on."); shot("photometer-9-drawer-away")
+        rule.runOnUiThread { device.connect() }; pass()
+        rule.runOnUiThread { device.ask("i0") }; pass(); rule.runOnUiThread { device.ask("i") }; pass()
         sees("Newest readings"); shot("photometer-10-drawer-here")
         rule.onAllNodesWithText("0.208").assertCountEquals(2)
-        press("Disconnect"); wait(300)
+        press("Disconnect"); pass(300)
         sees("Switch the photometer on.")
     }
 
     @Test fun `what the device refuses is said in words`() {
-        show(); press("Connect the device"); wait()
+        show(); press("Connect the device"); pass()
         device.nextError = DeviceError.NO_LIGHT
-        press("Measure the clear tube"); wait()
+        press("Measure the clear tube"); pass()
         sees("No light comes through the clear tube"); shot("photometer-7-refused")
         press("Measure the clear tube")
         rule.onNodeWithText("Measure the clear tube").assertIsNotEnabled()
