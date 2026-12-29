@@ -50,6 +50,12 @@ class PhotometerTest {
         assertEquals(0.004f, DeviceState.decode(packet(lamp = 1, i0 = 1f, i = 1f, od = 0.004f))!!.density)
     }
 
+    @Test fun `the first code of the device is recognised by its wavelengths`() {
+        assertTrue(DeviceState.decode(packet(nm1 = 590, nm2 = 515))!!.outdated)
+        assertTrue(!DeviceState.decode(packet(nm1 = 515, nm2 = 590))!!.outdated)
+        assertTrue(!DeviceState.decode(packet(nm1 = 0, nm2 = 0))!!.outdated)
+    }
+
     @Test fun `every problem has words`() {
         assertTrue(DeviceError.entries.filter { it != DeviceError.NONE }.all { it.said.length > 10 } && Link.Problem.entries.all { it.said.length > 10 })
     }

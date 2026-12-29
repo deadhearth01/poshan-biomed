@@ -1660,7 +1660,7 @@ Light held back (OD)	ఆగిన వెలుగు (OD)
 {0} of the light comes through	{0} వెలుగు బయటకు వస్తుంది
 Step 1: put in the clear tube, close the lid and measure it.	మొదట: ఖాళీ నీటి ట్యూబ్ పెట్టి, మూత మూసి కొలవండి.
 Step 2: put in the tube with the baby's urine, close the lid and measure it.	తర్వాత: బిడ్డ మూత్రం ఉన్న ట్యూబ్ పెట్టి, మూత మూసి కొలవండి.
-Clear tube	ఖాళీ నీటి ట్యూబ్
+Clear tube	స్వచ్ఛమైన గొట్టం
 Sample	నమూనా
 Wavelength	తరంగ పొడవు
 Measure the clear tube	ఖాళీ నీటి ట్యూబ్ కొలవండి
@@ -1766,3 +1766,19 @@ Plays outside on most days	ఎక్కువ రోజులు బయట ఆ�
 Swollen wrists or ankles	ఉబ్బిన మణికట్లు లేదా చీలమండలు
 Legs more bent than usual	కాళ్లు మామూలు కంటే ఎక్కువ వంకర
 Put the grey card in one of the boxes	బూడిద రంగు కార్డును ఏదో ఒక పెట్టెలో ఉంచండి
+Measure again now	ఇప్పుడు మళ్లీ కొలవండి
+Light (I)	వెలుతురు (I)
+Density (OD)	చిక్కదనం (OD)
+Comes through	దాటి వచ్చింది
+Measuring now. The graph goes on afterwards.	ఇప్పుడు కొలుస్తోంది. ఆ తర్వాత గ్రాఫ్ కొనసాగుతుంది.
+The device measures the dark first. This takes a few seconds.	పరికరం ముందుగా చీకటిని కొలుస్తుంది. దీనికి కొన్ని సెకన్లు పడుతుంది.
+Not calibrated yet, so this is compared with what was in the device at the start.	పరికరం ఇంకా సిద్ధం చేయలేదు, అందుకే మొదట పరికరంలో ఉన్నదానితో పోలుస్తోంది.
+now	ఇప్పుడు
+No reading yet	ఇంకా కొలత లేదు
+See the live graph	లైవ్ గ్రాఫ్ చూడండి
+This photometer has old code: it measures the green light at {0} nm and not at {1} nm. Put the new code on it before you trust its numbers.	ఈ ఫోటోమీటర్‌లో పాత ప్రోగ్రామ్ ఉంది: ఇది ఆకుపచ్చ వెలుతురును {1} nm దగ్గర కాకుండా {0} nm దగ్గర కొలుస్తోంది. దీని సంఖ్యలను నమ్మే ముందు కొత్త ప్రోగ్రామ్ వేయండి.
+Graph	గ్రాఫ్
+Numbers	సంఖ్యలు
+Density	చిక్కదనం
+Light coming through now	ఇప్పుడు దాటి వస్తున్న వెలుతురు
+Light through the clear tube	స్వచ్ఛమైన గొట్టం దాటిన వెలుతురు

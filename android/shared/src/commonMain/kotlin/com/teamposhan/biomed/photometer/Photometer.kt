@@ -49,6 +49,12 @@ data class DeviceState(
 ) {
     fun nmOf(lamp: Lamp) = nm.getOrNull(lamp.channel - 1)?.takeIf { it in 300..1_100 } ?: lamp.nm
 
+    /**
+     * The device has its first code, which looks at the green light through the yellow part of its
+     * sensor and the other way round. Its numbers cannot be put right here: they were measured there.
+     */
+    val outdated: Boolean get() = Lamp.entries.any { nmOf(it) != it.nm }
+
     companion object {
         const val SIZE = 20
 
@@ -120,6 +126,7 @@ sealed interface Link {
         val trouble: Trouble? = null,
         val calibrations: Map<Lamp, Calibration> = emptyMap(),
         val calibrated: Boolean = false,
+        val live: Live? = null,
     ) : Link
 
     enum class Problem {

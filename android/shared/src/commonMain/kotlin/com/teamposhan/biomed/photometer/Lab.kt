@@ -54,6 +54,12 @@ data class Work(val task: Task, val lamp: Lamp, val doing: Doing, val step: Int,
     enum class Doing { DARK, LIGHT, CHECK }
 }
 
+/** One reading while watching: the light that came through, and the density if there was enough light to tell. */
+data class LivePoint(val at: Long, val sample: Float, val density: Float?)
+
+/** What is seen while somebody watches the device live, with one lamp. Never kept with a visit. */
+data class Live(val lamp: Lamp, val points: List<LivePoint> = emptyList(), val error: DeviceError = DeviceError.NONE)
+
 /**
  * Leads the device through a calibration or a measurement and follows what it says.
  *
@@ -70,6 +76,11 @@ data class Work(val task: Task, val lamp: Lamp, val doing: Doing, val step: Int,
  *
  * The device remembers its last sample until it is told to forget, and that may have been
  * another child's. Only what was asked for here is handed on.
+ *
+ * The device measures only when it is told to and is silent in between. So while somebody
+ * watches it live, a sample is asked for again as soon as the last one is there. A calibration
+ * or a measurement always goes first, and watching never takes a new zero once there is a
+ * calibration: that would quietly change what every sample is compared with.
  */
 class Lab(private val clock: () -> Long) {
     private enum class Act { CHOOSE, ZERO, CHECK, SAMPLE }
@@ -101,11 +112,78 @@ class Lab(private val clock: () -> Long) {
     private var before: DeviceState? = null
     private val taken = ArrayList<UrineReading>()
 
+    /** The lamp somebody watches live; null when nobody does. */
+    private var watched: Lamp? = null
+    private var live: Live? = null
+
+    /** The zero that is only for watching no longer fits: too much light for it, or it is to be taken again. */
+    private var tooBright = false
+    private var renew = false
+
+    /** The command of watching that has not been answered yet. */
+    private var asked: String? = null
+
+    /** An answer is awaited, so silence means that something is wrong. */
+    val waiting: Boolean get() = work != null || asked != null
+
+    /** Watches with [lamp] from now on, or no more; the first command, if it can begin at once. */
+    fun watch(lamp: Lamp?): String? {
+        if (lamp != watched) { watched = lamp; tooBright = false; renew = false; live = lamp?.let { Live(it) } }
+        return follow()
+    }
+
+    /**
+     * Starts the watching over: the dark is measured anew by choosing the lamp again, as the
+     * device's own instructions ask after the lid or the light in the room has changed. Without a
+     * calibration the zero is taken anew as well.
+     */
+    fun refresh(): String? {
+        val lamp = watched ?: return null
+        live = Live(lamp)
+        renew = true
+        return follow()
+    }
+
+    private fun follow(): String? {
+        val s = state ?: return null
+        val lamp = watched ?: return null
+        if (waiting || s.busy || !s.sensorOk) return null
+        val command = when {
+            s.lamp != lamp || renew -> lamp.select.also { if (renew && lamp !in calibrations) tooBright = true; renew = false }
+            // Without a zero the device measures nothing. If it lost the one of the calibration, that is over.
+            s.clear == null -> DeviceCommand.CLEAR_TUBE.also { calibrations = calibrations - lamp }
+            tooBright && lamp !in calibrations -> DeviceCommand.CLEAR_TUBE
+            else -> DeviceCommand.SAMPLE
+        }
+        asked = command
+        sawBusy = false
+        before = s
+        return command
+    }
+
+    private fun seen(s: DeviceState) {
+        val command = asked ?: return
+        val old = before
+        // Still on its way: the message is from before.
+        if (!sawBusy && old != null && s.lamp == old.lamp && s.clear == old.clear && s.sample == old.sample && s.error == old.error) return
+        asked = null
+        val now = live ?: return
+        if (s.lamp != now.lamp) return
+        if (command != now.lamp.select) tooBright = s.error == DeviceError.SATURATED
+        val point = when {
+            command != DeviceCommand.SAMPLE -> null
+            s.sample != null -> LivePoint(clock(), s.sample, s.density)
+            s.error == DeviceError.TOO_DARK -> LivePoint(clock(), 0f, null)
+            else -> null
+        }
+        live = now.copy(points = if (point == null) now.points else now.points.filter { point.at - it.at <= LIVE_MS } + point, error = s.error)
+    }
+
     /** Begins; the first command, or null if it cannot begin now. */
     fun start(wanted: Task): String? {
         val s = state ?: return null
         if (work != null) return null
-        if (s.busy) { next = wanted; return null }
+        if (s.busy || asked != null) { next = wanted; return null }
         next = null
         if (!s.sensorOk) { trouble = Trouble(wanted, null, Trouble.Why.REFUSED, DeviceError.SENSOR); return null }
         if (wanted == Task.MEASURE && !calibrated) { trouble = Trouble(wanted, null, Trouble.Why.REFUSED, DeviceError.NEED_CLEAR); return null }
@@ -129,17 +207,24 @@ class Lab(private val clock: () -> Long) {
     /** What came of one message: the next command to send, and the readings of a measurement that is complete. */
     class Answer(val next: String? = null, val finished: List<UrineReading> = emptyList())
 
-    fun heard(s: DeviceState): Answer {
+    fun heard(s: DeviceState): Answer = lead(s).let { if (it.next != null) it else Answer(follow(), it.finished) }
+
+    private fun lead(s: DeviceState): Answer {
         state = s
         s.lamp?.let { lamps = lamps + (it to s) }
         if (!s.sensorOk) {
             // Its readings may be from before the sensor was away.
             calibrations = emptyMap()
             next = null
+            asked = null
             if (work != null) stop(Trouble.Why.REFUSED, DeviceError.SENSOR)
             return Answer()
         }
-        if (work == null) return Answer(if (s.busy) null else next?.let(::start))
+        if (work == null) {
+            if (s.busy) { sawBusy = true; return Answer() }
+            seen(s)
+            return Answer(if (asked == null) next?.let(::start) else null)
+        }
         val step = steps[at]
         if (s.busy) { sawBusy = true; return Answer() }
         if (s.lamp != step.lamp) return Answer()
@@ -178,8 +263,12 @@ class Lab(private val clock: () -> Long) {
         return Answer(finished = if (task == Task.MEASURE) taken.toList() else emptyList())
     }
 
-    /** Called when the device has said nothing for longer than any measurement takes. */
-    fun silent() { if (work != null) stop(Trouble.Why.SILENT) }
+    /** Called when the device has said nothing for longer than any measurement takes; what to try next. */
+    fun silent(): String? {
+        if (work != null) stop(Trouble.Why.SILENT)
+        asked = null
+        return next?.let(::start) ?: follow()
+    }
 
     private fun stop(why: Trouble.Why, error: DeviceError = DeviceError.NONE) {
         val step = steps.getOrNull(at)
@@ -192,7 +281,14 @@ class Lab(private val clock: () -> Long) {
     /** The connection ended. What the device was calibrated to is not known any more when it comes back. */
     fun ended() {
         state = null; lamps = emptyMap(); work = null; next = null; trouble = null; calibrations = emptyMap(); taken.clear()
+        // Whoever watches goes on watching when it comes back, from an empty graph.
+        asked = null; tooBright = false; renew = false; live = watched?.let { Live(it) }
     }
 
-    fun link(): Link.On? = state?.let { Link.On(it, lamps, work ?: next?.let { t -> Work(t, Lamp.GREEN, Work.Doing.DARK, 0, 6) }, trouble, calibrations, calibrated) }
+    fun link(): Link.On? = state?.let { Link.On(it, lamps, work ?: next?.let { t -> Work(t, Lamp.GREEN, Work.Doing.DARK, 0, 6) }, trouble, calibrations, calibrated, live) }
+
+    companion object {
+        /** How far back the live graph goes. */
+        const val LIVE_MS = 30_000L
+    }
 }

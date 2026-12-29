@@ -31,6 +31,8 @@ class SamplePhotometer(private val real: Photometer, private val made: Photomete
     override val story get() = real.story
     override val known get() = !practising.value && real.known
 
+    private var watched: Lamp? = null
+
     init {
         scope.launch { real.finished.collect { if (!practising.value) finished.tryEmit(it) } }
         scope.launch { made.finished.collect { if (practising.value) finished.tryEmit(it) } }
@@ -38,13 +40,17 @@ class SamplePhotometer(private val real: Photometer, private val made: Photomete
 
     override fun practise(on: Boolean) {
         if (practising.value == on) return
+        now.watch(null)
         now.disconnect()
         practising.value = on
+        now.watch(watched)
         if (on) made.connect()
     }
 
     override fun connect() = now.connect()
     override fun disconnect() = now.disconnect()
     override fun start(task: Task) = now.start(task)
+    override fun refresh() = now.refresh()
+    override fun watch(lamp: Lamp?) { watched = lamp; now.watch(lamp) }
     override fun missingPermissions(context: Context) = now.missingPermissions(context)
 }

@@ -3,6 +3,7 @@ package com.teamposhan.biomed.photometer
 import android.os.Handler
 import android.os.Looper
 import kotlin.math.log10
+import kotlin.math.sin
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -16,6 +17,7 @@ class PracticePhotometer(private val takesMs: Long = 900, private val clock: () 
     private val main = Handler(Looper.getMainLooper())
     private val lab = Lab(clock)
     private var lamp = Lamp.GREEN
+    private var count = 0
     private val clear = HashMap<Lamp, Float>()
     private val sample = HashMap<Lamp, Float>()
 
@@ -37,6 +39,10 @@ class PracticePhotometer(private val takesMs: Long = 900, private val clock: () 
         if (first != null) run(first)
     }
 
+    override fun watch(lamp: Lamp?) = begin(lab.watch(lamp))
+    override fun refresh() = begin(lab.refresh())
+    private fun begin(first: String?) { if (link.value is Link.On) lab.link()?.let { link.value = it }; if (first != null) run(first) }
+
     private fun run(command: String) {
         if (command == "1" || command == "2") { lamp = Lamp.entries.first { it.select == command }; hear(state(busy = true)); main.postDelayed({ hear(state()) }, takesMs); return }
         hear(state(busy = true))
@@ -44,7 +50,11 @@ class PracticePhotometer(private val takesMs: Long = 900, private val clock: () 
             val error = nextError.also { nextError = DeviceError.NONE }
             if (error == DeviceError.NONE) {
                 if (command == DeviceCommand.CLEAR_TUBE) { clear[lamp] = if (lamp == Lamp.GREEN) 21_480f else 18_960f; sample.remove(lamp) }
-                else sample[lamp] = clear.getValue(lamp) * if (lab.work?.task == Task.CALIBRATE) 1f else if (lamp == Lamp.GREEN) 0.62f else 0.41f
+                else {
+                    // Watched live it moves a little, as a real one does.
+                    val sway = if (lab.work == null) 0.03f * sin(count++ * 0.7f) else 0f
+                    sample[lamp] = clear.getValue(lamp) * (sway + if (lab.work?.task == Task.CALIBRATE) 1f else if (lamp == Lamp.GREEN) 0.62f else 0.41f)
+                }
             }
             hear(state(error))
         }, takesMs)

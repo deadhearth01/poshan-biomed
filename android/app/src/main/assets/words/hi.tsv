@@ -1660,7 +1660,7 @@ Light held back (OD)	रोकी गई रोशनी (OD)
 {0} of the light comes through	{0} रोशनी पार आती है
 Step 1: put in the clear tube, close the lid and measure it.	कदम 1: साफ़ ट्यूब रखें, ढक्कन बंद करें और नापें।
 Step 2: put in the tube with the baby's urine, close the lid and measure it.	कदम 2: शिशु के पेशाब वाली ट्यूब रखें, ढक्कन बंद करें और नापें।
-Clear tube	साफ़ ट्यूब
+Clear tube	साफ़ नली
 Sample	नमूना
 Wavelength	तरंग लंबाई
 Measure the clear tube	साफ़ ट्यूब नापें
@@ -1766,3 +1766,19 @@ Plays outside on most days	ज़्यादातर दिन बाहर �
 Swollen wrists or ankles	सूजी हुई कलाइयाँ या टखने
 Legs more bent than usual	पैर सामान्य से ज़्यादा टेढ़े
 Put the grey card in one of the boxes	स्लेटी कार्ड को किसी एक खाने में रखें
+Measure again now	अभी फिर से नापें
+Light (I)	रोशनी (I)
+Density (OD)	गाढ़ापन (OD)
+Comes through	पार आई रोशनी
+Measuring now. The graph goes on afterwards.	अभी नापा जा रहा है। ग्राफ़ इसके बाद चलता रहेगा।
+The device measures the dark first. This takes a few seconds.	यंत्र पहले अँधेरा नापता है। इसमें कुछ सेकंड लगते हैं।
+Not calibrated yet, so this is compared with what was in the device at the start.	यंत्र अभी तैयार नहीं किया गया है, इसलिए तुलना उससे हो रही है जो शुरू में यंत्र में था।
+now	अभी
+No reading yet	अभी कोई नाप नहीं
+See the live graph	लाइव ग्राफ़ देखें
+This photometer has old code: it measures the green light at {0} nm and not at {1} nm. Put the new code on it before you trust its numbers.	इस फ़ोटोमीटर में पुराना प्रोग्राम है: यह हरी रोशनी को {1} nm की जगह {0} nm पर नापता है। इसके अंकों पर भरोसा करने से पहले इसमें नया प्रोग्राम डालें।
+Graph	ग्राफ़
+Numbers	अंक
+Density	गाढ़ापन
+Light coming through now	अभी पार आती रोशनी
+Light through the clear tube	साफ़ नली से पार आई रोशनी

@@ -192,6 +192,76 @@ class LabTest {
         assertEquals(2, play(lab.start(Task.MEASURE)).size)
     }
 
+    /** Hears and answers for [turns] commands; the readings of a measurement, if one was finished on the way. */
+    private fun live(first: String?, turns: Int): Pair<String?, List<UrineReading>> {
+        var next = first
+        var got = emptyList<UrineReading>()
+        repeat(turns) {
+            val messages = device.run(next ?: return next to got)
+            next = null
+            now += 700
+            for (m in messages) lab.heard(m).let { a -> a.next?.let { next = it }; if (a.finished.isNotEmpty()) got = a.finished }
+        }
+        return next to got
+    }
+
+    @Test fun `watched live the numbers keep coming and follow what is in the device`() {
+        connected(); play(lab.start(Task.CALIBRATE)); val zero = lab.calibrations
+        var (next, _) = live(lab.watch(Lamp.GREEN), 10)
+        assertTrue(lab.link()!!.live!!.points.size >= 8)
+        assertEquals(0f, lab.link()!!.live!!.points.last().density!!, 0.001f)
+        device.lets = { 0.5f }
+        next = live(next, 3).first
+        assertEquals(0.301f, lab.link()!!.live!!.points.last().density!!, 0.001f, "the tube was changed while watching")
+        next = live(next, 200).first
+        val points = lab.link()!!.live!!.points
+        assertTrue(points.size in 30..45 && points.last().at - points.first().at <= Lab.LIVE_MS, "${points.size}")
+        assertEquals(zero, lab.calibrations); assertTrue(device.commands.count { it == "i0" } == 2, "watching never takes a new zero")
+        lab.watch(null); val sent = device.commands.size
+        live(next, 5); assertEquals(sent + 1, device.commands.size, "only what was on its way"); assertNull(lab.link()!!.live)
+    }
+
+    @Test fun `a measurement goes before watching, and watching goes on after it`() {
+        connected(); play(lab.start(Task.CALIBRATE)); device.lets = { 0.25f }
+        val (next, _) = live(lab.watch(Lamp.GREEN), 4)
+        val before = lab.link()!!.live!!.points.size
+        assertNull(lab.start(Task.MEASURE), "a reading is on its way"); assertNotNull(lab.link()!!.work)
+        val (after, got) = live(next, 8)
+        assertEquals(listOf(Lamp.GREEN, Lamp.YELLOW), got.map { it.lamp }); assertTrue(got.all { kotlin.math.abs(it.density - 0.602f) < 0.001f })
+        live(after, 3)
+        assertNull(lab.work); assertTrue(lab.link()!!.live!!.points.size > before)
+    }
+
+    @Test fun `without a calibration it is watched against what was there first`() {
+        connected(); device.lets = { 0.001f }
+        var (next, _) = live(lab.watch(Lamp.YELLOW), 3)
+        assertEquals(DeviceError.NO_LIGHT, lab.link()!!.live!!.error); assertEquals(emptyList(), lab.link()!!.live!!.points)
+        device.lets = { 0.8f }; next = live(next, 4).first
+        assertTrue(lab.link()!!.live!!.points.isNotEmpty()); assertTrue(!lab.calibrated)
+        device.lets = { 0.0001f }; next = live(next, 1).first
+        assertEquals(LivePoint(now, 0f, null), lab.link()!!.live!!.points.last(), "dark is the floor of the graph, not a gap")
+        assertEquals("i", next)
+    }
+
+    @Test fun `refresh measures the dark anew, and the zero only if it is not the calibration's`() {
+        connected(); var next = live(lab.watch(Lamp.GREEN), 5).first
+        device.commands.clear(); assertNull(lab.refresh(), "one is on its way"); assertEquals(emptyList(), lab.link()!!.live!!.points)
+        next = live(next, 5).first
+        assertEquals(listOf("i", "1", "i0", "i", "i"), device.commands)
+        lab.watch(null); live(next, 2); play(lab.start(Task.CALIBRATE)); next = live(lab.watch(Lamp.GREEN), 5).first
+        device.commands.clear(); lab.refresh(); live(next, 4)
+        assertEquals(listOf("i", "1", "i", "i"), device.commands); assertTrue(lab.calibrated)
+    }
+
+    @Test fun `silence and a lost connection do not end the watching`() {
+        connected(); play(lab.start(Task.CALIBRATE))
+        assertEquals("1", lab.watch(Lamp.GREEN)); assertTrue(lab.waiting)
+        assertNull(lab.watch(Lamp.GREEN), "asked once is enough")
+        assertEquals("1", lab.silent()); assertNull(lab.trouble)
+        lab.ended(); assertTrue(!lab.waiting)
+        assertNotNull(lab.heard(device.run("2").last()).next)
+    }
+
     @Test fun `little light is noted`() {
         connected(); device.bright = { 900f }; play(lab.start(Task.CALIBRATE))
         assertTrue(lab.calibrated); assertEquals(Calibration.Light.WEAK, lab.calibrations.getValue(Lamp.GREEN).light)

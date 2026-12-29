@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -30,6 +31,7 @@ import com.teamposhan.biomed.photometer.Lamp
 import com.teamposhan.biomed.photometer.PracticePhotometer
 import com.teamposhan.biomed.photometer.UrineReading
 import com.teamposhan.biomed.photometer.UrineTest
+import com.teamposhan.biomed.text.fixed
 import com.teamposhan.biomed.ui.components.DeviceAction
 import com.teamposhan.biomed.ui.components.WithPhotometer
 import com.teamposhan.biomed.ui.screens.UrineTestSection
@@ -38,6 +40,7 @@ import com.teamposhan.biomed.ui.theme.PoshanTheme
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -55,7 +58,7 @@ import java.time.Duration
 @Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h2300dp-port-xhdpi")
 class PhotometerScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
-    private val device = PracticePhotometer(takesMs = 1_000)
+    private val device = PracticePhotometer(takesMs = 1_000, clock = android.os.SystemClock::elapsedRealtime)
     private var test by mutableStateOf<UrineTest?>(null)
 
     @Before fun stopTheClock() { rule.mainClock.autoAdvance = false }
@@ -140,8 +143,29 @@ class PhotometerScreenTest {
         pass(300); sees("Switch the photometer on."); shot("photometer-9-drawer-away")
         rule.runOnUiThread { device.connect() }; pass()
         rule.runOnUiThread { device.start(com.teamposhan.biomed.photometer.Task.CALIBRATE) }; work(8)
-        sees("Live from the device"); sees("Calibrated and ready for a sample"); shot("photometer-10-drawer-here")
+        sees("Live from the device"); repeat(28) { pass(1_050) }
+        sees("Calibrated and ready for a sample"); shot("photometer-10-drawer-here")
         rule.onAllNodesWithText("21480").onFirst().assertExists()
+        fun points() = (device.link.value as com.teamposhan.biomed.photometer.Link.On).live!!.points
+        assertTrue("${points().size}", points().size >= 10)
+        assertTrue("they move", points().map { it.sample }.distinct().size > 5)
+
+        press("Density (OD)"); shot("photometer-12-live-density")
+        rule.onAllNodesWithContentDescription("Measure again now").onFirst().performClick(); pass(200)
+        assertEquals("the graph starts over", 0, points().size); shot("photometer-13-live-refreshed")
+        repeat(5) { pass(1_050) }; assertTrue(points().isNotEmpty())
+        // The page under the drawer names the lamps as well.
+        rule.onNode(hasText("Yellow light") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick(); repeat(9) { pass(1_050) }
+        assertEquals(Lamp.YELLOW, (device.link.value as com.teamposhan.biomed.photometer.Link.On).live!!.lamp); assertTrue(points().isNotEmpty())
+        press("Light (I)"); shot("photometer-14-live-yellow")
+        assertNull("watching is no result", test)
+
+        press("Numbers"); pass(1_050); rule.onAllNodesWithText("Density (OD)").assertCountEquals(0)
+        sees("Light coming through now"); shot("photometer-15-live-numbers")
+        val before = points().last().sample; repeat(2) { pass(1_050) }
+        assertTrue("the numbers go on", points().last().sample != before)
+        rule.onAllNodesWithText(points().last().sample.fixed(0)).onFirst().assertExists()
+        press("Graph"); pass(300); sees("Density (OD)")
     }
 
     @Test fun `what the device refuses is said in words`() {

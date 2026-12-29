@@ -80,8 +80,10 @@ import com.teamposhan.biomed.text.fixed
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.ConnectButton
 import com.teamposhan.biomed.ui.components.ConnectByItself
+import com.teamposhan.biomed.ui.components.OldCode
 import com.teamposhan.biomed.ui.components.Practice
 import com.teamposhan.biomed.ui.components.DeviceLight
+import com.teamposhan.biomed.ui.components.DeviceSheet
 import com.teamposhan.biomed.ui.components.DeviceStanding
 import com.teamposhan.biomed.ui.components.GuideArt
 import com.teamposhan.biomed.ui.components.PermissionHint
@@ -119,7 +121,14 @@ fun UrineTestSection(photometer: Photometer, test: UrineTest?, onReadings: (List
     val phase = when { on == null -> Phase.AWAY; on.work != null -> Phase.WORKING; !on.calibrated -> Phase.ZERO; else -> Phase.SAMPLE }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (on != null) { Connected(on, photometer); Practice(photometer) }
+        if (on != null) {
+            var watching by remember { mutableStateOf(false) }
+            Connected(on, photometer)
+            OldCode(on)
+            TextLink(tr("See the live graph")) { watching = true }
+            Practice(photometer)
+            if (watching) DeviceSheet(photometer) { watching = false }
+        }
         // A result is what they came for: it stands first, and measuring again below it.
         AnimatedVisibility(done && phase != Phase.WORKING) { if (test != null) UrineResult(test, onForget) }
         PoshanCard {

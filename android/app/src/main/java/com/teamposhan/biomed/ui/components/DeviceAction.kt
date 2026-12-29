@@ -121,9 +121,10 @@ fun DeviceSheet(photometer: Photometer, onClose: () -> Unit) = ModalBottomSheet(
     val link by photometer.link.collectAsState()
     val on = link as? Link.On
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) {
-        GuideArt(deviceArt(link), ratio = 1.5f, turn = 1)
+        // Connected, the graph is what one came for, and has the room.
+        if (on == null) GuideArt(deviceArt(link), ratio = 1.5f, turn = 1)
         DeviceStanding(link)
-        if (on != null) LiveValues(on)
+        if (on != null) { OldCode(on); LiveView(on, photometer) }
         else if (link is Link.Off) {
             for (step in listOf(tr("Switch the photometer on."), tr("Keep it within a few steps of the phone."), tr("Only one phone can use it at a time."))) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.padding(top = 9.dp).size(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
@@ -135,6 +136,12 @@ fun DeviceSheet(photometer: Photometer, onClose: () -> Unit) = ModalBottomSheet(
         Practice(photometer)
         if (link is Link.Off) Story(photometer)
     }
+}
+
+/** Said wherever numbers of the device are shown: with its first code it measures with the wrong part of the sensor. */
+@Composable
+fun OldCode(on: Link.On) {
+    if (on.state.outdated) InfoBanner(tr("This photometer has old code: it measures the green light at {0} nm and not at {1} nm. Put the new code on it before you trust its numbers.", on.state.nmOf(Lamp.GREEN), Lamp.GREEN.nm))
 }
 
 /** With sample data: a made-up device for when there is no real one, and always told apart from it. */
@@ -174,28 +181,6 @@ fun PermissionHint(photometer: Photometer) {
         if (Build.VERSION.SDK_INT >= 31) tr("Your phone will ask to find nearby devices. Touch Allow. It is used only for the photometer.")
         else tr("Your phone will ask for your location. Touch Allow: this phone needs it to find a device nearby. Your place is not recorded for this."),
     )
-}
-
-/** The newest numbers of the device, light by light. They change whenever it measures. */
-@Composable
-private fun LiveValues(on: Link.On) = Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp), Arrangement.spacedBy(10.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (on.state.busy) tr("Measuring now") else tr("Live from the device"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        for (head in listOf("I₀", "I", "OD")) Text(head, Modifier.width(58.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    for (lamp in Lamp.entries) {
-        val s = on.lamps[lamp]
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(12.dp).background(if (lamp == Lamp.GREEN) Color(0xFF00A56A) else Color(0xFFFFC800), CircleShape))
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(if (lamp == Lamp.GREEN) tr("Green light") else tr("Yellow light"), style = MaterialTheme.typography.bodyLarge)
-                Text("${s?.nmOf(lamp) ?: lamp.nm} nm", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            for (v in listOf(s?.clear?.fixed(0), s?.sample?.fixed(0), s?.density?.fixed(3))) Text(v ?: "–", Modifier.width(58.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        }
-    }
-    Text(if (on.calibrated) tr("Calibrated and ready for a sample") else tr("Not calibrated yet. The urine test in part 3 leads you through it."), style = MaterialTheme.typography.bodyMedium, color = if (on.calibrated) Here else MaterialTheme.colorScheme.onSurfaceVariant)
-    if (on.state.error != DeviceError.NONE) Text(on.state.error.said, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable

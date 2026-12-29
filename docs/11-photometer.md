@@ -86,3 +86,18 @@ only then sends the next, because the device drops commands when more than four 
    the phone's log: `adb logcat -s Photometer`.
 3. "not found among N devices nearby" with N above 0: the phone's Bluetooth works and the photometer is
    off, too far away or taken by somebody else.
+
+## Live graph, since 0.44.0
+
+The device measures only when it is told to. While the drawer is open, `Lab.watch()` therefore asks for
+a sample (`i`) again as soon as the last one is there: about every 0.7 seconds with the newer device
+code, about every 2 seconds with the first one. The graph shows the last half minute, as light (I) or
+as density (OD), one lamp at a time.
+
+* A calibration or a measurement goes first; watching goes on after it.
+* Watching never takes a new zero (`i0`) for a lamp that is calibrated.
+* The round button measures the dark anew and empties the graph (`Lab.refresh()`).
+* "Numbers" shows the same readings as four large values instead of the graph.
+* Nothing that is seen live is kept with a visit.
+* A device that reports 590 nm for its green lamp has the first code. It looks at each lamp through the
+  wrong part of the sensor, so its numbers cannot be corrected in the app; the app says so.

@@ -42,6 +42,12 @@ interface Photometer {
     /** Calibrates, or measures the sample, with both lamps; [Link.On.work] follows it. */
     fun start(task: Task)
 
+    /** Measures again and again with [lamp] for as long as somebody watches; null ends it. [Link.On.live] has the readings. */
+    fun watch(lamp: Lamp?) = Unit
+
+    /** Empties the live graph and measures anew from the start. */
+    fun refresh() = Unit
+
     /** What Android wants to be allowed before this can connect; none if it is, or for a device that is not real. */
     fun missingPermissions(context: Context): Array<String> = emptyArray()
 
@@ -119,6 +125,10 @@ class PhotometerLink(private val context: Context) : Photometer {
         if (first != null) ask(first)
     }
 
+    override fun watch(lamp: Lamp?) = begin(lab.watch(lamp))
+    override fun refresh() = begin(lab.refresh())
+    private fun begin(first: String?) { show(); if (first != null) ask(first) }
+
     private fun ask(command: String) {
         waiting += command
         next()
@@ -126,11 +136,11 @@ class PhotometerLink(private val context: Context) : Photometer {
     }
 
     /** Longer than the slowest measurement, which picks its gain first and takes about two seconds. */
-    private val tooLong = Runnable { lab.silent(); show() }
+    private val tooLong = Runnable { note("no answer to a measurement"); val again = lab.silent(); show(); if (again != null) ask(again) }
 
     private fun watch() {
         main.removeCallbacks(tooLong)
-        if (lab.work != null) main.postDelayed(tooLong, SILENCE_MS)
+        if (lab.waiting) main.postDelayed(tooLong, SILENCE_MS)
     }
 
     private fun show() { lab.link()?.let { link.value = it } }
@@ -215,7 +225,8 @@ class PhotometerLink(private val context: Context) : Photometer {
         val sent = if (Build.VERSION.SDK_INT >= 33) g.writeCharacteristic(c, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS else {
             @Suppress("DEPRECATION") run { c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT; c.value = bytes; g.writeCharacteristic(c) }
         }
-        if (!sent) { sending = false; main.postDelayed(::next, 100) }
+        // Refused only for the moment, while something else is on its way.
+        if (!sent) { sending = false; waiting.addFirst(command); main.postDelayed(::next, 100) }
     }
 
     private fun heard(bytes: ByteArray) {
