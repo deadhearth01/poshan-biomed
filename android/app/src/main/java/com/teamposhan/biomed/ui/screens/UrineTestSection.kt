@@ -65,6 +65,8 @@ fun UrineTestSection(photometer: Photometer, test: UrineTest?, onReading: (Urine
     val link by photometer.link.collectAsState()
     LaunchedEffect(photometer) { photometer.finished.collect(onReading) }
     val on = link as? Link.On
+    // Outlives a lost connection, so that it comes back to where it was.
+    var tab by rememberSaveable { mutableIntStateOf(0) }
 
     PoshanCard {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -79,10 +81,10 @@ fun UrineTestSection(photometer: Photometer, test: UrineTest?, onReading: (Urine
     }
     if (on == null && test?.readings.isNullOrEmpty()) return
 
-    var tab by rememberSaveable { mutableIntStateOf(0) }
     val lamp = Lamp.entries[tab]
-    // The device measures with the lamp that is chosen there, so the tab chooses it.
-    LaunchedEffect(tab, on != null) { if (on != null && on.state.lamp != lamp) photometer.ask(lamp.select) }
+    // The device measures with the lamp that is chosen there, so the tab chooses it, and again
+    // whenever the device is found on the other one: after a new connection it goes through both.
+    LaunchedEffect(tab, on?.state?.lamp, on?.state?.busy) { if (on != null && !on.state.busy && on.state.lamp != lamp) photometer.ask(lamp.select) }
 
     Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
         PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {

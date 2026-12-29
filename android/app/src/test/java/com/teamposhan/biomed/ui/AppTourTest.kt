@@ -79,7 +79,9 @@ class AppTourTest {
         rule.mainClock.autoAdvance = false
         rule.setContent { nav = rememberNavController(); PoshanApp(container, nav) }
         fun settle() = repeat(6) { rule.mainClock.advanceTimeBy(300); rule.waitForIdle() }
-        settle()
+        // The first page waits for what is stored on the phone, which takes longer on a busy computer.
+        val until = System.currentTimeMillis() + 20_000
+        do { settle(); Thread.sleep(20) } while (runCatching { nav.graph }.isFailure && System.currentTimeMillis() < until)
         // Home does this when a part of the visit is opened.
         rule.runOnUiThread { ViewModelProvider(rule.activity, AppViewModelFactory(container))[AppViewModel::class.java].startSession(child) }
         val visit = container.repository.latestSessionForChild("c")!!

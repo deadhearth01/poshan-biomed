@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
@@ -66,6 +67,9 @@ class PhotometerScreenTest {
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnUiThread { view.draw(Canvas(bitmap)) }
+        // The drawer lies in a window of its own.
+        val windows = android.view.inspector.WindowInspector.getGlobalWindowViews()
+        if (windows.size > 1) rule.runOnUiThread { windows.drop(1).forEach { it.draw(Canvas(bitmap)) } }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -114,6 +118,17 @@ class PhotometerScreenTest {
 
         press("Clear all readings"); pass()
         assertNull(test); sees("Step 1")
+    }
+
+    @Test fun `a new connection comes back to the light of the open tab`() {
+        show(); press("Connect the device"); pass()
+        press("Yellow light"); pass()
+        rule.onNodeWithText("Measure the clear tube").assertIsEnabled()
+        rule.runOnUiThread { device.disconnect() }; pass(300)
+        press("Connect the device"); pass()
+        // The device answers with its green light first; the open tab is the yellow one.
+        rule.onNodeWithText("Measure the clear tube").assertIsEnabled()
+        sees("515")
     }
 
     @Test fun `the drawer shows the device and its newest numbers`() {
