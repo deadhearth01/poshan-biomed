@@ -72,6 +72,13 @@ object GazeSummary {
             a.smilingPeople?.let { tr("Smiling at people") to percent(it) },
             a.interestedPeople?.let { tr("Raised brows or open mouth at people") to percent(it) },
         ),
+        tr("How the eyes, head and lips moved") to listOfNotNull(
+            a.looksPerMinute?.let { tr("Looks from one place to another, a minute") to it.fixed(0) },
+            a.headSpeed?.let { tr("Head movement, degrees a second") to it.fixed(0) },
+            pair(tr("Time with the lips moving, people / things"), a.lipsMovingPeople, a.lipsMovingThings, ::percent),
+            if (a.nameCalls > 0) tr("Looked back when the phone said the name") to tr("{0} of {1}", a.backToName, a.nameCalls) else null,
+            if (a.soundCalls > 0) tr("Looked back at another sound") to tr("{0} of {1}", a.backToSound, a.soundCalls) else null,
+        ),
         tr("Finger games") to listOfNotNull(
             if (a.touchTargetsShown > 0) tr("Bubbles popped") to tr("{0} in {1} touches", a.touchTargetsPopped, a.touchTargetsShown) else null,
             a.bubbleMissMm?.let { tr("Distance from the bubble's middle") to it.fixed(0) + " mm" },

@@ -43,6 +43,11 @@ data class Findings(
     /** The face while watching people, and while watching things. */
     val face: FaceFindings,
     val seconds: Double,
+    /** Of the times the child had looked away and the phone called: how often the name, or another sound, brought them back. */
+    val backToName: Tally = Tally(0, 0),
+    val backToSound: Tally = Tally(0, 0),
+    val looksPerMinute: Double? = null,
+    val headSpeed: Double? = null,
 )
 
 /** Where the child was looking, for playing the session back to the health worker. */
@@ -161,6 +166,10 @@ object Analysis {
             shifted = Tally(shifts.count { it.right }, shifts.size),
             shiftDelayMs = shifts.filter { it.right }.mapNotNull { it.delay?.toDouble() }.takeIf { it.isNotEmpty() }?.let(::median),
             face = FaceAnalysis.of(played, frames),
+            backToName = calledBack(played, frames, byName = true),
+            backToSound = calledBack(played, frames, byName = false),
+            looksPerMinute = if (gazeKnown) Movement.looksPerMinute(path) else null,
+            headSpeed = Movement.headSpeed(frames),
             seconds = if (played.isEmpty()) 0.0 else (played.last().endMs - played.first().startMs) / 1000.0,
         )
     }
@@ -318,6 +327,31 @@ object Analysis {
     }
 
     private const val TURN_DEG = 22.0
+
+    /**
+     * A child who has looked away hears their name or another sound. Only a child who was
+     * looking elsewhere just before counts; what is counted is whether they faced the screen
+     * before the next sound. The other sounds are the yardstick: a child who comes back to
+     * those and not to the name is telling more than one who comes back to nothing.
+     */
+    private fun calledBack(played: List<Played>, frames: List<GazeFrame>, byName: Boolean): Tally {
+        var back = 0
+        var calls = 0
+        for (p in played) {
+            val scene = p.scene as? Scene.Getter ?: continue
+            for ((n, at) in listOf(Scene.Getter.CALLS_AT_MS, Scene.Getter.AGAIN_AT_MS).withIndex()) {
+                if ((scene.callsName && n == 0 || !scene.callsName && scene.knowsName && n == 1) != byName) continue
+                val from = p.startMs + at
+                val until = minOf(p.endMs, from + if (n == 0) Scene.Getter.AGAIN_AT_MS - Scene.Getter.CALLS_AT_MS else scene.durationMs - Scene.Getter.AGAIN_AT_MS)
+                if (until - from < 300) continue
+                val before = frames.within(from - 400, from)
+                if (before.size < 4 || before.any { FaceAnalysis.facing(it) }) continue
+                calls++
+                if (frames.within(from + 100, until).count { FaceAnalysis.facing(it) } >= 4) back++
+            }
+        }
+        return Tally(back, calls)
+    }
 
     private fun glideMatch(p: Played, path: List<ReplayPoint>): Pair<Double, Long>? {
         val scene = p.scene as Scene.Glide

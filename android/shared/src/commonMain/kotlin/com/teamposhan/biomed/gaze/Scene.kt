@@ -36,7 +36,21 @@ sealed interface Scene {
     }
 
     /** Between trials: calls the child back to the middle. Ends once they are looking. */
-    data class Getter(val look: Int, override val durationMs: Long = 7_000) : Scene
+    data class Getter(
+        val look: Int,
+        /** The name comes first, and the other sound after; otherwise the other way round, if the name is known. */
+        val callsName: Boolean = false,
+        val knowsName: Boolean = false,
+        override val durationMs: Long = 7_000,
+    ) : Scene {
+        companion object {
+            /** A child who has still not looked by now hears their name, or in turn another sound. */
+            const val CALLS_AT_MS = 1_700L
+
+            /** And after this long the other of the two. */
+            const val AGAIN_AT_MS = 4_300L
+        }
+    }
 
     enum class Company { ONE_CHILD, TOGETHER }
 
@@ -163,6 +177,7 @@ class GazeFrame(
     val eyesOpen: Boolean = false,
     val expression: Expression? = null,
     val place: HeadPlace? = null,
+    val lips: Lips? = null,
 ) {
     val usable get() = features != null && eyes != null
 }
@@ -186,6 +201,8 @@ class SessionDirector(
     private val ageMonths: Double,
     seed: Int,
     private val start: GazeModel = GazeModel.forAge(ageMonths),
+    /** Whether there is a voice to call this child by name when they look away. */
+    private val knowsName: Boolean = false,
 ) {
     private sealed interface Step {
         class Show(val scene: Scene) : Step
@@ -217,6 +234,7 @@ class SessionDirector(
     /** How long each kind of attention-getter took to bring this child's eyes back. */
     private val getterTimes = LinkedHashMap<Int, ArrayList<Long>>()
     private val recentGetters = ArrayDeque<Int>()
+    private var getters = 0
 
     init {
         SessionPlan.calibration().forEach { queue += Step.Show(it) }
@@ -233,6 +251,20 @@ class SessionDirector(
 
     /** Share of the session done, for the thin line the adult sees. */
     val progress: Float get() = (done.toFloat() / total).coerceIn(0f, 1f)
+
+    /**
+     * The films in this session and which of them is on, counted from 1. Learning how the eyes
+     * look counts as one, however many targets it takes, because to the family it is one thing.
+     */
+    val part: Int get() = 1 + shows
+    val parts: Int get() = 1 + shows + queue.count { it is Step.Show && !isLearning(it.scene) }
+
+    /** Scenes begun that were not for learning the eyes. */
+    private var shows = 0
+    private fun isLearning(scene: Scene) = scene is Scene.Point || scene is Scene.Glide
+
+    /** What comes after the scene that is on, so that it can be made ready; null when not decided yet. */
+    val coming: Scene? get() = (queue.firstOrNull() as? Step.Show)?.scene
 
     fun timeInScene(nowMs: Long): Long = (nowMs - startedAt).coerceAtLeast(0)
 
@@ -331,7 +363,7 @@ class SessionDirector(
                 }
                 is Step.Show -> {
                     val needsGetter = step.scene.scored && played.lastOrNull()?.scene !is Scene.Getter
-                    current = if (needsGetter) Scene.Getter(chooseGetter()) else { queue.removeFirst(); step.scene }
+                    current = if (needsGetter) Scene.Getter(chooseGetter(), callsName = knowsName && getters++ % 2 == 0, knowsName = knowsName) else { queue.removeFirst(); if (!isLearning(step.scene)) shows++; step.scene }
                     startedAt = nowMs
                     lookingSince = -1
                     return

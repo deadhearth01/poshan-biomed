@@ -1,6 +1,7 @@
 package com.teamposhan.biomed.domain.attention
 
 import com.teamposhan.biomed.data.model.AttentionResult
+import com.teamposhan.biomed.data.model.MovementTrack
 import com.teamposhan.biomed.data.model.RiskBand
 import com.teamposhan.biomed.gaze.BubbleTouch
 import com.teamposhan.biomed.gaze.Findings
@@ -22,7 +23,7 @@ fun AttentionResult?.stoodOut(): Set<Reading.Topic> =
     else standsOut.mapNotNull { name -> Reading.Topic.entries.firstOrNull { it.name == name } }.toSet()
 
 /** The record that is stored for a session. */
-fun Findings.toResult(reading: Reading, games: Games, advancedView: Boolean): AttentionResult {
+fun Findings.toResult(reading: Reading, games: Games, advancedView: Boolean, movement: MovementTrack? = null): AttentionResult {
     // The advanced view moves and shines, and children look at it. What was measured with it
     // open shows that the tracking works, not what the child prefers.
     val outcome = if (advancedView) Reading.Outcome.RECORD_ONLY else reading.outcome
@@ -81,5 +82,14 @@ fun Findings.toResult(reading: Reading, games: Games, advancedView: Boolean): At
         butterflyMissMm = games.following?.missMm?.toFloat(),
         butterflyTouching = games.following?.touching?.toFloat(),
         advancedView = advancedView,
+        looksPerMinute = looksPerMinute?.toFloat(),
+        headSpeed = headSpeed?.toFloat(),
+        lipsMovingPeople = face.people?.lipsMoving?.toFloat(),
+        lipsMovingThings = face.things?.lipsMoving?.toFloat(),
+        backToName = backToName.count,
+        nameCalls = backToName.of,
+        backToSound = backToSound.count,
+        soundCalls = backToSound.of,
+        movement = movement,
     )
 }

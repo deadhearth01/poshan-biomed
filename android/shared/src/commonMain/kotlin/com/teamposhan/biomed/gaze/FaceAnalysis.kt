@@ -6,6 +6,12 @@ import kotlin.math.hypot
 /** What the face is doing in one frame. Each is 0 to 1, as the face model reports it. */
 class Expression(val smile: Float, val brows: Float, val mouth: Float)
 
+/**
+ * The lips, from their inner edge: how far they are apart, and how far the corners are, in gaps
+ * between the eyes. Measured against the eyes, so coming closer does not look like a wider mouth.
+ */
+class Lips(val open: Float, val wide: Float)
+
 /** Where the head is in the picture: the tip of the nose, with the gap between the eyes as a ruler. */
 class HeadPlace(val x: Float, val y: Float, val eyeGap: Float)
 
@@ -22,6 +28,8 @@ data class FaceMeasures(
     val smiling: Double?,
     /** Share of facing time with raised brows or an open mouth: the look of interest. */
     val interested: Double?,
+    /** Share of facing time in which the lips moved: talking, babbling, chewing or smiling. */
+    val lipsMoving: Double? = null,
 )
 
 /** The same child watching people and watching things, each the yardstick for the other. */
@@ -120,6 +128,7 @@ object FaceAnalysis {
             facing = forward.toDouble() / all,
             blinksPerMinute = if (enough) blinks * 60_000.0 / forward else null,
             headMovement = steps.takeIf { it.size >= 20 }?.average(),
+            lipsMoving = Movement.lipsMoving(scenes),
             smiling = if (expressive >= ENOUGH_MS) smile.toDouble() / expressive else null,
             interested = if (expressive >= ENOUGH_MS && usual != null) interest.toDouble() / expressive else null,
         )

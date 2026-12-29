@@ -190,6 +190,30 @@ data class NutritionData(
     val dietaryDiversityScore: Int = 0,
 )
 
+/** Eyes, head and lips through one watching game, one number a second. [UNSEEN] where it could not be measured. */
+@Serializable
+data class MovementTrack(
+    /** Where on the screen, in hundredths of its width; a little under 0 or over 100 is beside it. */
+    val eyesAcross: List<Int> = emptyList(),
+    /** Degrees; positive is to the right as the phone sees it. */
+    val headTurn: List<Int> = emptyList(),
+    val headNod: List<Int> = emptyList(),
+    /** Hundredths of the gap between the eyes. */
+    val lipsOpen: List<Int> = emptyList(),
+    val smile: List<Int> = emptyList(),
+    val scenes: List<Mark> = emptyList(),
+) {
+    @Serializable
+    data class Mark(val kind: String, val at: Int)
+
+    val seconds: Int get() = eyesAcross.size
+
+    companion object {
+        const val UNSEEN = -999
+        const val LEARNING = "LEARNING"
+    }
+}
+
 @Serializable
 data class AttentionResult(
     val taskType: AttentionTaskType = AttentionTaskType.PREFERENTIAL_LOOKING,
@@ -302,6 +326,21 @@ data class AttentionResult(
 
     /** The advanced view was open, which children look at, so the session is not judged. */
     val advancedView: Boolean = false,
+
+    // ---- how the eyes, head and lips moved -----------------------------------
+    /** Looks from one place to another, a minute. */
+    val looksPerMinute: Float? = null,
+    /** Degrees a second. */
+    val headSpeed: Float? = null,
+    val lipsMovingPeople: Float? = null,
+    val lipsMovingThings: Float? = null,
+    /** A child who had looked away, called back by the phone: by name, and by other sounds. */
+    val backToName: Int = 0,
+    val nameCalls: Int = 0,
+    val backToSound: Int = 0,
+    val soundCalls: Int = 0,
+    /** Second by second. Stays on the phone; too long for the backup. */
+    val movement: MovementTrack? = null,
 ) {
     /** Whether left and right mean anything in this record. */
     val calibrated: Boolean get() = engine >= 1

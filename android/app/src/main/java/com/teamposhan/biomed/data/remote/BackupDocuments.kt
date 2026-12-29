@@ -60,7 +60,7 @@ internal object BackupDocuments {
         "answers_json" to json.encodeToString(ListSerializer(AssessmentAnswer.serializer()), session.answers),
         "growth_json" to session.growth?.let { json.encodeToString(GrowthMeasurement.serializer(), it) },
         "nutrition_json" to session.nutrition?.let { json.encodeToString(NutritionData.serializer(), it) },
-        "attention_json" to session.attention?.let { json.encodeToString(AttentionResult.serializer(), it) },
+        "attention_json" to session.attention?.let { json.encodeToString(AttentionResult.serializer(), it.copy(movement = null)) },
         "vitamin_d_json" to session.vitaminD?.let { json.encodeToString(VitaminDResult.serializer(), it) },
         "given_vaccines_json" to json.encodeToString(strings, session.givenVaccines),
         "category_results_json" to json.encodeToString(ListSerializer(CategoryResult.serializer()), session.categoryResults),

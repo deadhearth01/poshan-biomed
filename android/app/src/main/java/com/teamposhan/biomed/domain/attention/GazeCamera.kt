@@ -26,6 +26,7 @@ import com.teamposhan.biomed.gaze.GazeFrame
 import com.teamposhan.biomed.gaze.HeadAngles
 import com.teamposhan.biomed.gaze.HeadPlace
 import com.teamposhan.biomed.gaze.IrisEdge
+import com.teamposhan.biomed.gaze.Lips
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
@@ -246,6 +247,7 @@ class GazeCamera(
                 at, face = true, features = features, eyes = eyes, head = head, eyesOpen = open,
                 expression = Expression(both("mouthSmile"), max(face["browInnerUp"] ?: 0f, both("browOuterUp")), face["jawOpen"] ?: 0f),
                 place = HeadPlace(x[NOSE], y[NOSE], gap),
+                lips = if (gap > 0) Lips(hypot(x[UPPER_LIP] - x[LOWER_LIP], y[UPPER_LIP] - y[LOWER_LIP]) / gap, hypot(x[LIP_LEFT] - x[LIP_RIGHT], y[LIP_LEFT] - y[LIP_RIGHT]) / gap) else null,
             ),
             irises = EyeFeatures.eyes.mapIndexed { e, (_, _, iris) -> IrisMark((x[iris] + shifts[e].toFloat()) / w, y[iris] / h, (radii[e] / h).toFloat()) },
             light = light(x, y, w, h),
@@ -325,6 +327,12 @@ class GazeCamera(
         const val EYE_W = 132
         const val EYE_H = 66
         const val NOSE = 1
+
+        // The inner edge of the lips.
+        const val UPPER_LIP = 13
+        const val LOWER_LIP = 14
+        const val LIP_LEFT = 78
+        const val LIP_RIGHT = 308
         const val BROW = 10
         const val CHIN = 152
         const val LEFT_CHEEK = 234
