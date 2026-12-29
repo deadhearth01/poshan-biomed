@@ -1,0 +1,187 @@
+package com.teamposhan.biomed.photometer
+
+import com.teamposhan.biomed.text.tr
+import kotlin.math.abs
+
+/** What is done with the tube that stands in the device, for both lamps one after the other. */
+enum class Task { CALIBRATE, MEASURE }
+
+/**
+ * One lamp's zero: the light through the clear tube, which every sample is compared with.
+ *
+ * @param check the optical density of that same clear tube measured once more. Nothing has
+ *  changed, so it should be nought; how far it is off is how far a sample could be off.
+ */
+data class Calibration(val lamp: Lamp, val clear: Float, val gain: Int, val check: Float, val at: Long) {
+    enum class Light { STRONG, WEAK }
+
+    /**
+     * The device picks its gain so that the clear tube reaches 38 to 75 of every hundred counts
+     * of its 36,000. Much less even at the highest gain means hardly any light arrives: the
+     * numbers then tremble, and a dark sample cannot be told from a darker one.
+     */
+    val light get() = if (clear < WEAK) Light.WEAK else Light.STRONG
+
+    fun fresh(now: Long) = now - at < VALID_MS
+
+    companion object {
+        const val WEAK = 2_000f
+
+        /** Measured twice without touching anything, a steady lamp agrees with itself far better than this. */
+        const val STEADY = 0.02f
+
+        /** Lamps and rooms change; after this long the zero is taken anew. */
+        const val VALID_MS = 30 * 60_000L
+    }
+}
+
+/** Why a calibration or a measurement stopped, and what to do about it. */
+data class Trouble(val task: Task, val lamp: Lamp?, val why: Why, val at: DeviceError = DeviceError.NONE) {
+    enum class Why { REFUSED, NOT_STEADY, BRIGHTER, SILENT }
+
+    val said: String
+        get() = when (why) {
+            Why.REFUSED -> at.said
+            Why.NOT_STEADY -> tr("The light was not steady. Close the lid fully, leave the device still for a minute and calibrate again.")
+            Why.BRIGHTER -> tr("More light came through the sample than through the clear tube. Wipe both tubes and calibrate again.")
+            Why.SILENT -> tr("The device did not answer. Try again.")
+        }
+}
+
+/** How far the work is. [step] of [steps] counts what the device has finished. */
+data class Work(val task: Task, val lamp: Lamp, val checking: Boolean, val step: Int, val steps: Int)
+
+/**
+ * Leads the device through a calibration or a measurement and follows what it says.
+ *
+ * What its code asks for, and so the order here:
+ *  - a lamp has to be chosen before anything is measured with it;
+ *  - each lamp has a zero of its own, and choosing the gain is part of taking it;
+ *  - a sample is measured with the gain of the zero, so it needs one first;
+ *  - a new zero wipes the old sample of that lamp;
+ *  - while it measures it says "busy", and it drops commands when more than four wait.
+ *
+ * So one command is sent, its answer awaited, and only then the next. The clear tube goes in
+ * once and is measured with both lamps, then the sample likewise.
+ *
+ * The device remembers its last sample until it is told to forget, and that may have been
+ * another child's. Only what was asked for here is handed on.
+ */
+class Lab(private val clock: () -> Long) {
+    private enum class Act { CHOOSE, ZERO, CHECK, SAMPLE }
+    private class Step(val lamp: Lamp, val act: Act) {
+        val command get() = when (act) { Act.CHOOSE -> lamp.select; Act.ZERO -> DeviceCommand.CLEAR_TUBE; Act.CHECK, Act.SAMPLE -> DeviceCommand.SAMPLE }
+    }
+
+    var state: DeviceState? = null
+        private set
+    var lamps: Map<Lamp, DeviceState> = emptyMap()
+        private set
+    var work: Work? = null
+        private set
+    var trouble: Trouble? = null
+        private set
+    var calibrations: Map<Lamp, Calibration> = emptyMap()
+        private set
+
+    /** The zero is there for both lamps, recent, and this device has not been away since. */
+    val calibrated: Boolean get() = Lamp.entries.all { calibrations[it]?.fresh(clock()) == true }
+
+    private var task = Task.CALIBRATE
+    private var steps: List<Step> = emptyList()
+    private var at = 0
+    private var sawBusy = false
+    private var before: DeviceState? = null
+    private val taken = ArrayList<UrineReading>()
+
+    /** Begins; the first command, or null if it cannot begin now. */
+    fun start(wanted: Task): String? {
+        val s = state ?: return null
+        if (work != null || s.busy) return null
+        if (!s.sensorOk) { trouble = Trouble(wanted, null, Trouble.Why.REFUSED, DeviceError.SENSOR); return null }
+        if (wanted == Task.MEASURE && !calibrated) { trouble = Trouble(wanted, null, Trouble.Why.REFUSED, DeviceError.NEED_CLEAR); return null }
+        task = wanted
+        trouble = null
+        taken.clear()
+        steps = Lamp.entries.flatMap { l -> if (wanted == Task.CALIBRATE) listOf(Step(l, Act.CHOOSE), Step(l, Act.ZERO), Step(l, Act.CHECK)) else listOf(Step(l, Act.CHOOSE), Step(l, Act.SAMPLE)) }
+        if (wanted == Task.CALIBRATE) calibrations = emptyMap()
+        at = 0
+        return begin()
+    }
+
+    private fun begin(): String {
+        val step = steps[at]
+        sawBusy = false
+        before = state
+        work = Work(task, step.lamp, step.act == Act.CHECK, at, steps.size)
+        return step.command
+    }
+
+    /** What came of one message: the next command to send, and the readings of a measurement that is complete. */
+    class Answer(val next: String? = null, val finished: List<UrineReading> = emptyList())
+
+    fun heard(s: DeviceState): Answer {
+        state = s
+        s.lamp?.let { lamps = lamps + (it to s) }
+        if (!s.sensorOk) {
+            // Its readings may be from before the sensor was away.
+            calibrations = emptyMap()
+            if (work != null) stop(Trouble.Why.REFUSED, DeviceError.SENSOR)
+            return Answer()
+        }
+        if (work == null) return Answer()
+        val step = steps[at]
+        if (s.busy) { sawBusy = true; return Answer() }
+        if (s.lamp != step.lamp) return Answer()
+        if (step.act == Act.CHOOSE) return onward()
+        // An answer, and not a message that was still on its way: it was busy, or something is different.
+        val old = before
+        if (!sawBusy && old != null && s.clear == old.clear && s.sample == old.sample && s.error == old.error) return Answer()
+        if (s.error != DeviceError.NONE) { stop(Trouble.Why.REFUSED, s.error); return Answer() }
+        when (step.act) {
+            Act.ZERO -> if (s.clear == null) { stop(Trouble.Why.REFUSED, DeviceError.OTHER); return Answer() }
+            Act.CHECK -> {
+                val clear = s.clear
+                val off = s.density
+                if (clear == null || off == null) { stop(Trouble.Why.REFUSED, DeviceError.OTHER); return Answer() }
+                if (abs(off) > Calibration.STEADY) { stop(Trouble.Why.NOT_STEADY); return Answer() }
+                calibrations = calibrations + (step.lamp to Calibration(step.lamp, clear, s.gain, off, clock()))
+            }
+            Act.SAMPLE -> {
+                val clear = s.clear
+                val sample = s.sample
+                val density = s.density
+                if (clear == null || sample == null || density == null) { stop(Trouble.Why.REFUSED, DeviceError.OTHER); return Answer() }
+                if (density < -Calibration.STEADY) { calibrations = emptyMap(); stop(Trouble.Why.BRIGHTER); return Answer() }
+                taken += UrineReading(step.lamp, s.nmOf(step.lamp), clear, sample, density, s.gain, clock())
+            }
+            Act.CHOOSE -> Unit
+        }
+        return onward()
+    }
+
+    private fun onward(): Answer {
+        at++
+        if (at < steps.size) return Answer(begin())
+        work = null
+        return Answer(finished = if (task == Task.MEASURE) taken.toList() else emptyList())
+    }
+
+    /** Called when the device has said nothing for longer than any measurement takes. */
+    fun silent() { if (work != null) stop(Trouble.Why.SILENT) }
+
+    private fun stop(why: Trouble.Why, error: DeviceError = DeviceError.NONE) {
+        val step = steps.getOrNull(at)
+        trouble = Trouble(task, step?.lamp, why, error)
+        if (task == Task.CALIBRATE) calibrations = emptyMap()
+        work = null
+        taken.clear()
+    }
+
+    /** The connection ended. What the device was calibrated to is not known any more when it comes back. */
+    fun ended() {
+        state = null; lamps = emptyMap(); work = null; trouble = null; calibrations = emptyMap(); taken.clear()
+    }
+
+    fun link(): Link.On? = state?.let { Link.On(it, lamps, work, trouble, calibrations, calibrated) }
+}

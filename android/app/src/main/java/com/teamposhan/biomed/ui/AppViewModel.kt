@@ -772,10 +772,10 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
 
     val photometer get() = container.photometer
 
-    /** Keeps one light's measurement; measured again, the newer one counts. */
-    fun setUrineReading(reading: UrineReading) {
+    /** Keeps the measurement of a sample with both lights; measured again, the newer one counts. */
+    fun setUrineReadings(readings: List<UrineReading>) {
         val current = _session.value ?: return
-        persist(current.copy(urineTest = (current.urineTest ?: UrineTest()).with(reading)))
+        persist(current.copy(urineTest = readings.fold(current.urineTest ?: UrineTest(), UrineTest::with)))
     }
 
     fun forgetUrineTest() {

@@ -71,7 +71,7 @@ import java.time.LocalDate
 fun VitaminDScreen(
     photometer: Photometer,
     urineTest: UrineTest?,
-    onUrineReading: (UrineReading) -> Unit,
+    onUrineReadings: (List<UrineReading>) -> Unit,
     onForgetUrine: () -> Unit,
     ageMonths: Float,
     latitude: Double?,
@@ -173,7 +173,7 @@ fun VitaminDScreen(
             // ---- the urine test ------------------------------------------------
             SectionLabel(tr("Urine test with the device"))
             Gap(8)
-            UrineTestSection(photometer, urineTest, onUrineReading, onForgetUrine)
+            UrineTestSection(photometer, urineTest, onUrineReadings, onForgetUrine)
             Gap(20)
 
             // ---- the action, first ------------------------------------------

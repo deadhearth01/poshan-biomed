@@ -675,7 +675,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
                 VitaminDScreen(
                     photometer = vm.photometer,
                     urineTest = session?.urineTest,
-                    onUrineReading = vm::setUrineReading,
+                    onUrineReadings = vm::setUrineReadings,
                     onForgetUrine = vm::forgetUrineTest,
                     ageMonths = visitAge,
                     // Latitude drives the sun-window calculation, which is worked out offline.

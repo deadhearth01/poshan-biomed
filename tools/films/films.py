@@ -203,7 +203,7 @@ def main():
     if a[0] == 'list':
         for n, f in ALL.items(): print(n, getattr(f, 'seconds', ''))
         return
-    film = ALL[a[0]](); out = os.path.join(a[1], a[0]); os.makedirs(out, exist_ok=True); k = float(o.get('scale', 1)); s = stage.start(int(film.w * k), int(film.h * k), int(o.get('samples', film.samples)), FPS, 'gpu' in o); s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA' if film.alpha else 'RGB'; s.render.image_settings.compression = 40
+    film = ALL[a[0]](); out = os.path.join(os.path.abspath(a[1]), a[0]); os.makedirs(out, exist_ok=True); k = float(o.get('scale', 1)); s = stage.start(int(film.w * k), int(film.h * k), int(o.get('samples', film.samples)), FPS, 'gpu' in o); s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA' if film.alpha else 'RGB'; s.render.image_settings.compression = 40
     film.build(); n = max(1, round(film.seconds * FPS)); frames = [int(v) for v in o['only'].split(',')] if 'only' in o else range(int(o.get('from', 0)), n, int(o.get('every', 1)))
     from bpy_extras.object_utils import world_to_camera_view
     where = {}; t0 = time.time(); done = 0

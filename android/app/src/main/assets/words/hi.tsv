@@ -1679,3 +1679,42 @@ Newest readings	सबसे नई नाप
 Devices nearby	पास के यंत्र
 To connect the photometer for the urine test, if you have one.	पेशाब की जाँच के लिए फ़ोटोमीटर जोड़ने को, अगर आपके पास है।
 Poshan asks for four things	पोषण चार चीज़ें माँगता है
+Too much light gets in. Close the lid fully, away from sun and lamps, and try again.	बहुत ज़्यादा रोशनी आ रही है। ढक्कन पूरा बंद करें, धूप और बत्ती से दूर रखें और फिर कोशिश करें।
+Almost no light comes through the clear tube. Is it clean, straight and filled with clear liquid?	साफ़ ट्यूब से लगभग कोई रोशनी नहीं आ रही। क्या वह साफ़, सीधी और साफ़ पानी से भरी है?
+The sample lets almost no light through. Check that the tube is in straight, or thin the sample as your laboratory says.	नमूने से लगभग कोई रोशनी नहीं आ रही। देखें कि ट्यूब सीधी है, या लैब के कहे अनुसार नमूना पतला करें।
+Calibrate with the clear tube first.	पहले साफ़ ट्यूब से यंत्र को तैयार करें।
+The device cannot find its light sensor. It tries again by itself every two seconds; if this stays, check its wires.	यंत्र को अपना लाइट सेंसर नहीं मिल रहा। वह हर दो सेकंड में ख़ुद कोशिश करता है; न मिले तो तार जाँचें।
+The light was not steady. Close the lid fully, leave the device still for a minute and calibrate again.	रोशनी स्थिर नहीं थी। ढक्कन पूरा बंद करें, यंत्र को एक मिनट बिना हिलाए रखें और फिर तैयार करें।
+More light came through the sample than through the clear tube. Wipe both tubes and calibrate again.	नमूने से साफ़ ट्यूब से भी ज़्यादा रोशनी आई। दोनों ट्यूब पोंछें और फिर तैयार करें।
+The device did not answer. Try again.	यंत्र ने जवाब नहीं दिया। फिर कोशिश करें।
+The photometer shines light through a small tube of the baby's urine and measures how much comes through. The app finds it by itself: nothing has to be paired in the phone's settings.	फ़ोटोमीटर शिशु के पेशाब की छोटी ट्यूब में रोशनी डालता है और नापता है कि कितनी पार आई। ऐप उसे ख़ुद ढूँढ लेता है: फ़ोन की सेटिंग में कुछ जोड़ना नहीं है।
+Keep the device switched on and close to the phone.	यंत्र को चालू और फ़ोन के पास रखें।
+First, calibrate	पहले यंत्र को तैयार करें
+The device has to learn how bright its lights are through a tube of clear liquid. Every sample is compared with this.	यंत्र पहले साफ़ पानी वाली ट्यूब से अपनी रोशनी नापता है। हर नमूने की तुलना इसी से होती है।
+Fill a clean tube with the clear liquid, about three quarters. Hold it by the top edges and wipe it dry.	साफ़ ट्यूब को साफ़ पानी जैसे तरल से लगभग तीन चौथाई भरें। ऊपर के किनारों से पकड़ें और पोंछकर सुखा लें।
+Put it straight into the device. No bubbles, no drops outside.	उसे सीधा यंत्र में रखें। न बुलबुले हों, न बाहर बूँदें।
+Close the lid fully, and do not move the device until it is ready.	ढक्कन पूरा बंद करें और तैयार होने तक यंत्र को न हिलाएँ।
+Calibrate with the clear tube	साफ़ ट्यूब से तैयार करें
+Now the baby's sample	अब शिशु का नमूना
+Take the clear tube out and put the sample in. Use the same kind of tube, the same way round.	साफ़ ट्यूब निकालें और नमूना रखें। उसी तरह की ट्यूब लें और उसी दिशा में रखें।
+Fill the second tube with the urine sample, prepared as your laboratory says. Wipe the tube dry, and wash your hands afterwards.	दूसरी ट्यूब में पेशाब का नमूना भरें, जैसा आपकी लैब ने बताया है। ट्यूब पोंछकर सुखाएँ और बाद में हाथ धोएँ।
+Put it straight into the device, the same way round as the clear tube.	उसे सीधा यंत्र में रखें, उसी दिशा में जैसे साफ़ ट्यूब रखी थी।
+Calibrate again	फिर से तैयार करें
+Calibrating	यंत्र तैयार हो रहा है
+Measuring the sample	नमूना नाप रहे हैं
+checking the zero	जाँच हो रही है
+Keep the lid closed and the device still. It takes a few seconds.	ढक्कन बंद रखें और यंत्र को न हिलाएँ। कुछ सेकंड लगेंगे।
+Calibrate	तैयारी
+Measure	नाप
+Calibrated. Good for the next half hour.	यंत्र तैयार है। अगले आधे घंटे तक चलेगा।
+Little light comes through the clear tube, so the numbers will be less exact. Clean the tube and calibrate again.	साफ़ ट्यूब से कम रोशनी आ रही है, इसलिए नंबर कम सटीक होंगे। ट्यूब साफ़ करके फिर तैयार करें।
+Result of the urine test	पेशाब की जाँच का नतीजा
+Not measured with this light.	इस बत्ती से नहीं नापा गया।
+Delete this result	यह नतीजा मिटाएँ
+Light held back	रोकी गई रोशनी
+{0} of the light comes through the sample. The clear tube is 100%.	नमूने से {0} रोशनी पार आती है। साफ़ ट्यूब 100% है।
+Amplification	संकेत कितना बढ़ाया
+Live from the device	यंत्र से सीधे
+Calibrated and ready for a sample	तैयार है, नमूना रख सकते हैं
+Not calibrated yet. The urine test in part 3 leads you through it.	यंत्र अभी तैयार नहीं है। भाग 3 की पेशाब की जाँच आपको तरीका बताएगी।
+Show the steps	तरीका दिखाएँ

@@ -86,6 +86,9 @@ internal fun deviceSaid(link: Link): String = when (link) {
     is Link.Off -> tr("Device not connected")
 }
 
+/** The picture of the device for how it stands. */
+internal fun deviceArt(link: Link) = when (link) { is Link.On -> "device_ready"; Link.Searching -> "device_find"; is Link.Off -> "device_off" }
+
 /** The light that tells how it stands with the device. */
 @Composable
 fun DeviceLight(link: Link, modifier: Modifier = Modifier, size: Int = 11) {
@@ -118,7 +121,7 @@ fun DeviceSheet(photometer: Photometer, onClose: () -> Unit) = ModalBottomSheet(
     val link by photometer.link.collectAsState()
     val on = link as? Link.On
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) {
-        DevicePicture(link)
+        GuideArt(deviceArt(link), ratio = 1.5f, turn = 1)
         DeviceStanding(link)
         if (on != null) LiveValues(on)
         else if (link is Link.Off) {
@@ -147,7 +150,7 @@ fun PermissionHint(photometer: Photometer) {
 @Composable
 private fun LiveValues(on: Link.On) = Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp), Arrangement.spacedBy(10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (on.state.busy) tr("Measuring now") else tr("Newest readings"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(if (on.state.busy) tr("Measuring now") else tr("Live from the device"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         for (head in listOf("I₀", "I", "OD")) Text(head, Modifier.width(58.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     for (lamp in Lamp.entries) {
@@ -161,6 +164,7 @@ private fun LiveValues(on: Link.On) = Column(Modifier.fillMaxWidth().clip(Materi
             for (v in listOf(s?.clear?.fixed(0), s?.sample?.fixed(0), s?.density?.fixed(3))) Text(v ?: "–", Modifier.width(58.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         }
     }
+    Text(if (on.calibrated) tr("Calibrated and ready for a sample") else tr("Not calibrated yet. The urine test in part 3 leads you through it."), style = MaterialTheme.typography.bodyMedium, color = if (on.calibrated) Here else MaterialTheme.colorScheme.onSurfaceVariant)
     if (on.state.error != DeviceError.NONE) Text(on.state.error.said, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
 }
 

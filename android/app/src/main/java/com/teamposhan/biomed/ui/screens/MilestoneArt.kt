@@ -111,6 +111,35 @@ object MilestoneArt {
         "M25_36_SOCIAL_EMOTIONAL_1" to R.drawable.ms_25_36_shows_interest,
         "M25_36_SOCIAL_EMOTIONAL_2" to R.drawable.ms_25_36_plays_children,
         "M25_36_SOCIAL_EMOTIONAL_3" to R.drawable.ms_25_36_pretend_play,
+        "M37_48_GROSS_MOTOR_1" to R.drawable.ms_m37_48_gross_motor_1,
+        "M37_48_GROSS_MOTOR_2" to R.drawable.ms_m37_48_gross_motor_2,
+        "M37_48_GROSS_MOTOR_3" to R.drawable.ms_m37_48_gross_motor_3,
+        "M37_48_GROSS_MOTOR_4" to R.drawable.ms_m37_48_gross_motor_4,
+        "M37_48_FINE_MOTOR_1" to R.drawable.ms_m37_48_fine_motor_1,
+        "M37_48_FINE_MOTOR_2" to R.drawable.ms_m37_48_fine_motor_2,
+        "M37_48_FINE_MOTOR_3" to R.drawable.ms_m37_48_fine_motor_3,
+        "M37_48_COMMUNICATION_1" to R.drawable.ms_m37_48_communication_1,
+        "M37_48_COMMUNICATION_2" to R.drawable.ms_m37_48_communication_2,
+        "M37_48_COMMUNICATION_3" to R.drawable.ms_m37_48_communication_3,
+        "M37_48_SOCIAL_EMOTIONAL_1" to R.drawable.ms_m37_48_social_emotional_1,
+        "M37_48_SOCIAL_EMOTIONAL_2" to R.drawable.ms_m37_48_social_emotional_2,
+        "M37_48_SOCIAL_EMOTIONAL_3" to R.drawable.ms_m37_48_social_emotional_3,
+        "M49_60_GROSS_MOTOR_1" to R.drawable.ms_m49_60_gross_motor_1,
+        "M49_60_GROSS_MOTOR_2" to R.drawable.ms_m49_60_gross_motor_2,
+        "M49_60_GROSS_MOTOR_3" to R.drawable.ms_m49_60_gross_motor_3,
+        "M49_60_GROSS_MOTOR_4" to R.drawable.ms_m49_60_gross_motor_4,
+        "M49_60_FINE_MOTOR_1" to R.drawable.ms_m49_60_fine_motor_1,
+        "M49_60_FINE_MOTOR_2" to R.drawable.ms_m49_60_fine_motor_2,
+        "M49_60_FINE_MOTOR_3" to R.drawable.ms_m49_60_fine_motor_3,
+        "M49_60_FINE_MOTOR_4" to R.drawable.ms_m49_60_fine_motor_4,
+        "M49_60_COMMUNICATION_1" to R.drawable.ms_m49_60_communication_1,
+        "M49_60_COMMUNICATION_2" to R.drawable.ms_m49_60_communication_2,
+        "M49_60_COMMUNICATION_3" to R.drawable.ms_m49_60_communication_3,
+        "M49_60_COMMUNICATION_4" to R.drawable.ms_m49_60_communication_4,
+        "M49_60_SOCIAL_EMOTIONAL_1" to R.drawable.ms_m49_60_social_emotional_1,
+        "M49_60_SOCIAL_EMOTIONAL_2" to R.drawable.ms_m49_60_social_emotional_2,
+        "M49_60_SOCIAL_EMOTIONAL_3" to R.drawable.ms_m49_60_social_emotional_3,
+        "M49_60_SOCIAL_EMOTIONAL_4" to R.drawable.ms_m49_60_social_emotional_4,
     )
 
     /** Artwork for this question, or null to fall back to the category illustration. */
@@ -127,6 +156,6 @@ object MilestoneArt {
         else -> R.drawable.illus_cat_gross_motor
     }
 
-    /** How many of the 123 questions currently have their own artwork. */
+    /** How many of the questions have their own artwork. */
     val mappedCount: Int get() = art.size
 }

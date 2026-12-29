@@ -20,6 +20,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.ParcelUuid
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
@@ -33,12 +34,14 @@ import kotlinx.coroutines.flow.StateFlow
 interface Photometer {
     val link: StateFlow<Link>
 
-    /** Each measurement of a sample that was asked for here, once it is finished. */
-    val finished: SharedFlow<UrineReading>
+    /** The readings of a sample with both lamps, once a measurement that was started here is complete. */
+    val finished: SharedFlow<List<UrineReading>>
 
     fun connect()
     fun disconnect()
-    fun ask(command: String)
+
+    /** Calibrates, or measures the sample, with both lamps; [Link.On.work] follows it. */
+    fun start(task: Task)
 }
 
 /**
@@ -50,11 +53,11 @@ interface Photometer {
 @SuppressLint("MissingPermission") // asked for before connecting, and checked in connect()
 class PhotometerLink(private val context: Context) : Photometer {
     override val link = MutableStateFlow<Link>(Link.Off())
-    override val finished = MutableSharedFlow<UrineReading>(extraBufferCapacity = 4)
+    override val finished = MutableSharedFlow<List<UrineReading>>(extraBufferCapacity = 4)
 
     private val main = Handler(Looper.getMainLooper())
     private val adapter get() = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
-    private val talk = Conversation()
+    private val lab = Lab { SystemClock.elapsedRealtime() }
     private val waiting = ArrayDeque<String>()
     private var sending = false
     private var gatt: BluetoothGatt? = null
@@ -79,11 +82,28 @@ class PhotometerLink(private val context: Context) : Photometer {
         end(null)
     }
 
-    override fun ask(command: String) {
+    override fun start(task: Task) {
         if (link.value !is Link.On) return
+        val first = lab.start(task)
+        show()
+        if (first != null) ask(first)
+    }
+
+    private fun ask(command: String) {
         waiting += command
         next()
+        watch()
     }
+
+    /** Longer than the slowest measurement, which picks its gain first and takes about two seconds. */
+    private val tooLong = Runnable { lab.silent(); show() }
+
+    private fun watch() {
+        main.removeCallbacks(tooLong)
+        if (lab.work != null) main.postDelayed(tooLong, SILENCE_MS)
+    }
+
+    private fun show() { lab.link()?.let { link.value = it } }
 
     // ---- finding it ----
 
@@ -131,7 +151,8 @@ class PhotometerLink(private val context: Context) : Photometer {
         gatt = null
         waiting.clear()
         sending = false
-        talk.ended()
+        main.removeCallbacks(tooLong)
+        lab.ended()
         link.value = Link.Off(problem)
     }
 
@@ -143,7 +164,6 @@ class PhotometerLink(private val context: Context) : Photometer {
         val command = waiting.removeFirstOrNull() ?: return
         val c = g.getService(SERVICE)?.getCharacteristic(COMMAND) ?: return
         sending = true
-        talk.asked(command)
         val bytes = command.toByteArray()
         val sent = if (Build.VERSION.SDK_INT >= 33) g.writeCharacteristic(c, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS else {
             @Suppress("DEPRECATION") run { c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT; c.value = bytes; g.writeCharacteristic(c) }
@@ -154,9 +174,10 @@ class PhotometerLink(private val context: Context) : Photometer {
     private fun heard(bytes: ByteArray) {
         val state = DeviceState.decode(bytes) ?: return
         val first = link.value !is Link.On
-        val done = talk.heard(state, System.currentTimeMillis())
-        link.value = talk.link!!
-        if (done != null) finished.tryEmit(done)
+        val answer = lab.heard(state)
+        show()
+        if (answer.finished.isNotEmpty()) finished.tryEmit(answer.finished.map { it.copy(at = System.currentTimeMillis()) })
+        if (answer.next != null) ask(answer.next!!) else watch()
         if (first) {
             triesLeft = 2
             // Both lamps in turn, so that everything the device already knows is on the page.
@@ -204,6 +225,7 @@ class PhotometerLink(private val context: Context) : Photometer {
         private val NOTIFY = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         private const val SEARCH_MS = 15_000L
         private const val OPEN_MS = 12_000L
+        private const val SILENCE_MS = 10_000L
 
         /** What Android wants the family to allow before anything can be found nearby. */
         val permissions: Array<String> =

@@ -18,11 +18,11 @@ enum class DeviceError(val code: Int) {
     val said: String
         get() = when (this) {
             NONE -> ""
-            SENSOR -> tr("The device cannot find its light sensor. Check its wires.")
-            SATURATED -> tr("Too much light gets in. Close the lid and try again.")
-            NEED_CLEAR -> tr("Measure the clear tube first.")
-            NO_LIGHT -> tr("No light comes through the clear tube. Check that it is in straight and the lamp is on.")
-            TOO_DARK -> tr("Almost no light comes through the sample. Check the tube and try again.")
+            SENSOR -> tr("The device cannot find its light sensor. It tries again by itself every two seconds; if this stays, check its wires.")
+            SATURATED -> tr("Too much light gets in. Close the lid fully, away from sun and lamps, and try again.")
+            NEED_CLEAR -> tr("Calibrate with the clear tube first.")
+            NO_LIGHT -> tr("Almost no light comes through the clear tube. Is it clean, straight and filled with clear liquid?")
+            TOO_DARK -> tr("The sample lets almost no light through. Check that the tube is in straight, or thin the sample as your laboratory says.")
             NO_LAMP -> tr("Choose a light first.")
             OTHER -> tr("The device could not measure. Try again.")
         }
@@ -108,7 +108,16 @@ sealed interface Link {
     /** Not connected. [problem] says what stood in the way last time, if anything. */
     data class Off(val problem: Problem? = null) : Link
     data object Searching : Link
-    data class On(val state: DeviceState, /** The newest message for each lamp. */ val lamps: Map<Lamp, DeviceState> = emptyMap()) : Link
+    data class On(
+        val state: DeviceState,
+        /** The newest message for each lamp. */
+        val lamps: Map<Lamp, DeviceState> = emptyMap(),
+        /** What the device is being led through; null while it rests. */
+        val work: Work? = null,
+        val trouble: Trouble? = null,
+        val calibrations: Map<Lamp, Calibration> = emptyMap(),
+        val calibrated: Boolean = false,
+    ) : Link
 
     enum class Problem {
         NO_PERMISSION, BLUETOOTH_OFF, LOCATION_OFF, NOT_FOUND, LOST, NOT_SUPPORTED;
@@ -123,35 +132,4 @@ sealed interface Link {
                 NOT_SUPPORTED -> tr("This phone has no Bluetooth that fits the device.")
             }
     }
-}
-
-/**
- * Follows the messages of the device and tells when a measurement asked for here is finished.
- *
- * The device remembers its last sample until it is told to forget, and that sample may have
- * been another child's. So only one that was asked for by this app counts as this child's.
- */
-class Conversation {
-    var link: Link.On? = null
-        private set
-    private var waitingFor: Lamp? = null
-
-    fun asked(command: String) { if (command == DeviceCommand.SAMPLE) waitingFor = link?.state?.lamp else if (command != DeviceCommand.CLEAR_TUBE) waitingFor = null }
-
-    /** @return the finished measurement, if this message brought one */
-    fun heard(state: DeviceState, now: Long): UrineReading? {
-        val lamps = link?.lamps.orEmpty().let { if (state.lamp == null) it else it + (state.lamp to state) }
-        link = Link.On(state, lamps)
-        if (state.busy) return null
-        val lamp = waitingFor ?: return null
-        if (state.lamp != lamp) return null
-        waitingFor = null
-        val clear = state.clear
-        val sample = state.sample
-        val density = state.density
-        return if (clear == null || sample == null || density == null || state.error != DeviceError.NONE) null
-        else UrineReading(lamp, state.nmOf(lamp), clear, sample, density, state.gain, now)
-    }
-
-    fun ended() { link = null; waitingFor = null }
 }

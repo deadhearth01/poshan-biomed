@@ -1,0 +1,181 @@
+package com.teamposhan.biomed.photometer
+
+import kotlin.math.log10
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The device's own rules, written after photometer.ino: run(), measure() and publish().
+ * What is in the tube is a share of the light; everything else is done as the device does it.
+ */
+class DeviceDouble {
+    private class Kept { var i0: Float? = null; var i: Float? = null; var od: Float? = null; var gain = 0 }
+    private val kept = Lamp.entries.associateWith { Kept() }
+    var lamp: Lamp? = null
+    var sensor = true
+    var lets: (Lamp) -> Float = { 1f }
+
+    /** Counts at full light, before the tube. Drifts by this factor with every measurement. */
+    var bright: (Lamp) -> Float = { if (it == Lamp.GREEN) 24_000f else 19_000f }
+    var drift = 1f
+    private var faded = 1f
+    val commands = ArrayList<String>()
+
+    /** Both messages of a command, as they are sent. */
+    fun run(command: String): List<DeviceState> {
+        commands += command
+        fun tell(error: DeviceError = DeviceError.NONE, busy: Boolean = false): DeviceState {
+            val k = kept[lamp]
+            return DeviceState(sensor, busy, lamp, error, k?.gain ?: 0, k?.i0, k?.i, k?.od, listOf(590, 515))
+        }
+        when (command) {
+            "1", "2" -> { lamp = Lamp.entries.first { it.select == command }; return listOf(tell()) }
+            "r" -> { kept.values.forEach { it.i0 = null; it.i = null; it.od = null }; return listOf(tell()) }
+        }
+        val first = tell(busy = true)
+        val l = lamp ?: return listOf(first, tell(DeviceError.NO_LAMP))
+        if (!sensor) return listOf(first, tell(DeviceError.SENSOR))
+        val k = kept.getValue(l)
+        val blank = command == "i0"
+        if (!blank && k.i0 == null) return listOf(first, tell(DeviceError.NEED_CLEAR))
+        if (blank) { k.i0 = null; k.i = null; k.od = null; k.gain = 8 } else { k.i = null; k.od = null }
+        faded *= drift
+        val net = bright(l) * lets(l) * faded
+        if (blank) { if (net < 100) return listOf(first, tell(DeviceError.NO_LIGHT)); k.i0 = net } else {
+            if (net < 3) return listOf(first, tell(DeviceError.TOO_DARK))
+            k.i = net; k.od = log10(k.i0!! / net)
+        }
+        return listOf(first, tell())
+    }
+}
+
+class LabTest {
+    private var now = 1_000_000L
+    private val device = DeviceDouble()
+    private val lab = Lab { now }
+
+    /** Sends each command and hands back every message, until there is nothing more to send. */
+    private fun play(first: String?): List<UrineReading> {
+        var next = first
+        var got = emptyList<UrineReading>()
+        while (next != null) {
+            val messages = device.run(next)
+            next = null
+            for (m in messages) lab.heard(m).let { a -> a.next?.let { next = it }; if (a.finished.isNotEmpty()) got = a.finished }
+        }
+        return got
+    }
+
+    private fun connected() = apply { lab.heard(device.run("1").last()) }
+
+    @Test fun `both lamps are calibrated with one clear tube and then checked`() {
+        connected(); device.commands.clear()
+        play(lab.start(Task.CALIBRATE))
+        assertEquals(listOf("1", "i0", "i", "2", "i0", "i"), device.commands)
+        assertTrue(lab.calibrated && lab.trouble == null && lab.work == null)
+        val g = lab.calibrations.getValue(Lamp.GREEN)
+        assertEquals(24_000f, g.clear); assertEquals(0f, g.check); assertEquals(8, g.gain); assertEquals(Calibration.Light.STRONG, g.light)
+        assertEquals(19_000f, lab.calibrations.getValue(Lamp.YELLOW).clear)
+    }
+
+    @Test fun `a sample is measured with both lamps against their own zero`() {
+        connected(); play(lab.start(Task.CALIBRATE)); device.commands.clear()
+        device.lets = { if (it == Lamp.GREEN) 0.5f else 0.1f }
+        val r = play(lab.start(Task.MEASURE))
+        assertEquals(listOf("1", "i", "2", "i"), device.commands)
+        assertEquals(listOf(Lamp.GREEN, Lamp.YELLOW), r.map { it.lamp })
+        assertEquals(0.301f, r[0].density, 0.001f); assertEquals(1f, r[1].density, 0.001f)
+        assertEquals(50f, r[0].through, 0.1f); assertEquals(10f, r[1].through, 0.1f)
+        assertEquals(12_000f, r[0].sample); assertEquals(515, r[1].nm)
+        assertTrue(lab.calibrated, "the zero is still good for the next sample")
+    }
+
+    @Test fun `nothing is measured without a zero, after a while or after the device was away`() {
+        connected()
+        assertNull(lab.start(Task.MEASURE)); assertEquals(DeviceError.NEED_CLEAR, lab.trouble!!.at)
+        play(lab.start(Task.CALIBRATE)); assertTrue(lab.calibrated)
+        now += Calibration.VALID_MS
+        assertTrue(!lab.calibrated); assertNull(lab.start(Task.MEASURE))
+        play(lab.start(Task.CALIBRATE)); lab.ended(); connected()
+        assertTrue(!lab.calibrated, "the device still knows its zero, but it is not known when it was taken")
+    }
+
+    @Test fun `a lamp that is not steady is not accepted`() {
+        connected(); device.drift = 0.93f
+        play(lab.start(Task.CALIBRATE))
+        assertEquals(Trouble.Why.NOT_STEADY, lab.trouble!!.why); assertEquals(Lamp.GREEN, lab.trouble!!.lamp)
+        assertTrue(!lab.calibrated && lab.work == null)
+        device.drift = 1f
+        play(lab.start(Task.CALIBRATE)); assertTrue(lab.calibrated && lab.trouble == null)
+    }
+
+    @Test fun `each refusal of the device stops the work and is told`() {
+        connected(); device.lets = { if (it == Lamp.YELLOW) 0.001f else 1f }
+        play(lab.start(Task.CALIBRATE))
+        assertEquals(Trouble(Task.CALIBRATE, Lamp.YELLOW, Trouble.Why.REFUSED, DeviceError.NO_LIGHT), lab.trouble)
+        assertTrue(lab.calibrations.isEmpty(), "half a calibration is none")
+        device.lets = { 1f }; play(lab.start(Task.CALIBRATE))
+        device.lets = { 0.0001f }
+        assertTrue(play(lab.start(Task.MEASURE)).isEmpty())
+        assertEquals(DeviceError.TOO_DARK, lab.trouble!!.at); assertTrue(lab.calibrated, "the sample was at fault, not the zero")
+    }
+
+    @Test fun `a sample brighter than the clear tube means the zero was wrong`() {
+        connected(); device.lets = { 0.6f }; play(lab.start(Task.CALIBRATE)); device.lets = { 0.9f }
+        assertTrue(play(lab.start(Task.MEASURE)).isEmpty())
+        assertEquals(Trouble.Why.BRIGHTER, lab.trouble!!.why); assertTrue(!lab.calibrated)
+    }
+
+    @Test fun `another child's sample in the device is never handed on`() {
+        connected(); play(lab.start(Task.CALIBRATE)); device.lets = { 0.5f }; play(lab.start(Task.MEASURE))
+        lab.ended()
+        val old = device.run("2").last()
+        assertNotNull(old.density)
+        assertTrue(lab.heard(old).finished.isEmpty() && lab.heard(old).next == null)
+    }
+
+    @Test fun `messages still on their way are not taken for answers`() {
+        connected()
+        val first = lab.start(Task.CALIBRATE)!!
+        val stray = device.run("1").last()
+        val next = lab.heard(device.run(first).last()).next
+        assertEquals("i0", next)
+        assertNull(lab.heard(stray).next, "the same as before, and it was never busy")
+        val (busy, done) = device.run("i0")
+        assertNull(lab.heard(busy).next)
+        assertEquals("i", lab.heard(done).next)
+    }
+
+    @Test fun `a lost busy message does not hold it up`() {
+        connected()
+        assertEquals("i0", lab.heard(device.run(lab.start(Task.CALIBRATE)!!).last()).next)
+        assertEquals("i", lab.heard(device.run("i0").last()).next)
+    }
+
+    @Test fun `silence and a sensor that goes away end the work`() {
+        connected(); lab.start(Task.CALIBRATE); lab.silent()
+        assertEquals(Trouble.Why.SILENT, lab.trouble!!.why); assertNull(lab.work)
+        play(lab.start(Task.CALIBRATE)); assertTrue(lab.calibrated)
+        device.sensor = false; lab.heard(device.run("1").last())
+        assertTrue(!lab.calibrated); assertNull(lab.start(Task.CALIBRATE)); assertEquals(DeviceError.SENSOR, lab.trouble!!.at)
+    }
+
+    @Test fun `only one thing is done at a time and the steps are counted`() {
+        connected()
+        val c = lab.start(Task.CALIBRATE)!!
+        assertNull(lab.start(Task.CALIBRATE)); assertNull(lab.start(Task.MEASURE))
+        val seen = ArrayList<Work>()
+        var next: String? = c
+        while (next != null) { lab.work?.let { seen += it }; val m = device.run(next); next = null; m.forEach { s -> lab.heard(s).next?.let { next = it } } }
+        assertEquals((0..5).toList(), seen.map { it.step }); assertTrue(seen.all { it.steps == 6 })
+        assertEquals(listOf(false, false, true, false, false, true), seen.map { it.checking })
+    }
+
+    @Test fun `little light is noted`() {
+        connected(); device.bright = { 900f }; play(lab.start(Task.CALIBRATE))
+        assertTrue(lab.calibrated); assertEquals(Calibration.Light.WEAK, lab.calibrations.getValue(Lamp.GREEN).light)
+    }
+}

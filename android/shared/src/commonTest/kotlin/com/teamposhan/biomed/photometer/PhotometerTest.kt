@@ -38,39 +38,6 @@ class PhotometerTest {
         assertEquals(590, DeviceState.decode(packet(nm1 = 0))!!.nmOf(Lamp.GREEN), "a wavelength that makes no sense is replaced by the one it is built with")
     }
 
-    private fun Conversation.hear(b: ByteArray) = heard(DeviceState.decode(b)!!, 7L)
-
-    @Test fun `a measurement counts once and only when it was asked for`() {
-        val c = Conversation()
-        // The device still remembers another child's sample.
-        assertNull(c.hear(packet(lamp = 1, i0 = 2_000f, i = 500f, od = 0.602f)))
-        c.asked(DeviceCommand.SAMPLE)
-        assertNull(c.hear(packet(lamp = 1, busy = true, i0 = 2_000f)))
-        val r = assertNotNull(c.hear(packet(lamp = 1, gain = 8, i0 = 2_000f, i = 1_000f, od = log10(2f))))
-        assertEquals(UrineReading(Lamp.GREEN, 590, 2_000f, 1_000f, log10(2f), 8, 7L), r)
-        assertEquals(50f, r.through, 0.01f)
-        assertNull(c.hear(packet(lamp = 1, i0 = 2_000f, i = 1_000f, od = log10(2f))), "told again, it is not a new one")
-    }
-
-    @Test fun `a refusal is not a measurement`() {
-        val c = Conversation()
-        c.hear(packet(lamp = 2, i0 = 2_000f))
-        c.asked(DeviceCommand.SAMPLE)
-        assertNull(c.hear(packet(lamp = 2, busy = true, i0 = 2_000f)))
-        assertNull(c.hear(packet(lamp = 2, error = 5, i0 = 2_000f)))
-        assertEquals(DeviceError.TOO_DARK, c.link!!.state.error)
-        assertNull(c.hear(packet(lamp = 2, i0 = 2_000f, i = 1_000f, od = 0.3f)), "that one was refused, so nothing is waited for any more")
-    }
-
-    @Test fun `both lamps are remembered and a new lamp takes nothing with it`() {
-        val c = Conversation()
-        c.hear(packet(lamp = 1, i0 = 2_000f)); c.asked("2")
-        assertNull(c.hear(packet(lamp = 2, i0 = 900f, i = 300f, od = 0.477f)))
-        assertEquals(2_000f, c.link!!.lamps[Lamp.GREEN]!!.clear); assertEquals(900f, c.link!!.lamps[Lamp.YELLOW]!!.clear)
-        c.ended()
-        assertNull(c.link)
-    }
-
     @Test fun `a visit keeps the newest of each light`() {
         val a = UrineReading(Lamp.GREEN, 590, 2_000f, 1_000f, 0.301f)
         val t = UrineTest().with(a).with(a.copy(lamp = Lamp.YELLOW, nm = 515)).with(a.copy(density = 0.5f))

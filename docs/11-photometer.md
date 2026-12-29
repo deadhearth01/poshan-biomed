@@ -9,7 +9,9 @@ Energy**; there is no Wi-Fi in it, so the phone keeps its internet meanwhile.
 - The flask at the top of the main pages: red dot not connected, amber looking, green connected.
   Touched, it opens a drawer with a picture of the device, the newest numbers of both lamps, and
   the button to connect. It takes the place of the read-aloud button that used to be there.
-- Part 3, *Urine test with the device*: one tab for each lamp. The clear tube first, then the sample.
+- Part 3, *Urine test with the device*, leads through it: connect, calibrate with the clear tube,
+  measure the sample. The device goes through both lamps by itself each time, so each tube is put
+  in once. The result has a tab for each lamp.
 - The readings are kept with the visit and are in the report and its PDF.
 
 Permissions: *Devices nearby* from Android 12 (asked at the first start and again when needed);
@@ -33,6 +35,27 @@ OD = log10(I0 / I). The device sends nothing in between, so "live" means at ever
 
 `shared/…/photometer/Photometer.kt` reads this and has the tests; `app/…/photometer/PhotometerLink.kt`
 does the Bluetooth; `PracticePhotometer` answers like the device, for sample data and tests.
+
+## Calibration
+
+`Lab.kt` follows what the device's code asks for. It sends one command, waits for the answer, and
+only then sends the next, because the device drops commands when more than four wait.
+
+| | Commands | Then |
+| --- | --- | --- |
+| Calibrate, clear tube in | `1` `i0` `i` `2` `i0` `i` | the `i` after each `i0` measures the clear tube against itself |
+| Measure, sample in | `1` `i` `2` `i` | OD of the sample for each lamp |
+
+- Each lamp has a zero (I0) and a gain of its own; the sample is measured with the gain of the zero.
+- The clear tube measured twice should give an OD of 0. More than 0.02 off (our limit, not the
+  device's): the light was not steady, and the calibration is not accepted.
+- The device sets its gain so that the clear tube gives 38 to 75 % of 36,000 counts. Under 2,000
+  even so: hardly any light, and the page says that the numbers will be less exact.
+- An OD under -0.02 means more light came through the sample than through the clear tube. The zero
+  was wrong, so it has to be calibrated again.
+- A calibration holds for half an hour, and ends when the device was away or lost its sensor. The
+  device keeps old zeros longer, but does not say when they were taken.
+- No answer for ten seconds ends the work with a message. The slowest measurement takes about two.
 
 ## What is not known yet
 

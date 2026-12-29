@@ -14,13 +14,14 @@ done = lambda n: os.path.exists(f'{OUT}/{n}/done.txt')
 def run(name, a, graph):
     subprocess.run(['ffmpeg', '-v', 'error', '-y'] + a + ['-filter_complex', graph + ',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]', '-map', '[v]'] + CODE + [f'{TO}/{name}.mp4'], check=True); print(name, os.path.getsize(f'{TO}/{name}.mp4') // 1024, 'KB', flush=True)
 ROUND = "format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*clip(26.5-hypot(max(0,26-min(X,W-1-X)),max(0,26-min(Y,H-1-Y))),0,1)'"
-def choice(name, people, pattern): run(name, seq(people) + seq(pattern), f"color=0xBFE3F5:s=1600x720:r={FPS}:d=10[g];[0]scale=640:686,{ROUND}[a];[1]scale=640:686,{ROUND}[b];[g][a]overlay=16:17:shortest=1[h];[h][b]overlay=944:17:shortest=1")
+# The patterns are a little brighter than the children; match.py says by how much.
+def choice(name, people, pattern, dim): run(name, seq(people) + seq(pattern), f"color=0xBFE3F5:s=1600x720:r={FPS}:d=10[g];[0]scale=640:686,{ROUND}[a];[1]scale=640:686,lutrgb=r=val*{dim}:g=val*{dim}:b=val*{dim},{ROUND}[b];[g][a]overlay=16:17:shortest=1[h];[h][b]overlay=944:17:shortest=1")
 ALONE = ('cue_ball', 'cue_duck', 'quiet', 'dance', 'talk_te')
 want = sys.argv[3:]
 for n in ALONE:
     if done(n) and (not want or n in want): run(n, seq(n), '[0]null')
-for n, a, b in (('choice_one', 'play_one', 'wheels_one'), ('choice_two', 'play_two', 'wheels_two')):
-    if done(a) and done(b) and (not want or n in want): choice(n, a, b)
+for n, a, b, dim in (('choice_one', 'play_one', 'wheels_one', .957), ('choice_two', 'play_two', 'wheels_two', .957)):
+    if done(a) and done(b) and (not want or n in want): choice(n, a, b, dim)
 for l in ('hi', 'en'):
     n = f'talk_{l}'
     if done(n) and done('talk_te') and (not want or n in want):
