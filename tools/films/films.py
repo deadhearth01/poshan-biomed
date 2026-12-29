@@ -96,14 +96,17 @@ class PlayTwo(Half):
     def points(self): return {'face1': self.a.head.root, 'face2': self.k.head.root}
 
 class Patterns(Half):
-    """As bright and as lively as the children, in the same colours, and nobody."""
-    def __init__(self, two): self.two = two
+    """As bright and as lively as the children, in the same colours, and nobody.
+
+    The pace is set so that as much changes from picture to picture as in the children's half
+    (match.py): livelier patterns would draw the eye by their movement alone."""
+    def __init__(self, two): self.two = two; self.pace = .317 if two else .156
     def build(self):
-        self.ground(); c = [['#ff4f86', '#ffc93c', '#7b3fa0', '#fff1c9'], ['#ff8a1f', '#fff1c9', '#1f8fd6', '#ff4f86']]; self.p = []
+        self.ground(); c = [['#ff4f86', '#ffc93c', '#7b3fa0', '#ffb08f'], ['#ff8a1f', '#ffb08f', '#1f8fd6', '#ff4f86']]; self.p = []
         for (x, z, r, i, v) in (((0, 2.95, 1.62, 0, 1.6), (-1.45, .95, .72, 1, -2.4), (1.45, .95, .72, 1, 2.4)) if not self.two else ((-1.25, 3.55, 1.08, 0, 1.9), (1.25, 3.55, 1.08, 1, -1.9), (-1.25, 1.30, 1.08, 1, -1.9), (1.25, 1.30, 1.08, 0, 1.9))):
             p = Pinwheel(c[i], r); p.root.location = (x, 0, z); self.p.append((p, v, x, z))
     def at(self, t):
-        b = t * 2 * math.pi * 1.0
+        t = 3 + t * self.pace; b = t * 2 * math.pi * 1.0
         for n, (p, v, x, z) in enumerate(self.p): s = math.sin(b + n * 1.6); p.pose(v * t + .5 * math.sin(b * .5 + n)); p.root.location = (x + .10 * s, 0, z + .11 * abs(s)); k = 1 + .07 * math.sin(b * 2 + n); p.root.scale = (k,) * 3
     def points(self): return {'middle': self.p[0][0].root}
 
@@ -190,7 +193,7 @@ class Float(Figure):
     def make(self): self.g = Gaju(); self.b = balloon(); self.s = mesh('string', *tube([(0, 0, 0), (0, 0, 1)], .018, 8), Mat('string', '#ffffff', .8).m)
     def move(self, a): self.g.pose(bob=.05 * math.sin(a), tilt=.05 * math.sin(a), flap=.45 + .35 * math.sin(a * 2), open=.6, trunk=.12 + .06 * math.sin(a), blink=0., right=(1.05, -.55, .95)); p = Vector((1.42 + .05 * math.sin(a), -.55, 5.05 + .05 * math.sin(a))); self.b.location = p; self.b.rotation_euler = (0, .10 * math.sin(a), 0); q = bezier((1.22, -.62, 3.08 + .05 * math.sin(a)), (1.30, -.62, 3.5), (1.36, -.55, 3.8), (p.x, p.y, p.z - .84), 20); v, f = tube(q, .018, 8); me = bpy.data.meshes.new('s'); me.from_pydata(v.tolist(), [], [tuple(int(k) for k in r) for r in f]); me.materials.append(self.s.data.materials[0]); self.s.data = me
 
-ALL = dict(talk_te=lambda: Talk('te'), talk_hi=lambda: Talk('hi'), talk_en=lambda: Talk('en'), play_one=PlayOne, play_two=PlayTwo, pattern_one=lambda: Patterns(False), pattern_two=lambda: Patterns(True), cue_ball=lambda: Cue('asha'), cue_duck=lambda: Cue('kiran'), quiet=Quiet, dance=Dance, meadow=Meadow,
+ALL = dict(talk_te=lambda: Talk('te'), talk_hi=lambda: Talk('hi'), talk_en=lambda: Talk('en'), play_one=PlayOne, play_two=PlayTwo, wheels_one=lambda: Patterns(False), wheels_two=lambda: Patterns(True), cue_ball=lambda: Cue('asha'), cue_duck=lambda: Cue('kiran'), quiet=Quiet, dance=Dance, meadow=Meadow,
     fig_butterfly=Blue, fig_fish=Swim, fig_duck=Quack, fig_bird=Sing, fig_ball=Bounce, fig_gaju=Float)
 
 def main():

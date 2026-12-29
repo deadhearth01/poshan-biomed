@@ -19,7 +19,7 @@ ALONE = ('cue_ball', 'cue_duck', 'quiet', 'dance', 'talk_te')
 want = sys.argv[3:]
 for n in ALONE:
     if done(n) and (not want or n in want): run(n, seq(n), '[0]null')
-for n, a, b in (('choice_one', 'play_one', 'pattern_one'), ('choice_two', 'play_two', 'pattern_two')):
+for n, a, b in (('choice_one', 'play_one', 'wheels_one'), ('choice_two', 'play_two', 'wheels_two')):
     if done(a) and done(b) and (not want or n in want): choice(n, a, b)
 for l in ('hi', 'en'):
     n = f'talk_{l}'

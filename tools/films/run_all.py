@@ -6,7 +6,7 @@ Runs at low priority and only while the computer is plugged in, so that it can b
 """
 import os, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.abspath(sys.argv[1]); STOP = os.path.join(os.path.dirname(OUT), 'stop.txt')
-JOBS = [[f'fig_{n}'] for n in ('butterfly', 'fish', 'duck', 'bird', 'ball', 'gaju')] + [['meadow'], ['play_one'], ['pattern_one'], ['cue_ball'], ['cue_duck'], ['play_two'], ['pattern_two'], ['quiet'], ['dance'], ['talk_te'], ['talk_hi', '--faces'], ['talk_en', '--faces']]
+JOBS = [[f'fig_{n}'] for n in ('butterfly', 'fish', 'duck', 'bird', 'ball', 'gaju')] + [['meadow'], ['play_one'], ['wheels_one'], ['cue_ball'], ['cue_duck'], ['play_two'], ['wheels_two'], ['quiet'], ['dance'], ['talk_te'], ['talk_hi', '--faces'], ['talk_en', '--faces']]
 
 def plugged_in():
     if os.name != 'nt': return True
