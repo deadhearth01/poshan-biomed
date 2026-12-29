@@ -77,7 +77,8 @@ export function appwrite({ endpoint, project, key }) {
     },
     ticket: async (id) => {
       const token = await call('POST', `/users/${id}/tokens`, { length: 64, expire: 60 });
-      return { ticket: token.$id, secret: token.secret };
+      // With this the app makes its session. Appwrite 2.5 wants the person's id, not the token's.
+      return { ticket: id, secret: token.secret };
     },
     endSession: (user, session) => orNull(call('DELETE', `/users/${user}/sessions/${session}`)),
     phones: async (user) => (await call('GET', documents(PHONES) + query([equal('user_id', user), { method: 'limit', values: [50] }]))).documents,
