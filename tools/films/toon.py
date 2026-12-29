@@ -288,7 +288,8 @@ def limb(a, b, c, r0, r1, n=26):
 
 def elbow(a, c, l1, l2, pole):
     """Where the elbow is, for an arm of two lengths that reaches from a to c and bends towards pole."""
-    a, c, pole = [np.asarray(v, float) for v in (a, c, pole)]; d = c - a; L = np.linalg.norm(d); m = min(L, (l1 + l2) * .995); d = d / (L + 1e-9); x = (l1 ** 2 - l2 ** 2 + m * m) / (2 * m); h = math.sqrt(max(0, l1 ** 2 - x * x)); p = pole - d * (pole @ d); p /= np.linalg.norm(p) + 1e-9
+    a, c, pole = [np.asarray(v, float) for v in (a, c, pole)]; d = c - a; L = np.linalg.norm(d); k = min(1.4, max(1., L / ((l1 + l2) * .97))); l1, l2 = l1 * k, l2 * k  # arms stretch a little, as they do in cartoons
+    m = min(L, (l1 + l2) * .995); d = d / (L + 1e-9); x = (l1 ** 2 - l2 ** 2 + m * m) / (2 * m); h = math.sqrt(max(0, l1 ** 2 - x * x)); p = pole - d * (pole @ d); p /= np.linalg.norm(p) + 1e-9
     return a + d * x + p * h, a + d * m
 
 def hand(name, mat, side, spread=1.0):
