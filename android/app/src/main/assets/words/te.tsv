@@ -1565,3 +1565,10 @@ Then choose "Not sure". It does not count against your child. The report lists i
 The more is not sure, the less the points say. Watch your child for a few days and change the answer then.	"తెలియదు" ఎంత ఎక్కువైతే, పాయింట్లు అంత తక్కువ చెబుతాయి. కొన్ని రోజులు బిడ్డను గమనించి, అప్పుడు జవాబు మార్చండి.
 Answers are scored Yes = 1, Sometimes = 0.5, Not yet = 0. Not sure is left out of the points. Each age band up to the child's age is asked, not only their own band, because a skill missed from an earlier band is already late rather than merely approaching. Growth uses the WHO Child Growth Standards.	జవాబుల పాయింట్లు: అవును = 1, కొన్నిసార్లు = 0.5, ఇంకా లేదు = 0. తెలియదు పాయింట్లలో లెక్కించరు. బిడ్డ వయసు వరకు ఉన్న అన్ని వయసుల ప్రశ్నలు అడుగుతాం, ఎందుకంటే ముందు వయసు నైపుణ్యం రాకపోతే అది ఆలస్యమే. ఎదుగుదలకు WHO ప్రమాణాలు వాడతాం.
 Try again	మళ్లీ ప్రయత్నించండి
+Date	తేదీ
+Distance from average	సగటు నుంచి దూరం
+Meaning	అర్థం
+Curves: WHO Child Growth Standards. This is not a diagnosis.	గీతలు: WHO పిల్లల ఎదుగుదల ప్రమాణాలు. ఇది రోగ నిర్ధారణ కాదు.
+Send as picture	చిత్రంగా పంపండి
+Send as PDF	PDFగా పంపండి
+Send all charts as PDF	అన్ని చార్టులు PDFగా పంపండి

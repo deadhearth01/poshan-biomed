@@ -30,6 +30,9 @@ import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.growth.GrowthLog
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.growth.SampleGrowthData
+import com.teamposhan.biomed.growth.GrowthPoint
+import com.teamposhan.biomed.growth.growthHistoryFor
+import com.teamposhan.biomed.growth.growthPages
 import com.teamposhan.biomed.text.shortDate
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Gap
@@ -100,6 +103,7 @@ fun GrowthChartsHubScreen(
             )
         }
         val entries = remember(child, sessions) { GrowthLog.of(child, sessions).reversed() }
+        if (!sampleData && entries.isNotEmpty()) { ShareChart(child, picture = false) { growthPages(child, sessions) }; Gap(16) }
         if (!sampleData && entries.isNotEmpty()) {
             SectionLabel(tr("Everything measured so far"))
             Gap(6)

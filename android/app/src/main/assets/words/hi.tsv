@@ -1565,3 +1565,10 @@ Then choose "Not sure". It does not count against your child. The report lists i
 The more is not sure, the less the points say. Watch your child for a few days and change the answer then.	जितना ज़्यादा "पता नहीं", अंक उतना कम बताते हैं। कुछ दिन बच्चे को देखें, फिर जवाब बदलें।
 Answers are scored Yes = 1, Sometimes = 0.5, Not yet = 0. Not sure is left out of the points. Each age band up to the child's age is asked, not only their own band, because a skill missed from an earlier band is already late rather than merely approaching. Growth uses the WHO Child Growth Standards.	जवाबों के अंक: हाँ = 1, कभी-कभी = 0.5, अभी नहीं = 0। पता नहीं अंकों में नहीं गिना जाता। बच्चे की उम्र तक के हर आयु वर्ग के सवाल पूछे जाते हैं, क्योंकि पिछले वर्ग का छूटा कौशल देर का संकेत है। बढ़त के लिए WHO के मानक इस्तेमाल होते हैं।
 Try again	फिर कोशिश करें
+Date	तारीख
+Distance from average	औसत से दूरी
+Meaning	मतलब
+Curves: WHO Child Growth Standards. This is not a diagnosis.	रेखाएँ: WHO बाल विकास मानक। यह बीमारी की पहचान नहीं है।
+Send as picture	तस्वीर भेजें
+Send as PDF	PDF भेजें
+Send all charts as PDF	सारे चार्ट PDF में भेजें

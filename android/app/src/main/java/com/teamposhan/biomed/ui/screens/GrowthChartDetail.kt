@@ -1,6 +1,8 @@
 package com.teamposhan.biomed.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,16 +16,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.data.model.ChildProfile
@@ -32,16 +39,28 @@ import com.teamposhan.biomed.data.model.Sex
 import com.teamposhan.biomed.domain.age.AgeCalculator
 import com.teamposhan.biomed.domain.growth.GrowthInterpretation
 import com.teamposhan.biomed.domain.growth.GrowthStandards
+import com.teamposhan.biomed.domain.report.PdfReportWriter
+import com.teamposhan.biomed.domain.report.Report
+import com.teamposhan.biomed.growth.ChartBand
+import com.teamposhan.biomed.growth.GrowthPage
+import com.teamposhan.biomed.growth.GrowthPoint
+import com.teamposhan.biomed.growth.growthPage
+import com.teamposhan.biomed.growth.growthPicture
+import com.teamposhan.biomed.text.shortDate
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Choices
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanScaffold
+import com.teamposhan.biomed.ui.components.PoshanTonalButton
 import com.teamposhan.biomed.ui.components.SectionLabel
 import com.teamposhan.biomed.ui.components.pageScroll
 import com.teamposhan.biomed.ui.theme.riskColors
 import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Indicators the MUAC field cut-offs are shown beside, since they read the same child. */
 private val MUAC_COMPANION_METRICS = setOf(
@@ -68,7 +87,7 @@ fun GrowthChartDetailScreen(
 ) {
     val sex = child?.sex ?: Sex.MALE
     val info = remember(metric, ageMonths) { GrowthStandards.info(metric, ageMonths) }
-    var band by remember(ageMonths) { mutableStateOf(ChartBand.forAge(ageMonths)) }
+    var band by remember(ageMonths) { mutableStateOf(ChartBand.of(history, ageMonths)) }
 
     val latest = history.lastOrNull()
     val z = latest?.let { GrowthStandards.zFor(metric, sex, it.ageMonths, it.value) }
@@ -106,6 +125,7 @@ fun GrowthChartDetailScreen(
             Gap(10)
 
             BandPicker(selected = band, onSelect = { band = it })
+            if (child != null && history.isNotEmpty() && !isSample) { Gap(14); ShareChart(child) { listOfNotNull(growthPage(child, metric, history)) } }
             Gap(18)
 
             // ---- the reading ---------------------------------------------------
@@ -400,5 +420,28 @@ private fun trendNote(
         delta < 0f -> tr("Down a little, {0} SD, since the first visit. Look again at the next visit.", "%.1f".format(abs(delta)))
         delta >= 0.5f -> tr("Catching up: {0} SD higher than at the first visit.", "%.1f".format(delta))
         else -> tr("Up a little, {0} SD, since the first visit.", "%.1f".format(delta))
+    }
+}
+
+/** The chart as a picture for a message, or as a PDF that stays sharp on paper. */
+@Composable
+internal fun ShareChart(child: ChildProfile, picture: Boolean = true, pages: () -> List<GrowthPage>) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    fun send(mime: String, make: (List<GrowthPage>) -> java.io.File) {
+        if (busy) return
+        busy = true
+        val made = pages()
+        scope.launch {
+            val file = withContext(Dispatchers.Default) { runCatching { make(made) } }
+            busy = false
+            file.onSuccess { share(context, it, mime, child.name) }.onFailure { Toast.makeText(context, tr("The file could not be made. Is the phone full?"), Toast.LENGTH_LONG).show() }
+        }
+    }
+    val about = listOf(Report.Row(tr("Child"), child.name), Report.Row(tr("Date of birth"), shortDate(child.dateOfBirthEpochDay)), Report.Row(tr("Age today"), AgeCalculator.real(child)))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (picture) Box(Modifier.weight(1f)) { PoshanTonalButton(tr("Send as picture"), icon = Icons.Filled.Image) { send("image/png") { growthPicture(context, child, it.first()) } } }
+        Box(Modifier.weight(1f)) { PoshanTonalButton(if (picture) tr("Send as PDF") else tr("Send all charts as PDF"), icon = Icons.Filled.PictureAsPdf) { send("application/pdf") { PdfReportWriter.writeCharts(context, child.name, about, it) } } }
     }
 }

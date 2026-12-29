@@ -1,5 +1,8 @@
 package com.teamposhan.biomed.domain.report
 
+import android.graphics.Canvas
+import android.graphics.RectF
+import com.teamposhan.biomed.growth.GrowthPage
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
@@ -26,8 +29,8 @@ import java.time.format.DateTimeFormatter
  */
 object PdfReportWriter {
 
-    private const val WIDTH = 595
-    private const val HEIGHT = 842
+    internal const val WIDTH = 595
+    internal const val HEIGHT = 842
     private const val MARGIN = 42f
     private const val BOTTOM = HEIGHT - 46f
     private const val ROOM = WIDTH - 2 * MARGIN
@@ -46,13 +49,20 @@ object PdfReportWriter {
     private val worry = ink(10.5f, Color.rgb(176, 40, 34), bold = true)
     private val line = Paint().apply { color = Color.LTGRAY; strokeWidth = 0.7f }
 
-    /** A growing document that starts a new page when the next piece does not fit. */
-    private class Paper(private val doc: PdfDocument) {
-        private var number = 1
-        private var page = start()
-        var y = MARGIN
+    /** Where the pages come from: a PDF, or pictures that a test can look at. */
+    internal interface Pages { fun next(number: Int): Canvas; fun done() }
 
-        private fun start() = doc.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, number).create())
+    private class PdfPages(private val doc: PdfDocument) : Pages {
+        private var page: PdfDocument.Page? = null
+        override fun next(number: Int): Canvas = doc.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, number).create()).also { page = it }.canvas
+        override fun done() { page?.let(doc::finishPage) }
+    }
+
+    /** A growing document that starts a new page when the next piece does not fit. */
+    private class Paper(private val pages: Pages) {
+        private var number = 1
+        private var canvas = pages.next(number)
+        var y = MARGIN
 
         fun gap(height: Float) { y += height }
 
@@ -61,11 +71,11 @@ object PdfReportWriter {
             if (y + height <= BOTTOM) return
             finish()
             number++
-            page = start()
+            canvas = pages.next(number)
             y = MARGIN
         }
 
-        fun rule() { page.canvas.drawLine(MARGIN, y, WIDTH - MARGIN, y, line) }
+        fun rule() { canvas.drawLine(MARGIN, y, WIDTH - MARGIN, y, line) }
 
         /** Several texts side by side, each wrapped in its own column; as tall as the tallest. */
         fun columns(vararg cells: Cell) {
@@ -77,19 +87,21 @@ object PdfReportWriter {
             // Longer than a page: drawn from the top of a fresh one and cut there, which no text here reaches.
             need(height)
             laid.forEachIndexed { i, layout ->
-                page.canvas.save()
-                page.canvas.translate(MARGIN + cells[i].x, y)
-                layout.draw(page.canvas)
-                page.canvas.restore()
+                canvas.save()
+                canvas.translate(MARGIN + cells[i].x, y)
+                layout.draw(canvas)
+                canvas.restore()
             }
             y += height
         }
 
+        fun picture(height: Float, draw: (Canvas, RectF) -> Unit) { need(height); draw(canvas, RectF(MARGIN, y, WIDTH - MARGIN, y + height)); y += height }
+
         fun text(text: String, ink: TextPaint, x: Float = 0f) = columns(Cell(text, ink, x, ROOM - x))
 
         fun finish() {
-            page.canvas.drawText("$number", WIDTH - MARGIN - quiet.measureText("$number"), HEIGHT - 26f, quiet)
-            doc.finishPage(page)
+            canvas.drawText("$number", WIDTH - MARGIN - quiet.measureText("$number"), HEIGHT - 26f, quiet)
+            pages.done()
         }
     }
 
@@ -99,9 +111,14 @@ object PdfReportWriter {
      * Writes the report into the cache folder the FileProvider exposes. Cache rather than files:
      * a shared PDF is passing by, and the child's record already lives in the store.
      */
-    fun write(context: Context, childName: String, report: Report, answers: List<Pair<String, List<AnswerTranscript.Section>>>): File {
+    fun write(context: Context, childName: String, report: Report, answers: List<Pair<String, List<AnswerTranscript.Section>>>, charts: List<GrowthPage> = emptyList()): File {
         val doc = PdfDocument()
-        val paper = Paper(doc)
+        draw(PdfPages(doc), report, answers, charts)
+        return save(context, childName, "pdf") { doc.writeTo(it) }.also { doc.close() }
+    }
+
+    internal fun draw(pages: Pages, report: Report, answers: List<Pair<String, List<AnswerTranscript.Section>>>, charts: List<GrowthPage>) {
+        val paper = Paper(pages)
         paper.text(report.title, title)
         paper.gap(4f)
         paper.text("Poshan · " + stamp("d MMM yyyy, HH:mm"), quiet)
@@ -128,6 +145,7 @@ object PdfReportWriter {
                 is Report.Heading -> { paper.gap(6f); paper.need(34f); paper.text(item.text, sub); paper.gap(3f) }
             }
         }
+        charts(paper, charts)
         paper.gap(12f)
         paper.text(report.closing, quiet)
 
@@ -151,14 +169,37 @@ object PdfReportWriter {
             }
         }
         paper.finish()
+    }
+
+    /** Only the growth charts, for somebody who asks for nothing else. */
+    fun writeCharts(context: Context, childName: String, about: List<Report.Row>, charts: List<GrowthPage>): File {
+        val doc = PdfDocument(); val paper = Paper(PdfPages(doc))
+        paper.text(tr("Growth charts"), title); paper.gap(4f); paper.text("Poshan · " + stamp("d MMM yyyy, HH:mm"), quiet); paper.gap(8f); paper.rule(); paper.gap(10f)
+        about.forEach { paper.row(it) }
+        charts(paper, charts, heading = false)
+        paper.gap(8f); paper.text(tr("Curves: WHO Child Growth Standards. This is not a diagnosis."), quiet); paper.finish()
         return save(context, childName, "pdf") { doc.writeTo(it) }.also { doc.close() }
     }
 
-    private fun Paper.table(table: Report.Table) {
-        val first = 128f
-        val width = (ROOM - first) / (table.columns.size - 1)
+    /** Drawn as lines, so that a doctor can enlarge them without losing anything. */
+    private fun charts(paper: Paper, charts: List<GrowthPage>, heading: Boolean = true) {
+        charts.forEachIndexed { i, page ->
+            paper.gap(if (i == 0) 14f else 18f)
+            paper.need(CHART + 90f)
+            if (i == 0 && heading) { paper.text(tr("Growth charts"), this.heading); paper.gap(3f); paper.rule(); paper.gap(7f) }
+            paper.text(page.about, sub); paper.gap(5f)
+            paper.picture(CHART) { canvas, area -> page.sheet.draw(canvas, area, .82f) }
+            paper.gap(6f); paper.table(page.table, listOf(72f, 92f, 78f, 98f))
+        }
+    }
+
+    private const val CHART = 268f
+
+    /** @param wide the columns' widths; the last one gets what is left */
+    private fun Paper.table(table: Report.Table, wide: List<Float>? = null) {
+        val widths = wide?.let { it + (ROOM - it.sum()) } ?: (listOf(128f) + List(table.columns.size - 1) { (ROOM - 128f) / (table.columns.size - 1) })
         fun line(cells: List<String>, ink: TextPaint) {
-            columns(*cells.mapIndexed { i, text -> Cell(text, ink, if (i == 0) 0f else first + (i - 1) * width, (if (i == 0) first else width) - 8f) }.toTypedArray())
+            columns(*cells.mapIndexed { i, text -> Cell(text, ink, widths.take(i).sum(), widths[i] - 8f) }.toTypedArray())
             gap(3f)
         }
         need(60f)

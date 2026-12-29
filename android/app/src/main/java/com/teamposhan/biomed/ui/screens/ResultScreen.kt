@@ -87,7 +87,6 @@ import com.teamposhan.biomed.data.model.GrowthZ
 import com.teamposhan.biomed.data.model.RiskBand
 import com.teamposhan.biomed.data.model.VitaminDResult
 import com.teamposhan.biomed.domain.age.AgeCalculator
-import com.teamposhan.biomed.domain.growth.GrowthLog
 import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.immunization.DoseState
 import com.teamposhan.biomed.domain.immunization.DoseStatus
@@ -97,6 +96,8 @@ import com.teamposhan.biomed.domain.report.PdfReportWriter
 import com.teamposhan.biomed.domain.report.Report
 import com.teamposhan.biomed.domain.report.ReportBuilder
 import com.teamposhan.biomed.domain.report.save
+import com.teamposhan.biomed.growth.growthHistoryFor
+import com.teamposhan.biomed.growth.growthPages
 import com.teamposhan.biomed.locale.inLanguage
 import com.teamposhan.biomed.text.Words
 import com.teamposhan.biomed.text.tr
@@ -536,11 +537,13 @@ private fun SendMenu(child: ChildProfile, session: AssessmentSession?, history: 
     fun file(type: String, mime: String, english: Boolean) {
         open = false
         busy = true
-        val (report, answers) = inLanguage(english) { ReportBuilder.report(child, session, history) to (session?.let { AnswerTranscript.all(child, it) }.orEmpty()) }
+        val (report, answers, charts) = inLanguage(english) {
+            Triple(ReportBuilder.report(child, session, history), session?.let { AnswerTranscript.all(child, it) }.orEmpty(), if (type == "pdf") growthPages(child, (history + listOfNotNull(session)).distinctBy { it.id }) else emptyList())
+        }
         scope.launch {
             val made = withContext(Dispatchers.Default) {
                 runCatching {
-                    if (type == "pdf") PdfReportWriter.write(context, child.name, report, answers)
+                    if (type == "pdf") PdfReportWriter.write(context, child.name, report, answers, charts)
                     else save(context, child.name, type) { it.write(report.asMarkdown(answers).toByteArray()) }
                 }
             }
@@ -586,7 +589,7 @@ private fun SendMenu(child: ChildProfile, session: AssessmentSession?, history: 
     }
 }
 
-private fun share(context: Context, file: File, mime: String, name: String) {
+internal fun share(context: Context, file: File, mime: String, name: String) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = mime
@@ -606,14 +609,3 @@ private fun shareText(context: Context, text: String) {
     }
     context.startActivity(Intent.createChooser(intent, tr("Send the report")))
 }
-
-/**
- * Every measurement of one kind, oldest first, so that the chart shows how the child grew and not
- * a single dot: those of the visits, and those added with the plus button.
- */
-fun growthHistoryFor(metric: GrowthStandards.Metric, child: ChildProfile, sessions: List<AssessmentSession>): List<GrowthPoint> =
-    GrowthLog.of(child, sessions).mapNotNull { entry ->
-        val value = GrowthStandards.measuredValue(metric, entry.weightKg, entry.heightCm, entry.muacMm)?.takeIf { it > 0f } ?: return@mapNotNull null
-        val age = AgeCalculator.assessmentMonths(child, entry.day)
-        if (entry.day < child.dateOfBirthEpochDay || age < GrowthStandards.firstMonth(metric)) null else GrowthPoint(age, value)
-    }

@@ -100,7 +100,7 @@ import com.teamposhan.biomed.ui.screens.EarlyMarkerQuestionScreen
 import com.teamposhan.biomed.ui.screens.EarlyMarkerResultScreen
 import com.teamposhan.biomed.ui.screens.GrowthChartDetailScreen
 import com.teamposhan.biomed.ui.screens.GrowthChartsHubScreen
-import com.teamposhan.biomed.ui.screens.GrowthPoint
+import com.teamposhan.biomed.growth.GrowthPoint
 import com.teamposhan.biomed.ui.screens.GuideScreen
 import com.teamposhan.biomed.ui.screens.HomeScreen
 import com.teamposhan.biomed.ui.screens.ImmunizationScreen
@@ -128,7 +128,7 @@ import com.teamposhan.biomed.ui.screens.categoryName
 import com.teamposhan.biomed.ui.screens.gaze.GazeIntroScreen
 import com.teamposhan.biomed.ui.screens.gaze.GazeResultScreen
 import com.teamposhan.biomed.ui.screens.gaze.GazeSessionScreen
-import com.teamposhan.biomed.ui.screens.growthHistoryFor
+import com.teamposhan.biomed.growth.growthHistoryFor
 import com.teamposhan.biomed.ui.theme.PoshanTheme
 
 // Children is reached from the app-bar action on Home rather than a tab: switching child
