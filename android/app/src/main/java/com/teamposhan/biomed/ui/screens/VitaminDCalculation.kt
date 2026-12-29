@@ -87,11 +87,11 @@ internal fun SkinCalculationSection(ita: Double, measurement: SkinMeasurement?) 
                 "thresholds 1999.",
         )
         CalcCard(
-            title = "2. Removing the colour of the light",
+            title = "2. Removing the colour and the strength of the light",
             formula = if (m.usedCard) {
                 "grey card looked like  R ${m.cardPatch?.r}  G ${m.cardPatch?.g}  " +
                     "B ${m.cardPatch?.b}\n" +
-                    "the card is really grey, so shift it back to grey\n" +
+                    "the card is really a middle grey (118), so shift it back to that\n" +
                     "apply the same shift to the skin\n" +
                     "skin becomes  R ${m.balancedR}  G ${m.balancedG}  B ${m.balancedB}"
             } else {
@@ -100,7 +100,7 @@ internal fun SkinCalculationSection(ita: Double, measurement: SkinMeasurement?) 
             explanation = "A yellow bulb makes everything look yellow. The grey card is " +
                 "known to have no colour of its own, so whatever colour it picks up came " +
                 "from the light in the room. Taking that colour off the card takes it off " +
-                "the skin too. This is what makes a reading indoors mean the same as a " +
+                "the skin too, and the same goes for how strong the light is. This is what makes a reading indoors mean the same as a " +
                 "reading outside.",
             source = "Von Kries colour adaptation.",
         )

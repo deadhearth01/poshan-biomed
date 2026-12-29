@@ -6,7 +6,7 @@
 > of it is in the report. The questions are in `VitaminDQuestion.kt`. Everything below about drops,
 > counselling and the risk score describes **archived** code (`VitaminDModule.kt`,
 > `VitaminDRiskModel.kt`) that is not shown anywhere. What is said here about measuring the skin still
-> holds, except that the grey card may lie in either box: the app finds it.
+> holds, with the changes at the end of `05-grey-card.md`.
 
 What this module claims, what it refuses to claim, and how every number is produced.
 

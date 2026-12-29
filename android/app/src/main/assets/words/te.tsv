@@ -1787,3 +1787,61 @@ This light is calibrated. The other one is not yet.	ఈ వెలుతురు
 Not calibrated yet, so this is compared with what was in the device when I₀ was measured.	పరికరం ఇంకా సిద్ధం చేయలేదు, అందుకే I₀ కొలిచినప్పుడు పరికరంలో ఉన్నదానితో పోలుస్తోంది.
 Switching to the green light.	ఆకుపచ్చ వెలుతురుకు మారుతోంది.
 Switching to the yellow light.	పసుపు వెలుతురుకు మారుతోంది.
+Too bright here. Go into the shade.	ఇక్కడ వెలుతురు చాలా ఎక్కువగా ఉంది. నీడలోకి వెళ్లండి.
+Too dark here. Go closer to a window or a door.	ఇక్కడ చాలా చీకటిగా ఉంది. కిటికీ లేదా తలుపు దగ్గరకు వెళ్లండి.
+Put the arm and the grey card in the boxes. The brightness is set by the card.	చేతిని, బూడిద రంగు కార్డును పెట్టెల్లో ఉంచండి. కార్డు ఆధారంగా వెలుతురు సరిచేయబడుతుంది.
+Fill one box with bare skin from the inner arm	ఒక పెట్టెను చేతి లోపలి వైపు చర్మంతో నింపండి
+1 vaccine is late	1 టీకా ఆలస్యమైంది
+{0} vaccines are late	{0} టీకాలు ఆలస్యమయ్యాయి
+{0} to give now	{0} ఇప్పుడు వేయాలి
+Everything up to now is given	ఇప్పటివరకు వేయాల్సినవన్నీ వేశారు
+Next: {0}, from {1}	తర్వాత: {0}, {1} నుండి
+Nothing more to come	ఇక ముందు వేయాల్సినవి లేవు
+Nothing recorded yet	ఇంకా ఏదీ నమోదు కాలేదు
+Nothing to give now	ఇప్పుడు వేయాల్సినవి లేవు
+To give	వేయాలి
+Was due on {0}	{0} న వేయాల్సింది
+{0} recorded. Touch one to correct a mistake.	{0} నమోదయ్యాయి. తప్పు సరిచేయడానికి ఒకదాన్ని తాకండి.
+Against tuberculosis	క్షయ (టీబీ) నుండి రక్షణ
+Against polio	పోలియో నుండి రక్షణ
+Against hepatitis B, a disease of the liver	కాలేయ వ్యాధి హెపటైటిస్ బి నుండి రక్షణ
+Against diphtheria, whooping cough, tetanus, hepatitis B and Hib	కంఠసర్పి, కోరింత దగ్గు, ధనుర్వాతం, హెపటైటిస్ బి, హిబ్ నుండి రక్షణ
+Against severe diarrhoea	తీవ్రమైన విరేచనాల నుండి రక్షణ
+Against pneumonia	న్యుమోనియా నుండి రక్షణ
+Against measles and rubella	తట్టు, రుబెల్లా నుండి రక్షణ
+Against brain fever (Japanese encephalitis)	మెదడు వాపు వ్యాధి (జపనీస్ ఎన్సెఫలైటిస్) నుండి రక్షణ
+For healthy eyes	కళ్ల ఆరోగ్యం కోసం
+Against diphtheria, whooping cough and tetanus	కంఠసర్పి, కోరింత దగ్గు, ధనుర్వాతం నుండి రక్షణ
+Against tetanus and diphtheria	ధనుర్వాతం, కంఠసర్పి నుండి రక్షణ
+Against Hib, which causes meningitis and pneumonia	మెదడు పొరల వాపు, న్యుమోనియా కలిగించే హిబ్ నుండి రక్షణ
+Against chickenpox	ఆటలమ్మ నుండి రక్షణ
+Against hepatitis A (jaundice)	హెపటైటిస్ ఎ (కామెర్లు) నుండి రక్షణ
+Against flu	ఫ్లూ నుండి రక్షణ
+Current report	ప్రస్తుత నివేదిక
+Earlier reports	పాత నివేదికలు
+All earlier reports	పాత నివేదికలన్నీ
+Older report	ఇంకా పాత నివేదిక
+Newer report	కొత్త నివేదిక
+Report {0} of {1}	{1} లో {0}వ నివేదిక
+No earlier reports yet	ఇంకా పాత నివేదికలు లేవు
+After the next visit, the report you have now is kept here.	తర్వాతి పరీక్ష తర్వాత, ఇప్పటి నివేదిక ఇక్కడ ఉంటుంది.
+Since the report of {0}	{0} నివేదిక తర్వాత
+Not finished	పూర్తి కాలేదు
+Keep an eye on it	గమనిస్తూ ఉండండి
+Needs to be seen soon	త్వరగా చూపించాలి
+Put the grey card in the left box	బూడిద రంగు కార్డును ఎడమ పెట్టెలో ఉంచండి
+Put the grey card in the left box. Without it the light in the room changes the answer.	బూడిద రంగు కార్డును ఎడమ పెట్టెలో ఉంచండి. అది లేకపోతే గదిలోని వెలుతురు ఫలితాన్ని మార్చేస్తుంది.
+Fill the right box with bare skin from the inner arm	కుడి పెట్టెను చేతి లోపలి వైపు చర్మంతో నింపండి
+Grey card in the left box, inner arm in the right box.	ఎడమ పెట్టెలో బూడిద రంగు కార్డు, కుడి పెట్టెలో చేతి లోపలి భాగం.
+Grey card in the left box, inner arm in the right box	ఎడమ పెట్టెలో బూడిద రంగు కార్డు, కుడి పెట్టెలో చేతి లోపలి భాగం
+Lay the grey card flat beside the inner arm, in the shade: card in the left box, arm in the right one.	నీడలో బూడిద రంగు కార్డును చేతి లోపలి భాగం పక్కన చదునుగా ఉంచండి: కార్డు ఎడమ పెట్టెలో, చేయి కుడి పెట్టెలో.
+Two boxes appear. Lay the grey card flat in the left box and the child's inner arm beside it in the right box. Hold the phone straight above them, about one hand-span away, and keep it steady.	రెండు పెట్టెలు కనిపిస్తాయి. ఎడమ పెట్టెలో బూడిద రంగు కార్డును చదునుగా, దాని పక్కన కుడి పెట్టెలో పిల్లల చేతి లోపలి భాగాన్ని ఉంచండి. ఫోన్‌ను వాటికి సరిగ్గా పైన, సుమారు ఒక జానెడు దూరంలో పట్టుకుని కదలకుండా ఉంచండి.
+Measure everything again	అన్నీ మళ్లీ కొలవండి
+Light through the sample	నమూనా దాటిన వెలుతురు
+Clear tube in: touch I₀. Sample in: touch I. Do the same with the other light.	స్వచ్ఛమైన గొట్టం పెట్టి I₀ తాకండి. నమూనా పెట్టి I తాకండి. మరో వెలుతురుతో కూడా ఇలాగే చేయండి.
+Begin with the clear tube.	స్వచ్ఛమైన గొట్టంతో మొదలుపెట్టండి.
+This is not kept. Put the clear tube in and touch I₀ first.	ఇది భద్రపరచబడదు. ముందుగా స్వచ్ఛమైన గొట్టం పెట్టి I₀ తాకండి.
+Kept with this visit: {0}	ఈ పరీక్షతో భద్రపరచబడింది: {0}
+This light is ready. Put the sample in and touch I.	ఈ వెలుతురు సిద్ధం. నమూనా పెట్టి I తాకండి.
+Then touch I₀, with each light.	తర్వాత ప్రతి వెలుతురుతో I₀ తాకండి.
+Then touch I, with each light.	తర్వాత ప్రతి వెలుతురుతో I తాకండి.

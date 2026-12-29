@@ -244,8 +244,8 @@ object GuideContent {
         GuideStep(
             artKey = "guide_m3_two_boxes",
             title = "Fill both boxes on the screen",
-            body = "Two boxes appear. Put the child's inner arm in one box and the grey card flat in the other. Either way round is fine: each box shows its name. Hold the phone about one hand-span away and keep it steady.",
-            doThis = "Inner arm in one box, grey card in the other",
+            body = "Two boxes appear. Lay the grey card flat in the left box and the child's inner arm beside it in the right box. Hold the phone straight above them, about one hand-span away, and keep it steady.",
+            doThis = "Grey card in the left box, inner arm in the right box",
             dontDoThis = "Do not let your fingers or a shadow fall inside either box",
         ),
         GuideStep(

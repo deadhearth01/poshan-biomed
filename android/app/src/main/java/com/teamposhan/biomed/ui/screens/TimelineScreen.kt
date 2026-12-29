@@ -87,12 +87,12 @@ internal fun dayOf(child: ChildProfile, months: Int): LocalDate {
 }
 
 @Composable
-private fun date(day: LocalDate): String {
+internal fun date(day: LocalDate): String {
     val language = AppLocale.current()
     return remember(day, language) { day.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag(language))) }
 }
 
-private fun dayOf(visit: AssessmentSession): LocalDate = Instant.ofEpochMilli(visit.completedAt ?: visit.startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+internal fun dayOf(visit: AssessmentSession): LocalDate = Instant.ofEpochMilli(visit.completedAt ?: visit.startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
 
 /** One line of the road: one of the twelve checks, or a visit in between. */
 private class Stage(val age: Float, val check: Check?, val visit: AssessmentSession?)

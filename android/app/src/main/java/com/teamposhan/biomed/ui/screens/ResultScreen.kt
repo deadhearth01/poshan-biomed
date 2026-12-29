@@ -8,9 +8,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
@@ -35,26 +29,18 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.EmojiPeople
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
@@ -67,8 +53,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -87,16 +71,11 @@ import com.teamposhan.biomed.data.model.GrowthZ
 import com.teamposhan.biomed.data.model.RiskBand
 import com.teamposhan.biomed.data.model.VitaminDResult
 import com.teamposhan.biomed.domain.age.AgeCalculator
-import com.teamposhan.biomed.domain.growth.GrowthStandards
-import com.teamposhan.biomed.domain.immunization.DoseState
-import com.teamposhan.biomed.domain.immunization.DoseStatus
-import com.teamposhan.biomed.domain.immunization.ImmunizationSchedule
 import com.teamposhan.biomed.domain.report.AnswerTranscript
 import com.teamposhan.biomed.domain.report.PdfReportWriter
 import com.teamposhan.biomed.domain.report.Report
 import com.teamposhan.biomed.domain.report.ReportBuilder
 import com.teamposhan.biomed.domain.report.save
-import com.teamposhan.biomed.growth.growthHistoryFor
 import com.teamposhan.biomed.growth.growthPages
 import com.teamposhan.biomed.locale.inLanguage
 import com.teamposhan.biomed.text.Words
@@ -104,18 +83,12 @@ import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.DomainChip
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.InfoBanner
-import com.teamposhan.biomed.ui.components.LinkGroup
-import com.teamposhan.biomed.ui.components.LinkRow
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanOutlinedButton
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
-import com.teamposhan.biomed.ui.components.PoshanProgress
 import com.teamposhan.biomed.ui.components.RiskChip
 import com.teamposhan.biomed.ui.components.SectionLabel
 import com.teamposhan.biomed.ui.components.StatTile
-import com.teamposhan.biomed.ui.components.TextLink
-import com.teamposhan.biomed.ui.components.WhyButton
-import com.teamposhan.biomed.ui.components.WhyLibrary
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
 import com.teamposhan.biomed.ui.theme.riskColors
 import java.io.File
@@ -295,185 +268,12 @@ private fun bandLabel(band: RiskBand): String = when (band) {
 }
 
 // ---------------------------------------------------------------------------
-// Immunization
+// The parts of a report, and sending it
 // ---------------------------------------------------------------------------
-
-/** Doses that call for the same thing, under one heading that opens and closes. */
-private class DoseGroup(val title: String, val note: String, val colour: Color, val states: List<DoseState>, val open: Boolean, val late: Boolean = false, val all: Boolean = false)
-
-/**
- * The vaccination card.
- *
- * Grouped by what there is to do, not by the order of the schedule: a flat list of thirty makes
- * an overdue dose look like one that is two years away. Until something has been entered nothing
- * is called overdue, because the app does not know.
- */
-@Composable
-fun ImmunizationScreen(ageMonths: Float, given: Set<String>, onToggle: (String) -> Unit, onGiveAll: (List<String>) -> Unit, onNone: () -> Unit) {
-    val ageDays = (ageMonths * 30.4375f).toInt()
-    val states = remember(ageDays, given) { ImmunizationSchedule.statusFor(ageDays, given, includeIap = true) }
-    val (optional, national) = states.partition { it.dose.iapOnly && it.status != DoseStatus.GIVEN }
-    fun having(status: DoseStatus) = national.filter { it.status == status }
-    val c = riskColors
-    val quiet = MaterialTheme.colorScheme.outline
-    val entered = given.isNotEmpty()
-    val groups = listOf(
-        if (entered) DoseGroup(tr("Overdue"), tr("Visit your Anganwadi centre or health centre."), c.priority, having(DoseStatus.OVERDUE), open = true, late = true, all = true)
-        else DoseGroup(tr("Usually given by now"), tr("Tick the ones on the card."), MaterialTheme.colorScheme.primary, having(DoseStatus.OVERDUE), open = true, all = true),
-        DoseGroup(tr("Due now"), tr("Ready to be given at this visit."), c.monitor, having(DoseStatus.DUE_SOON), open = true),
-        DoseGroup(tr("Taken"), tr("Already recorded. Tap one to correct a mistake."), c.low, having(DoseStatus.GIVEN), open = false),
-        DoseGroup(tr("Upcoming"), tr("Not due yet. Nothing to do now."), quiet, having(DoseStatus.UPCOMING), open = false),
-        DoseGroup(tr("Too late to give now"), tr("Tick one if it is on the card. If not, nothing needs doing."), quiet, having(DoseStatus.PASSED), open = !entered),
-        DoseGroup(tr("Optional extras"), tr("From the Indian Academy of Paediatrics. Usually given privately, on top of the national schedule."), quiet, optional, open = false),
-    ).filter { it.states.isNotEmpty() }
-    var turned by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val haptics = rememberAppHaptics()
-
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item {
-            if (!entered) PoshanCard(container = MaterialTheme.colorScheme.primaryContainer) {
-                Text(tr("Take out the vaccination card"), style = MaterialTheme.typography.titleMedium)
-                Gap(4)
-                Text(tr("Tick what has been given. After that the app can say what is due and remind you."), style = MaterialTheme.typography.bodyLarge)
-                Gap(12)
-                OutlinedButton(
-                    onClick = { haptics.click(); onNone() },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimaryContainer),
-                ) { Text(tr("None have been given yet")) }
-            } else {
-                val had = national.count { it.status == DoseStatus.GIVEN }
-                PoshanProgress(if (national.isEmpty()) 0f else had.toFloat() / national.size, label = tr("{0} of {1} recorded", had, national.size), showPercent = false)
-            }
-        }
-        groups.forEach { group ->
-            val open = group.open != (group.title in turned)
-            item(key = group.title) {
-                GroupHeader(group, open, onToggle = { haptics.tick(); turned = if (group.title in turned) turned - group.title else turned + group.title }) {
-                    haptics.confirm()
-                    onGiveAll(group.states.map { it.dose.id })
-                }
-            }
-            if (open) items(group.states, key = { it.dose.id }) { state ->
-                DoseRow(state, group.colour, if (group.late) latenessLabel(ageDays - state.dose.dueAgeDays) else null) { haptics.confirm(); onToggle(state.dose.id) }
-            }
-        }
-    }
-}
-
-/** The count stays visible while closed, so a closed group still says how many it holds. */
-@Composable
-private fun GroupHeader(group: DoseGroup, open: Boolean, onToggle: () -> Unit, onAll: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(MaterialTheme.shapes.medium).clickable(onClick = onToggle).padding(horizontal = 4.dp, vertical = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).background(group.colour, CircleShape))
-            Text("${group.title}  ${group.states.size}", Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleMedium)
-            if (open && group.all && group.states.size > 1) TextLink(tr("All given"), onClick = onAll)
-            Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text(group.note, Modifier.padding(start = 20.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** One dose. The whole row records it, so ticking several does not mean hitting small boxes. */
-@Composable
-private fun DoseRow(state: DoseState, accent: Color, late: String?, onToggle: () -> Unit) {
-    val isGiven = state.status == DoseStatus.GIVEN
-    PoshanCard(onClick = onToggle, contentPadding = PaddingValues(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = isGiven, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = accent))
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(tr(state.dose.name), style = MaterialTheme.typography.titleSmall)
-                Text(if (state.dose.iapOnly) tr("Optional") else tr(state.dose.group), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (late != null) Text(late, style = MaterialTheme.typography.labelMedium, color = accent)
-        }
-    }
-}
-
-/** Turns a number of days late into something a caregiver reads without doing arithmetic. */
-private fun latenessLabel(days: Int): String = when {
-    days >= 730 -> tr("over 2 years late")
-    days >= 365 -> tr("over a year late")
-    days >= 60 -> tr("{0} months late", days / 30)
-    days >= 30 -> tr("1 month late")
-    days >= 14 -> tr("{0} weeks late", days / 7)
-    days >= 7 -> tr("1 week late")
-    else -> tr("{0} days late", days)
-}
-
-// ---------------------------------------------------------------------------
-// Report
-// ---------------------------------------------------------------------------
-
-/**
- * The report of one visit.
- *
- * What was found comes first, then the charts, then every detail. The ways to send it are behind
- * one button: as four stacked buttons they covered half of a small phone.
- */
-@Composable
-fun ReportScreen(
-    child: ChildProfile?,
-    session: AssessmentSession?,
-    history: List<AssessmentSession> = emptyList(),
-    onOpenChart: (GrowthStandards.Metric, Boolean) -> Unit = { _, _ -> },
-    onOpenModule: (ModuleDetail) -> Unit = {},
-    doctorName: String = "",
-    doctorPhone: String = "",
-) {
-    if (child == null) {
-        Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) { Text(tr("Add a child first. Their report appears here."), textAlign = TextAlign.Center) }
-        return
-    }
-    val report = remember(child, session, history) { ReportBuilder.report(child, session, history) }
-    val ageMonths = session?.ageMonthsAtAssessment ?: AgeCalculator.assessmentMonths(child)
-
-    Box(Modifier.fillMaxSize()) {
-        // Room at the end so the button never covers the last line.
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { ReportSection(report.sections.first(), open = true) }
-            item {
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel(tr("Growth charts"), Modifier.weight(1f))
-                    WhyButton(WhyLibrary.growthZScore, label = tr("What is SD?"))
-                }
-            }
-            items(GrowthStandards.Metric.entries.filter { it != GrowthStandards.Metric.MUAC_FOR_AGE || session?.growth?.muacMm != null }, key = { it.name }) { metric ->
-                GrowthChartCard(
-                    metric = metric,
-                    sex = child.sex,
-                    ageMonths = ageMonths,
-                    history = remember(metric, history, session) { growthHistoryFor(metric, child, (history + listOfNotNull(session)).distinctBy { it.id }) },
-                    onOpen = { onOpenChart(metric, false) },
-                    onOpenInfo = { onOpenChart(metric, false) },
-                )
-            }
-            if (session != null) {
-                item { SectionLabel(tr("Everything in detail"), Modifier.padding(top = 8.dp)) }
-                items(report.sections.drop(1)) { ReportSection(it) }
-                item {
-                    SectionLabel(tr("Questions and answers"), Modifier.padding(top = 8.dp, bottom = 6.dp))
-                    LinkGroup(
-                        listOf(
-                            LinkRow(Icons.Filled.EmojiPeople, tr("Everyday skills")) { onOpenModule(ModuleDetail.MILESTONES) },
-                            LinkRow(Icons.Filled.Restaurant, tr("Feeding")) { onOpenModule(ModuleDetail.NUTRITION) },
-                            LinkRow(Icons.Filled.Visibility, tr("Looking and attention")) { onOpenModule(ModuleDetail.ATTENTION) },
-                            LinkRow(Icons.Filled.WbSunny, tr("Sunlight and vitamin D")) { onOpenModule(ModuleDetail.VITAMIN_D) },
-                        ),
-                    )
-                }
-            }
-            item { InfoBanner(stringResource(R.string.screening_not_diagnosis)) }
-        }
-        SendMenu(child, session, history, doctorName, doctorPhone, Modifier.align(Alignment.BottomEnd))
-    }
-}
 
 /** One part of the report. The first is open; the others open when asked. */
 @Composable
-private fun ReportSection(section: Report.Section, open: Boolean = false) {
+internal fun ReportSection(section: Report.Section, open: Boolean = false) {
     var shown by rememberSaveable(section.title) { mutableStateOf(open) }
     PoshanCard(onClick = { shown = !shown }, contentPadding = PaddingValues(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -525,7 +325,7 @@ private fun ReportLine(line: Report.Line) {
 
 /** Every way of sending the report, behind one button. Nothing is ever sent without the person pressing send. */
 @Composable
-private fun SendMenu(child: ChildProfile, session: AssessmentSession?, history: List<AssessmentSession>, doctorName: String, doctorPhone: String, modifier: Modifier) {
+internal fun SendMenu(child: ChildProfile, session: AssessmentSession?, history: List<AssessmentSession>, doctorName: String, doctorPhone: String, modifier: Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptics = rememberAppHaptics()

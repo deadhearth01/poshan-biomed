@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.teamposhan.biomed.domain.skin.SkinMeasurement
 import com.teamposhan.biomed.domain.skin.SkinPatchSampler
+import com.teamposhan.biomed.domain.skin.SkinExposure
 import com.teamposhan.biomed.domain.skin.SkinReadingLock
 import com.teamposhan.biomed.domain.skin.SkinSegmenter
 import com.teamposhan.biomed.domain.skin.SkinType
@@ -93,8 +94,9 @@ import kotlin.math.roundToInt
  * never tell which pixels produced the number; a fixed reticle the operator aims makes the
  * measurement repeatable and any failure obvious while it is happening.
  */
-private val LEFT = SkinPatchSampler.Reticle(0.12f, 0.34f, 0.46f, 0.62f)
-private val RIGHT = SkinPatchSampler.Reticle(0.54f, 0.34f, 0.88f, 0.62f)
+/** Always in the same place: the card on the left, the arm on the right. Boxes that change places cannot be aimed at. */
+private val CARD_BOX = SkinPatchSampler.Reticle(0.12f, 0.34f, 0.46f, 0.62f)
+private val ARM_BOX = SkinPatchSampler.Reticle(0.54f, 0.34f, 0.88f, 0.62f)
 
 /**
  * Skin-tone capture for the vitamin D module.
@@ -130,6 +132,8 @@ fun SkinCaptureScreen(
     // Readings taken before exposure and white balance are frozen drift frame to frame, so
     // none of them may be saved.
     var locked by remember { mutableStateOf(false) }
+    val exposure = remember { SkinExposure() }
+    var light by remember { mutableStateOf(SkinExposure.Light.SETTLING) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -183,19 +187,21 @@ fun SkinCaptureScreen(
                             segmenter = segmenter,
                             onMeasurement = {
                                 live = it
-                                lockState = lock.offer(it)
+                                // Before the brightness is held a reading drifts with it, so none is taken.
+                                if (exposure.held) lockState = lock.offer(it)
                             },
-                            onLocked = { locked = true },
+                            exposure = exposure,
+                            onLight = { held, now -> locked = held; light = now },
                         )
                     }
                 },
             )
-            ReticleOverlay(live, acquired != null)
+            ReticleOverlay(live, acquired != null, light)
         }
 
         Gap(14)
         Text(
-            tr("Hold the grey card flat against the inner arm, in the shade, and fill both boxes."),
+            tr("Lay the grey card flat beside the inner arm, in the shade: card in the left box, arm in the right one."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -273,7 +279,7 @@ fun SkinCaptureScreen(
       }
         // Always in sight. Below the picture it was off the edge of a small phone, and a grey
         // button was all that could be seen of a card in the wrong place.
-        Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)) { LockCard(state = lockState, locked = locked) }
+        Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)) { LockCard(state = lockState, locked = locked || acquired != null, light = light) }
         Row(
             Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -451,8 +457,9 @@ private fun bindSkinCamera(
     previewView: PreviewView,
     executor: java.util.concurrent.Executor,
     segmenter: SkinSegmenter,
+    exposure: SkinExposure,
     onMeasurement: (SkinMeasurement) -> Unit,
-    onLocked: () -> Unit,
+    onLight: (held: Boolean, SkinExposure.Light) -> Unit,
 ) {
     val main = androidx.core.content.ContextCompat.getMainExecutor(ctx)
     val providerFuture = ProcessCameraProvider.getInstance(ctx)
@@ -494,6 +501,9 @@ private fun bindSkinCamera(
             )
         }
 
+        // Set once the camera is bound; until then nothing can be changed.
+        val control = java.util.concurrent.atomic.AtomicReference<Brightness?>(null)
+
         val analysis = analysisBuilder.build().also { ia ->
             ia.setAnalyzer(executor) { image ->
                 try {
@@ -502,9 +512,16 @@ private fun bindSkinCamera(
                     // coordinate space the operator is actually looking at.
                     val upright = image.toUprightBitmap()
                     val mask = segmenter.skinMask(upright)
-                    // Arm left and card right, or the other way round: whoever holds them should
-                    // not have to turn the phone.
-                    onMeasurement(SkinMeasurement.eitherWay(SkinPatchSampler.patch(upright, LEFT, mask), SkinPatchSampler.patch(upright, RIGHT, mask)))
+                    // No mask for the card: a skin model would reject every pixel of it.
+                    val cardBox = SkinPatchSampler.patch(upright, CARD_BOX, null)
+                    val arm = SkinPatchSampler.patch(upright, ARM_BOX, mask)
+                    val m = SkinMeasurement.from(arm, cardBox.pixels)
+                    control.get()?.let { c ->
+                        val card = m.cardPatch?.takeIf { m.usedCard }?.let { (it.r + it.g + it.b) / 3 }
+                        c.obey(exposure.next(card, m.skinPatch.usable, SkinExposure.glare(cardBox.pixels, arm.pixels), c.canDarker, c.canBrighter))
+                        onLight(exposure.held, exposure.light)
+                    }
+                    onMeasurement(m)
                 } catch (t: Throwable) {
                     // One bad frame must not end the session; the next one is 33 ms away.
                 } finally {
@@ -524,48 +541,62 @@ private fun bindSkinCamera(
                 analysis,
             )
 
-            // Exposure and white balance are locked AFTER a settling delay, not at bind.
-            // Locking from the first request freezes whatever the sensor happened to open
-            // with — typically a badly wrong exposure — and every subsequent reading
-            // inherits it. Letting the camera converge first and then freezing it gives a
-            // frame that is both correctly exposed and stable while the operator pans.
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                runCatching {
-                    androidx.camera.camera2.interop.Camera2CameraControl
-                        .from(camera.cameraControl)
-                        .setCaptureRequestOptions(
-                            androidx.camera.camera2.interop.CaptureRequestOptions.Builder()
-                                .setCaptureRequestOption(
-                                    android.hardware.camera2.CaptureRequest.CONTROL_AE_LOCK,
-                                    true,
-                                )
-                                .setCaptureRequestOption(
-                                    android.hardware.camera2.CaptureRequest.CONTROL_AWB_LOCK,
-                                    true,
-                                )
-                                .build()
-                        )
-                    onLocked()
-                }
-            }, SETTLE_MS)
+            control.set(Brightness(camera))
         }
     }, main)
 }
 
 /**
- * How long the camera is given to settle before exposure and white balance are frozen.
- *
- * Long enough for auto-exposure to converge on a typical phone, short enough that the
- * operator is still holding the phone where they aimed it.
+ * The camera's brightness: measured on the middle of the picture, where the boxes are, moved in
+ * half stops, and frozen together with the white balance once [SkinExposure] is content.
  */
-private const val SETTLE_MS = 1500L
+@OptIn(ExperimentalCamera2Interop::class)
+private class Brightness(private val camera: androidx.camera.core.Camera) {
+    private val state = camera.cameraInfo.exposureState
+    private val range = state.exposureCompensationRange
+    private val step = if (state.isExposureCompensationSupported) maxOf(1, (0.5 / state.exposureCompensationStep.toDouble()).let { Math.round(it).toInt() }) else 0
+    private var index = 0
+    val canDarker get() = step > 0 && index - step >= range.lower
+    val canBrighter get() = step > 0 && index + step <= range.upper
+
+    init {
+        // Only the brightness: focused once and for all here, the arm would be blurred when it comes.
+        runCatching {
+            val middle = androidx.camera.core.SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(0.5f, 0.5f, 0.5f)
+            camera.cameraControl.startFocusAndMetering(androidx.camera.core.FocusMeteringAction.Builder(middle, androidx.camera.core.FocusMeteringAction.FLAG_AE).disableAutoCancel().build())
+        }
+    }
+
+    fun obey(order: SkinExposure.Order) {
+        when (order) {
+            SkinExposure.Order.WAIT -> Unit
+            SkinExposure.Order.DARKER -> move(-step)
+            SkinExposure.Order.BRIGHTER -> move(step)
+            SkinExposure.Order.HOLD -> hold(true)
+            SkinExposure.Order.RELEASE -> hold(false)
+        }
+    }
+
+    private fun move(by: Int) { index += by; runCatching { camera.cameraControl.setExposureCompensationIndex(index) } }
+
+    // White balance too: re-neutralised by the phone, the correction by the card would come on top.
+    private fun hold(on: Boolean) {
+        runCatching {
+            androidx.camera.camera2.interop.Camera2CameraControl.from(camera.cameraControl).setCaptureRequestOptions(
+                androidx.camera.camera2.interop.CaptureRequestOptions.Builder()
+                    .setCaptureRequestOption(android.hardware.camera2.CaptureRequest.CONTROL_AE_LOCK, on)
+                    .setCaptureRequestOption(android.hardware.camera2.CaptureRequest.CONTROL_AWB_LOCK, on)
+                    .build(),
+            )
+        }
+    }
+}
 
 @Composable
-private fun ReticleOverlay(measurement: SkinMeasurement?, isLocked: Boolean) {
+private fun ReticleOverlay(measurement: SkinMeasurement?, isLocked: Boolean, light: SkinExposure.Light) {
     val good = isLocked
     val skinOk = measurement?.skinPatch?.usable == true
     val cardOk = measurement?.usedCard == true
-    val cardLeft = measurement?.cardOnLeft == true
 
     Canvas(Modifier.fillMaxSize()) {
         fun box(r: SkinPatchSampler.Reticle, ok: Boolean) {
@@ -577,12 +608,12 @@ private fun ReticleOverlay(measurement: SkinMeasurement?, isLocked: Boolean) {
             )
         }
         drawRect(Color.Black.copy(alpha = if (good) 0.08f else 0.22f))
-        box(if (cardLeft) RIGHT else LEFT, skinOk)
-        box(if (cardLeft) LEFT else RIGHT, cardOk)
+        box(CARD_BOX, cardOk)
+        box(ARM_BOX, skinOk)
     }
-    // Each box says what belongs in it, and changes as soon as the card is seen in the other one.
+    // Each box says what belongs in it.
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        for ((box, isCard) in listOf(LEFT to cardLeft, RIGHT to !cardLeft)) Text(
+        for ((box, isCard) in listOf(CARD_BOX to true, ARM_BOX to false)) Text(
             if (isCard) tr("Grey card") else tr("Inner arm"),
             Modifier.offset(x = maxWidth * box.left, y = maxHeight * box.top - 34.dp).width(maxWidth * (box.right - box.left))
                 .background(if (if (isCard) cardOk else skinOk) Color(0xFF2E7D32) else Color(0xB3000000), CircleShape).padding(vertical = 4.dp),
@@ -593,8 +624,10 @@ private fun ReticleOverlay(measurement: SkinMeasurement?, isLocked: Boolean) {
         Text(
             when {
                 isLocked -> tr("Locked")
+                light == SkinExposure.Light.TOO_BRIGHT -> tr("Too bright here. Go into the shade.")
+                light == SkinExposure.Light.TOO_DARK -> tr("Too dark here. Go closer to a window or a door.")
                 cardOk -> tr("Grey card found")
-                else -> tr("Grey card in one box, inner arm in the other. Either way round.")
+                else -> tr("Grey card in the left box, inner arm in the right box.")
             },
             style = MaterialTheme.typography.labelMedium,
             color = Color.White,
@@ -610,17 +643,21 @@ private fun ReticleOverlay(measurement: SkinMeasurement?, isLocked: Boolean) {
  * behaviour the lock exists to prevent.
  */
 @Composable
-private fun LockCard(state: SkinReadingLock.State, locked: Boolean) {
+private fun LockCard(state: SkinReadingLock.State, locked: Boolean, light: SkinExposure.Light) {
     PoshanCard(contentPadding = PaddingValues(16.dp)) {
         if (!locked) {
             Text(
-                tr("Setting up the camera…"),
+                when (light) {
+                    SkinExposure.Light.TOO_BRIGHT -> tr("Too bright here. Go into the shade.")
+                    SkinExposure.Light.TOO_DARK -> tr("Too dark here. Go closer to a window or a door.")
+                    else -> tr("Setting up the camera…")
+                },
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
             Gap(4)
             Text(
-                tr("Hold steady for a moment while the brightness settles."),
+                tr("Put the arm and the grey card in the boxes. The brightness is set by the card."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

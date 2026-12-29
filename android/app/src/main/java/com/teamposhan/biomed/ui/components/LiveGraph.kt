@@ -39,8 +39,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,6 +75,7 @@ import com.teamposhan.biomed.photometer.Lamp
 import com.teamposhan.biomed.photometer.Link
 import com.teamposhan.biomed.photometer.LivePoint
 import com.teamposhan.biomed.photometer.Photometer
+import com.teamposhan.biomed.photometer.UrineReading
 import com.teamposhan.biomed.photometer.Value
 import com.teamposhan.biomed.text.fixed
 import com.teamposhan.biomed.text.tr
@@ -86,22 +89,33 @@ import kotlin.math.pow
 /**
  * The device as it is this moment: the light that comes through, drawn as it changes, and the
  * numbers under it. The device measures over and over for as long as this is on the screen.
+ *
+ * In the urine test ([test]) it looks the same, but the numbers stand still: each is measured only
+ * when it is touched, because the tube is changed in between. A sample touched after its clear tube
+ * is kept with the visit.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LiveView(on: Link.On, photometer: Photometer) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+fun LiveView(on: Link.On, photometer: Photometer, test: Boolean = false, saved: (Lamp) -> UrineReading? = { null }) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
     val haptics = rememberAppHaptics()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var density by rememberSaveable { mutableStateOf(false) }
     val lamp = Lamp.entries[tab]
+    var testNumbers by rememberSaveable { mutableStateOf(true) }
+    val plainNumbers = if (test) testNumbers else asNumbers
+    val running = !(test && plainNumbers)
     // Ends with the drawer, and while the app is in the background.
-    LifecycleStartEffect(photometer, lamp) {
-        photometer.watch(lamp)
-        onStopOrDispose { photometer.watch(null) }
+    val me = remember { Any() }
+    LifecycleStartEffect(photometer) {
+        watchers += me
+        onStopOrDispose { watchers -= me; if (watchers.isEmpty()) photometer.watch(null) }
     }
+    val inFront = watchers.lastOrNull() === me
+    LaunchedEffect(photometer, lamp, running, inFront) { if (inFront) photometer.watch(lamp, running, keep = test) }
     val live = on.live?.takeIf { it.lamp == lamp }
     val points = live?.points.orEmpty()
-    val newest = points.lastOrNull()
+    val newest = if (running) points.lastOrNull() else on.touched[lamp]
+    val waiting = running && newest == null || live?.fetching?.size == 2
     val state = on.lamps[lamp]
 
     // A touch switches the lamp in the device; the dot shines when the device says that it is on.
@@ -111,24 +125,26 @@ fun LiveView(on: Link.On, photometer: Photometer) = Column(Modifier.fillMaxWidth
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val beat = rememberInfiniteTransition(label = "live").animateFloat(0.3f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "beat")
-                Box(Modifier.size(12.dp).background(Color(0xFF21A657).copy(alpha = if (newest == null) 0.3f else beat.value), CircleShape))
-                Text(tr("Live from the device"), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                val again = tr("Measure again now")
+                Box(Modifier.size(12.dp).background(Color(0xFF21A657).copy(alpha = if (newest == null || !running) 0.3f else beat.value), CircleShape))
+                Text(if (test) tr("Urine test") else tr("Live from the device"), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                val again = if (test) tr("Measure everything again") else tr("Measure again now")
                 FilledTonalIconButton(onClick = { haptics.click(); photometer.refresh() }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.semantics { contentDescription = again }) {
-                    if (newest == null || live?.fetching?.size == 2) LoadingIndicator(Modifier.size(28.dp)) else Icon(Icons.Filled.Refresh, null)
+                    if (waiting) LoadingIndicator(Modifier.size(28.dp)) else Icon(Icons.Filled.Refresh, null)
                 }
             }
-            Pair(listOf(tr("Graph"), tr("Numbers")), if (asNumbers) 1 else 0) { haptics.click(); asNumbers = it == 1 }
+            Pair(listOf(tr("Graph"), tr("Numbers")), if (plainNumbers) 1 else 0) { haptics.click(); if (test) testNumbers = it == 1 else asNumbers = it == 1 }
             val clear = state?.clear?.fixed(0)
             val fetching = live?.fetching.orEmpty()
             fun fetch(value: Value) { haptics.click(); photometer.fetch(value) }
             val sample = newest?.sample?.fixed(0)
             val od = newest?.density?.fixed(3)
             val through = newest?.density?.let { "${(100 * 10f.pow(-it)).fixed(0)}%" }
-            AnimatedContent(asNumbers, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "view") { plain ->
+            AnimatedContent(plainNumbers, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "view") { plain ->
                 if (plain) Column {
-                    Line("I", tr("Light coming through now"), sample, large = true, fetching = Value.SAMPLE in fetching) { fetch(Value.SAMPLE) }
-                    Line("I₀", tr("Light through the clear tube"), clear, fetching = Value.CLEAR in fetching) { fetch(Value.CLEAR) }
+                    // In the order of the work: first the clear tube, then the sample.
+                    if (test) Line("I₀", tr("Light through the clear tube"), clear, large = true, fetching = Value.CLEAR in fetching) { fetch(Value.CLEAR) }
+                    Line("I", if (test) tr("Light through the sample") else tr("Light coming through now"), sample, large = true, fetching = Value.SAMPLE in fetching) { fetch(Value.SAMPLE) }
+                    if (!test) Line("I₀", tr("Light through the clear tube"), clear, fetching = Value.CLEAR in fetching) { fetch(Value.CLEAR) }
                     Line("OD", tr("Density"), od)
                     Line("%", tr("Comes through"), through, last = true)
                 } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -141,11 +157,16 @@ fun LiveView(on: Link.On, photometer: Photometer) = Column(Modifier.fillMaxWidth
                     }
                 }
             }
-            Text(tr("Touch I₀ or I to measure only that one. For I₀ the clear tube has to be in the device."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (test) tr("Clear tube in: touch I₀. Sample in: touch I. Do the same with the other light.") else tr("Touch I₀ or I to measure only that one. For I₀ the clear tube has to be in the device."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 when {
                     on.work != null -> tr("Measuring now. The graph goes on afterwards.")
+                    test && on.trouble != null && on.trouble!!.lamp == lamp -> on.trouble!!.said
                     live != null && live.error != DeviceError.NONE -> live.error.said
+                    test && state?.clear == null -> tr("Begin with the clear tube.")
+                    test && lamp !in on.calibrations -> tr("This is not kept. Put the clear tube in and touch I₀ first.")
+                    test && saved(lamp) != null -> tr("Kept with this visit: {0}", "OD " + saved(lamp)!!.density.fixed(3))
+                    test -> tr("This light is ready. Put the sample in and touch I.")
                     on.state.lamp != lamp -> if (lamp == Lamp.GREEN) tr("Switching to the green light.") else tr("Switching to the yellow light.")
                     newest == null -> tr("The device measures the dark first. This takes a few seconds.")
                     on.calibrated -> tr("Calibrated and ready for a sample")
@@ -158,6 +179,9 @@ fun LiveView(on: Link.On, photometer: Photometer) = Column(Modifier.fillMaxWidth
         }
     }
 }
+
+/** The drawer can lie over the urine test. The one in front has the device; closed, it gives it back. */
+private val watchers = mutableStateListOf<Any>()
 
 /** Kept while the app runs, so that the drawer opens again the way it was left. */
 private var asNumbers by mutableStateOf(false)

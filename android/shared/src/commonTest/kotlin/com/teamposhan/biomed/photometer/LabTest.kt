@@ -296,6 +296,26 @@ class LabTest {
         lab.watch(null); lab.watch(Lamp.GREEN); live(next, 2); assertEquals(Lamp.GREEN, device.lamp)
     }
 
+    @Test fun `in the urine test nothing is measured without a touch, and a touched sample is kept`() {
+        connected(); device.commands.clear()
+        assertNull(lab.watch(Lamp.GREEN, running = false, keep = true)); assertNull(lab.fetch(Value.SAMPLE))
+        assertEquals(DeviceError.NEED_CLEAR, lab.link()!!.live!!.error); assertEquals(emptyList(), device.commands)
+        var (next, got) = live(lab.fetch(Value.CLEAR), 9)
+        assertNull(next, "it rests"); assertEquals(listOf("i0", "i"), device.commands); assertTrue(got.isEmpty() && Lamp.GREEN in lab.calibrations && lab.touched.isEmpty())
+        device.lets = { 0.5f }; live(lab.fetch(Value.SAMPLE), 9).let { next = it.first; got = it.second }
+        assertEquals(0.301f, got.single().density, 0.001f); assertEquals(0.301f, lab.touched.getValue(Lamp.GREEN).density!!, 0.001f); assertEquals(listOf("i0", "i", "i"), device.commands)
+        // A brighter sample cannot be: it is said, and not kept.
+        device.lets = { 1.4f }; assertTrue(live(lab.fetch(Value.SAMPLE), 9).second.isEmpty()); assertEquals(Trouble.Why.BRIGHTER, lab.trouble!!.why)
+        // In the drawer the same touch keeps nothing.
+        device.lets = { 0.5f }; next = lab.watch(Lamp.GREEN); lab.fetch(Value.SAMPLE); assertTrue(live(next, 6).second.isEmpty())
+    }
+
+    @Test fun `an old zero does not make a result`() {
+        connected(); lab.watch(Lamp.GREEN, running = false, keep = true); live(lab.fetch(Value.CLEAR), 5)
+        now += Calibration.VALID_MS; device.lets = { 0.5f }
+        assertTrue(live(lab.fetch(Value.SAMPLE), 5).second.isEmpty()); assertNotNull(lab.touched[Lamp.GREEN])
+    }
+
     @Test fun `silence and a lost connection do not end the watching`() {
         connected(); play(lab.start(Task.CALIBRATE))
         assertEquals("1", lab.watch(Lamp.GREEN)); assertTrue(lab.waiting)

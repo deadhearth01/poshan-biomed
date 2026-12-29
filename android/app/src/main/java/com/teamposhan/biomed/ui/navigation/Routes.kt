@@ -32,7 +32,7 @@ object Routes {
     const val CHILD_EDIT = "child_edit/{childId}"
 
     /** Every question and answer for one module of the current assessment. */
-    const val MODULE_DETAIL = "module_detail/{module}"
+    const val MODULE_DETAIL = "module_detail/{module}?visit={visit}"
     const val CHILD_DETAIL = "child_detail/{childId}"
 
     const val ASSESSMENT_INTRO = "assessment_intro"
@@ -87,7 +87,8 @@ object Routes {
 
     fun childEdit(childId: String) = "child_edit/$childId"
 
-    fun moduleDetail(module: String) = "module_detail/$module"
+    /** @param visit whose answers; without it those of the current visit */
+    fun moduleDetail(module: String, visit: String? = null) = "module_detail/$module" + (visit?.let { "?visit=$it" } ?: "")
     fun categoryIntro(category: String) = "category_intro/$category"
     fun question(category: String, only: String? = null) = "question/$category" + (only?.let { "?only=$it" } ?: "")
     fun categoryReview(category: String) = "category_review/$category"

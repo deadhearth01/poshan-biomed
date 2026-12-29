@@ -114,3 +114,16 @@ connects, disconnects, connects afresh (Android forgets what it remembers of the
 connection to see whether it comes back; it sends each command by hand; it lists what sends nearby; and
 it keeps a log with times that can be copied or shared. The report names the phone and the device, never
 a child and never other people's devices. The page is only in builds with `DEV_TOOLS`.
+
+## The urine test, since 0.46.0
+
+It has the same layout as the drawer: a tab for each light, graph or numbers, one button that measures
+everything anew. The difference is that its numbers stand still. A value is measured only when its row
+is touched, because the tube is changed in between:
+
+1. clear tube in, touch I₀ with each light (this calibrates that light, if the reading after it agrees);
+2. sample in, touch I with each light.
+
+A touched sample is kept with the visit if its light was calibrated less than half an hour ago and the
+sample is not brighter than the clear tube. Everything else is shown and not kept, and the page says so.
+The graph runs continuously here too. `Lab.watch(lamp, running, keep)` has both ways of working.

@@ -136,3 +136,24 @@ a\* is computed and deliberately discarded — it carries the haemoglobin signal
 flushing, crying), which is not melanin.
 
 See `SkinColorimetry.kt`, `SkinFilters.kt` and `docs/06-vitamin-d-module.md`.
+
+## Changed in 0.46.0 (29 December 2026)
+
+* **The card tells the strength of the light, not only its colour.** Before, a picture was corrected for
+  colour alone. Exposure then moved the skin angle, as Burrow et al. measured with a phone and a
+  colorimeter (2025, [doi:10.1117/1.BIOS.2.3.032504](https://doi.org/10.1117/1.BIOS.2.3.032504)): more
+  exposure reads lighter, less reads darker. Worked out for four skin tones, half a stop either way and
+  three colours of lamp, the old way was off by up to 30 degrees, the new one by at most 3.
+* The correction is applied to light and not to pixel values, which are not proportional to it.
+* **It is assumed that the card gives back 18 % of the light**, as photographers' grey cards do. If the
+  card of the kit does not, `SkinColorimetry.CARD_REFLECTANCE` has to be its real value, or every reading
+  is shifted by the same amount. **This has not been measured yet.**
+* The camera's brightness is set by the card and then held (`SkinExposure`), white balance too: a fixed
+  white balance measures skin more exactly (Seo et al. 2011,
+  [doi:10.1111/j.1600-0846.2010.00468.x](https://doi.org/10.1111/j.1600-0846.2010.00468.x)). It used to be
+  frozen 1.5 seconds after opening, wherever the phone pointed, and the arm could come out washed out.
+* The card is always in the left box and the inner arm in the right one.
+* What passes as a card has to be one: skin corrected with it must still look like skin.
+* Readings from before 0.46.0 cannot be compared with later ones.
+
+None of this has been compared with a colorimeter on children. Burrow et al. had four adults.

@@ -18,6 +18,7 @@ class PracticePhotometer(private val takesMs: Long = 900, private val clock: () 
     private val lab = Lab(clock)
     private var lamp = Lamp.GREEN
     private var count = 0
+    private var checked = true
     private val clear = HashMap<Lamp, Float>()
     private val sample = HashMap<Lamp, Float>()
 
@@ -39,7 +40,7 @@ class PracticePhotometer(private val takesMs: Long = 900, private val clock: () 
         if (first != null) run(first)
     }
 
-    override fun watch(lamp: Lamp?) = begin(lab.watch(lamp))
+    override fun watch(lamp: Lamp?, running: Boolean, keep: Boolean) = begin(lab.watch(lamp, running, keep))
     override fun refresh() = begin(lab.refresh())
     override fun fetch(value: Value) = begin(lab.fetch(value))
     private fun begin(first: String?) { if (link.value is Link.On) lab.link()?.let { link.value = it }; if (first != null) run(first) }
@@ -50,11 +51,14 @@ class PracticePhotometer(private val takesMs: Long = 900, private val clock: () 
         main.postDelayed({
             val error = nextError.also { nextError = DeviceError.NONE }
             if (error == DeviceError.NONE) {
-                if (command == DeviceCommand.CLEAR_TUBE) { clear[lamp] = if (lamp == Lamp.GREEN) 21_480f else 18_960f; sample.remove(lamp) }
+                if (command == DeviceCommand.CLEAR_TUBE) { clear[lamp] = if (lamp == Lamp.GREEN) 21_480f else 18_960f; sample.remove(lamp); checked = false }
                 else {
                     // Watched live it moves a little, as a real one does.
-                    val sway = if (lab.work == null) 0.03f * sin(count++ * 0.7f) else 0f
-                    sample[lamp] = clear.getValue(lamp) * (sway + if (lab.work?.task == Task.CALIBRATE) 1f else if (lamp == Lamp.GREEN) 0.62f else 0.41f)
+                    // The first reading after a zero is still of the clear tube.
+                    val sameTube = lab.work?.task == Task.CALIBRATE || lab.work == null && !checked
+                    checked = true
+                    val sway = if (lab.work == null && !sameTube) 0.03f * sin(count++ * 0.7f) else 0f
+                    sample[lamp] = clear.getValue(lamp) * (sway + if (sameTube) 1f else if (lamp == Lamp.GREEN) 0.62f else 0.41f)
                 }
             }
             hear(state(error))

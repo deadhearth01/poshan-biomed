@@ -119,7 +119,22 @@ object SkinColorimetry {
      * shade. Without it the app is measuring the lighting as much as the child.
      */
     /**
-     * Per-channel gains that make the reference card read neutral.
+     * The share of the light that a photographer's grey card gives back; 118 of 255 in a picture.
+     *
+     * The card tells the strength of the light as well as its colour. More exposure alone moves
+     * the skin angle towards "lighter" and less towards "darker" (Burrow et al. 2025,
+     * doi:10.1117/1.BIOS.2.3.032504). Corrected for the colour only, the same arm came out up to
+     * 30 degrees wrong within half a stop of exposure and ordinary lamps, which is two skin types.
+     */
+    const val CARD_REFLECTANCE = 0.18
+
+    /** One channel of a pixel, 0 to 255, with the light on it multiplied by [gain]. Pixels are not proportional to light, so it is done there. */
+    fun lit(value: Int, gain: Double): Int = (encode(linearise(value.coerceIn(0, 255) / 255.0) * gain) * 255.0 + 0.5).toInt().coerceIn(0, 255)
+
+    private fun encode(light: Double): Double = light.coerceIn(0.0, 1.0).let { if (it <= 0.0031308) 12.92 * it else 1.055 * it.pow(1 / 2.4) - 0.055 }
+
+    /**
+     * Per-channel gains that make the reference card read neutral, and as bright as it really is.
      *
      * Returned separately from [whiteBalance] because the correction has to be applied to
      * every pixel *before* the skin/non-skin test runs, not to the patch average afterwards:
@@ -131,8 +146,8 @@ object SkinColorimetry {
     fun illuminantGains(cardR: Int, cardG: Int, cardB: Int): Triple<Double, Double, Double> {
         if (cardR < 20 || cardG < 20 || cardB < 20) return Triple(1.0, 1.0, 1.0)
         if (cardR > 245 || cardG > 245 || cardB > 245) return Triple(1.0, 1.0, 1.0)
-        val grey = (cardR + cardG + cardB) / 3.0
-        return Triple(grey / cardR, grey / cardG, grey / cardB)
+        fun gain(v: Int) = CARD_REFLECTANCE / linearise(v / 255.0)
+        return Triple(gain(cardR), gain(cardG), gain(cardB))
     }
 
     fun whiteBalance(
@@ -141,9 +156,9 @@ object SkinColorimetry {
     ): Triple<Int, Int, Int> {
         val (gr, gg, gb) = illuminantGains(cardR, cardG, cardB)
         return Triple(
-            (skinR * gr).toInt().coerceIn(0, 255),
-            (skinG * gg).toInt().coerceIn(0, 255),
-            (skinB * gb).toInt().coerceIn(0, 255),
+            lit(skinR, gr),
+            lit(skinG, gg),
+            lit(skinB, gb),
         )
     }
 

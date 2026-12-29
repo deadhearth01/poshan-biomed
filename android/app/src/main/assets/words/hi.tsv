@@ -1787,3 +1787,61 @@ This light is calibrated. The other one is not yet.	यह रोशनी त�
 Not calibrated yet, so this is compared with what was in the device when I₀ was measured.	यंत्र अभी तैयार नहीं किया गया है, इसलिए तुलना उससे हो रही है जो I₀ नापते समय यंत्र में था।
 Switching to the green light.	हरी रोशनी चालू हो रही है।
 Switching to the yellow light.	पीली रोशनी चालू हो रही है।
+Too bright here. Go into the shade.	यहाँ बहुत तेज़ रोशनी है। छाँव में जाएँ।
+Too dark here. Go closer to a window or a door.	यहाँ बहुत अँधेरा है। खिड़की या दरवाज़े के पास जाएँ।
+Put the arm and the grey card in the boxes. The brightness is set by the card.	बाँह और स्लेटी कार्ड को खानों में रखें। कैमरे की चमक कार्ड से तय होती है।
+Fill one box with bare skin from the inner arm	एक खाने को अंदर की बाँह की खुली त्वचा से भरें
+1 vaccine is late	1 टीका देर से है
+{0} vaccines are late	{0} टीके देर से हैं
+{0} to give now	{0} अभी लगने हैं
+Everything up to now is given	अब तक के सब टीके लग चुके हैं
+Next: {0}, from {1}	अगला: {0}, {1} से
+Nothing more to come	आगे कोई टीका बाकी नहीं
+Nothing recorded yet	अभी कुछ दर्ज नहीं है
+Nothing to give now	अभी कोई टीका नहीं लगना है
+To give	लगने हैं
+Was due on {0}	{0} को लगना था
+{0} recorded. Touch one to correct a mistake.	{0} दर्ज हैं। गलती सुधारने के लिए किसी एक को छुएँ।
+Against tuberculosis	टीबी (तपेदिक) से बचाव
+Against polio	पोलियो से बचाव
+Against hepatitis B, a disease of the liver	हेपेटाइटिस बी से बचाव, जो जिगर की बीमारी है
+Against diphtheria, whooping cough, tetanus, hepatitis B and Hib	गलघोंटू, काली खाँसी, टिटनेस, हेपेटाइटिस बी और हिब से बचाव
+Against severe diarrhoea	तेज़ दस्त से बचाव
+Against pneumonia	निमोनिया से बचाव
+Against measles and rubella	खसरा और रूबेला से बचाव
+Against brain fever (Japanese encephalitis)	दिमागी बुखार (जापानी इंसेफेलाइटिस) से बचाव
+For healthy eyes	आँखों की सेहत के लिए
+Against diphtheria, whooping cough and tetanus	गलघोंटू, काली खाँसी और टिटनेस से बचाव
+Against tetanus and diphtheria	टिटनेस और गलघोंटू से बचाव
+Against Hib, which causes meningitis and pneumonia	हिब से बचाव, जिससे दिमागी झिल्ली की सूजन और निमोनिया होता है
+Against chickenpox	चेचक (छोटी माता) से बचाव
+Against hepatitis A (jaundice)	हेपेटाइटिस ए (पीलिया) से बचाव
+Against flu	फ़्लू से बचाव
+Current report	अभी की रिपोर्ट
+Earlier reports	पिछली रिपोर्टें
+All earlier reports	सभी पिछली रिपोर्टें
+Older report	पुरानी रिपोर्ट
+Newer report	नई रिपोर्ट
+Report {0} of {1}	रिपोर्ट {0}, कुल {1}
+No earlier reports yet	अभी कोई पिछली रिपोर्ट नहीं है
+After the next visit, the report you have now is kept here.	अगली जाँच के बाद, अभी की रिपोर्ट यहाँ रहेगी।
+Since the report of {0}	{0} की रिपोर्ट के बाद से
+Not finished	पूरी नहीं हुई
+Keep an eye on it	ध्यान रखें
+Needs to be seen soon	जल्दी दिखाना ज़रूरी है
+Put the grey card in the left box	स्लेटी कार्ड को बाएँ खाने में रखें
+Put the grey card in the left box. Without it the light in the room changes the answer.	स्लेटी कार्ड को बाएँ खाने में रखें। उसके बिना कमरे की रोशनी नतीजा बदल देती है।
+Fill the right box with bare skin from the inner arm	दाएँ खाने को अंदर की बाँह की खुली त्वचा से भरें
+Grey card in the left box, inner arm in the right box.	स्लेटी कार्ड बाएँ खाने में, अंदर की बाँह दाएँ खाने में।
+Grey card in the left box, inner arm in the right box	स्लेटी कार्ड बाएँ खाने में, अंदर की बाँह दाएँ खाने में
+Lay the grey card flat beside the inner arm, in the shade: card in the left box, arm in the right one.	छाँव में स्लेटी कार्ड को अंदर की बाँह के पास सपाट रखें: कार्ड बाएँ खाने में, बाँह दाएँ खाने में।
+Two boxes appear. Lay the grey card flat in the left box and the child's inner arm beside it in the right box. Hold the phone straight above them, about one hand-span away, and keep it steady.	दो खाने दिखते हैं। स्लेटी कार्ड को बाएँ खाने में सपाट रखें और उसके पास दाएँ खाने में बच्चे की अंदर की बाँह। फ़ोन को उनके ठीक ऊपर, लगभग एक बित्ता दूर पकड़ें और हिलाएँ नहीं।
+Measure everything again	सब फिर से नापें
+Light through the sample	नमूने से पार आई रोशनी
+Clear tube in: touch I₀. Sample in: touch I. Do the same with the other light.	साफ़ नली रखकर I₀ छुएँ। नमूना रखकर I छुएँ। दूसरी रोशनी के साथ भी यही करें।
+Begin with the clear tube.	साफ़ नली से शुरू करें।
+This is not kept. Put the clear tube in and touch I₀ first.	यह सहेजा नहीं जाएगा। पहले साफ़ नली रखकर I₀ छुएँ।
+Kept with this visit: {0}	इस जाँच के साथ सहेजा गया: {0}
+This light is ready. Put the sample in and touch I.	यह रोशनी तैयार है। नमूना रखें और I छुएँ।
+Then touch I₀, with each light.	फिर हर रोशनी के साथ I₀ छुएँ।
+Then touch I, with each light.	फिर हर रोशनी के साथ I छुएँ।

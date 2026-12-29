@@ -49,7 +49,7 @@ class WordsTest {
             (0..60).flatMap { EarlyMarkerBank.forAge(it.toFloat()) }.forEach { add(it.text); add(it.rationale) }
             (0..60).flatMap { NutritionQuestionBank.forAge(it.toFloat()) }.plus(NutritionQuestionBank.backgroundQuestions).forEach { add(it.text); it.rationale?.let(::add) }
             VitaminDQuestion.entries.forEach { add(it.question); add(it.hint); add(it.short) }
-            ImmunizationSchedule.doses.forEach { add(it.name); add(it.group) }
+            ImmunizationSchedule.doses.forEach { add(it.name); add(it.group); add(it.against) }
             SkinType.entries.forEach { add(it.itaLabel); add(it.plain) }
             listOf(-4f, -2.5f, -1.5f, 0f, 1.5f, 2.5f, 4f).forEach { z ->
                 listOf(GrowthInterpretation.weightForAge(z), GrowthInterpretation.lengthForAge(z), GrowthInterpretation.bmiForAge(z)).forEach { add(it.label); add(it.detail) }

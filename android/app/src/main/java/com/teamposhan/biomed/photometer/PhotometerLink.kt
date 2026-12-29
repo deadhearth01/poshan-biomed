@@ -45,8 +45,13 @@ interface Photometer {
     /** Calibrates, or measures the sample, with both lamps; [Link.On.work] follows it. */
     fun start(task: Task)
 
-    /** Measures again and again with [lamp] for as long as somebody watches; null ends it. [Link.On.live] has the readings. */
-    fun watch(lamp: Lamp?) = Unit
+    /**
+     * Lights [lamp] and measures again and again for as long as somebody watches; null ends it. [Link.On.live] has the readings.
+     *
+     * @param running false measures only what is asked for with [fetch] and [refresh]
+     * @param keep a sample asked for with [fetch] is a result of the urine test, and comes out of [finished]
+     */
+    fun watch(lamp: Lamp?, running: Boolean = true, keep: Boolean = false) = Unit
 
     /** Empties the live graph and measures everything anew: the dark, the clear tube's value and the sample's. */
     fun refresh() = Unit
@@ -217,7 +222,7 @@ class PhotometerLink(private val context: Context) : Traced {
         if (first != null) ask(first)
     }
 
-    override fun watch(lamp: Lamp?) = begin(lab.watch(lamp))
+    override fun watch(lamp: Lamp?, running: Boolean, keep: Boolean) = begin(lab.watch(lamp, running, keep))
     override fun refresh() = begin(lab.refresh())
     override fun fetch(value: Value) = begin(lab.fetch(value))
     private fun begin(first: String?) { show(); if (first != null) ask(first) }

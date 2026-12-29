@@ -127,6 +127,8 @@ sealed interface Link {
         val calibrations: Map<Lamp, Calibration> = emptyMap(),
         val calibrated: Boolean = false,
         val live: Live? = null,
+        /** What was measured by touch, lamp by lamp. */
+        val touched: Map<Lamp, LivePoint> = emptyMap(),
     ) : Link
 
     enum class Problem {

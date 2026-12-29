@@ -123,6 +123,16 @@ class Lab(private val clock: () -> Long) {
 
     /** The lamp somebody watches live; null when nobody does. */
     private var watched: Lamp? = null
+
+    /** Over and over; otherwise a value is measured only when it is touched. */
+    private var running = true
+
+    /** A touched sample is a result, if its lamp is calibrated. In the urine test, not in the drawer. */
+    private var keep = false
+
+    /** The last sample measured by touch for each lamp, until a new zero makes it meaningless. */
+    var touched: Map<Lamp, LivePoint> = emptyMap()
+        private set
     private var live: Live? = null
 
     /** The zero that is only for watching no longer fits: too much light for it, or it is to be taken again. */
@@ -145,7 +155,9 @@ class Lab(private val clock: () -> Long) {
     val waiting: Boolean get() = work != null || asked != null
 
     /** Watches with [lamp] from now on, or no more; the first command, if it can begin at once. */
-    fun watch(lamp: Lamp?): String? {
+    fun watch(lamp: Lamp?, running: Boolean = true, keep: Boolean = false): String? {
+        this.running = running
+        this.keep = keep
         if (lamp != watched) { watched = lamp; tooBright = false; drop(); live = lamp?.let { Live(it) } }
         return follow()
     }
@@ -180,9 +192,12 @@ class Lab(private val clock: () -> Long) {
         val command = when {
             s.lamp != lamp || renew -> lamp.select.also { renew = false }
             Value.CLEAR in wishes -> DeviceCommand.CLEAR_TUBE.also { calibrations = calibrations - lamp; toCheck = false }
+            !running && wishes.isEmpty() && !toCheck -> return null
+            // Asked for a sample with nothing to compare it with: said, and not guessed.
+            !running && s.clear == null -> { drop(); live = live?.copy(error = DeviceError.NEED_CLEAR); return null }
             // Without a zero the device measures nothing. If it lost the one of the calibration, that is over.
             s.clear == null -> DeviceCommand.CLEAR_TUBE.also { calibrations = calibrations - lamp }
-            tooBright && lamp !in calibrations -> DeviceCommand.CLEAR_TUBE
+            running && tooBright && lamp !in calibrations -> DeviceCommand.CLEAR_TUBE
             else -> DeviceCommand.SAMPLE
         }
         asked = command
@@ -192,14 +207,17 @@ class Lab(private val clock: () -> Long) {
         return command
     }
 
-    private fun seen(s: DeviceState) {
-        val command = asked ?: return
+    /** @return a sample that is to be kept with the visit */
+    private fun seen(s: DeviceState): UrineReading? {
+        val command = asked ?: return null
         val old = before
         // Still on its way: the message is from before.
-        if (!sawBusy && old != null && s.lamp == old.lamp && s.clear == old.clear && s.sample == old.sample && s.error == old.error) return
+        if (!sawBusy && old != null && s.lamp == old.lamp && s.clear == old.clear && s.sample == old.sample && s.error == old.error) return null
         asked = null
-        val now = live ?: return
-        if (s.lamp != now.lamp) return
+        val now = live ?: return null
+        if (s.lamp != now.lamp) return null
+        val byTouch = serving == Value.SAMPLE
+        if (command == DeviceCommand.CLEAR_TUBE) touched = touched - now.lamp
         if (command != now.lamp.select) tooBright = s.error == DeviceError.SATURATED
         if (serving == Value.CLEAR) { toCheck = onPurpose && s.clear != null; onPurpose = false }
         serving?.let { wishes -= it }
@@ -215,6 +233,13 @@ class Lab(private val clock: () -> Long) {
             else -> null
         }
         live = now.copy(points = if (point == null) now.points else now.points.filter { point.at - it.at <= LIVE_MS } + point, error = s.error, fetching = wishes.toSet())
+        if (!byTouch || point == null) return null
+        touched = touched + (now.lamp to point)
+        val density = s.density
+        if (!keep || density == null || s.clear == null || s.sample == null || calibrations[now.lamp]?.fresh(clock()) != true) return null
+        if (density < -Calibration.STEADY) { trouble = Trouble(Task.MEASURE, now.lamp, Trouble.Why.BRIGHTER); return null }
+        trouble = null
+        return UrineReading(now.lamp, s.nmOf(now.lamp), s.clear, s.sample, density, s.gain, clock())
     }
 
     /** Begins; the first command, or null if it cannot begin now. */
@@ -231,7 +256,7 @@ class Lab(private val clock: () -> Long) {
         drop()
         taken.clear()
         steps = Lamp.entries.flatMap { l -> if (wanted == Task.CALIBRATE) listOf(Step(l, Act.CHOOSE), Step(l, Act.ZERO), Step(l, Act.CHECK)) else listOf(Step(l, Act.CHOOSE), Step(l, Act.SAMPLE)) }
-        if (wanted == Task.CALIBRATE) calibrations = emptyMap()
+        if (wanted == Task.CALIBRATE) { calibrations = emptyMap(); touched = emptyMap() }
         at = 0
         return begin()
     }
@@ -262,8 +287,8 @@ class Lab(private val clock: () -> Long) {
         }
         if (work == null) {
             if (s.busy) { sawBusy = true; return Answer() }
-            seen(s)
-            return Answer(if (asked == null) next?.let(::start) else null)
+            val kept = seen(s)
+            return Answer(if (asked == null) next?.let(::start) else null, listOfNotNull(kept))
         }
         val step = steps[at]
         if (s.busy) { sawBusy = true; return Answer() }
@@ -332,10 +357,10 @@ class Lab(private val clock: () -> Long) {
     fun ended() {
         state = null; lamps = emptyMap(); work = null; next = null; trouble = null; calibrations = emptyMap(); taken.clear()
         // Whoever watches goes on watching when it comes back, from an empty graph.
-        asked = null; tooBright = false; drop(); live = watched?.let { Live(it) }
+        asked = null; tooBright = false; touched = emptyMap(); drop(); live = watched?.let { Live(it) }
     }
 
-    fun link(): Link.On? = state?.let { Link.On(it, lamps, work ?: next?.let { t -> Work(t, Lamp.GREEN, Work.Doing.DARK, 0, 6) }, trouble, calibrations, calibrated, live) }
+    fun link(): Link.On? = state?.let { Link.On(it, lamps, work ?: next?.let { t -> Work(t, Lamp.GREEN, Work.Doing.DARK, 0, 6) }, trouble, calibrations, calibrated, live, touched) }
 
     companion object {
         /** How far back the live graph goes. */

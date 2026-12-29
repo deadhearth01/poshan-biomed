@@ -12,7 +12,10 @@ data class VaccineDose(
     val iapOnly: Boolean = false,
     /** The last day it can still be given, for the doses where that day comes soon. */
     val lastDay: Int? = null,
-)
+) {
+    /** What it is for, in everyday words: the names on the card say nothing to most families. */
+    val against: String get() = ImmunizationSchedule.AGAINST.entries.first { id.startsWith(it.key) }.value
+}
 
 enum class DoseStatus {
     GIVEN, OVERDUE, DUE_SOON, UPCOMING,
@@ -27,6 +30,24 @@ data class DoseState(
 )
 
 object ImmunizationSchedule {
+
+    internal val AGAINST = mapOf(
+        "bcg" to "Against tuberculosis",
+        "opv" to "Against polio", "fipv" to "Against polio", "iap_ipv" to "Against polio",
+        "hepb" to "Against hepatitis B, a disease of the liver",
+        "penta" to "Against diphtheria, whooping cough, tetanus, hepatitis B and Hib",
+        "rvv" to "Against severe diarrhoea",
+        "pcv" to "Against pneumonia",
+        "mr" to "Against measles and rubella",
+        "je" to "Against brain fever (Japanese encephalitis)",
+        "vita" to "For healthy eyes",
+        "dptb" to "Against diphtheria, whooping cough and tetanus",
+        "td" to "Against tetanus and diphtheria",
+        "iap_hib" to "Against Hib, which causes meningitis and pneumonia",
+        "iap_var" to "Against chickenpox",
+        "iap_hepa" to "Against hepatitis A (jaundice)",
+        "iap_infl" to "Against flu",
+    )
 
     private const val WEEK = 7
     private const val MONTH = 30

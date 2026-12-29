@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.photometer.DeviceError
 import com.teamposhan.biomed.photometer.Lamp
@@ -65,6 +67,9 @@ class PhotometerScreenTest {
 
     private fun pass(ms: Long = 1_200) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms)); rule.mainClock.advanceTimeBy(700) }
     private fun press(text: String) { rule.onNodeWithText(text).performClick(); rule.mainClock.advanceTimeBy(200) }
+    /** In the drawer, which lies over the page and comes after it. */
+    private fun pressTop(text: String) { rule.onAllNodesWithText(text).onLast().performClick(); rule.mainClock.advanceTimeBy(200) }
+    private fun closeDrawer() { rule.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.Dismiss)).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.Dismiss); pass(600); rule.mainClock.advanceTimeBy(1_000) }
     private fun sees(text: String) = rule.onAllNodesWithText(text, substring = true).onFirst().assertExists(text)
 
     private fun shot(name: String) {
@@ -95,6 +100,16 @@ class PhotometerScreenTest {
     /** Until the device is through with a whole calibration or measurement. */
     private fun work(steps: Int) = repeat(steps) { pass(1_100) }
 
+    private fun tab(light: String) { rule.onAllNodes(hasText(light) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).onFirst().performClick(); pass(200) }
+    private fun touch(row: String) { rule.onAllNodesWithText(row).onFirst().performClick(); pass(200) }
+    private val on get() = device.link.value as com.teamposhan.biomed.photometer.Link.On
+
+    /** Both lights by touch: the clear tube with each, then the sample with each. */
+    private fun measure(lights: List<String> = listOf("Green light", "Yellow light")) {
+        for (light in lights) { tab(light); work(2); touch("Light through the clear tube"); work(3) }
+        for (light in lights) { tab(light); work(2); touch("Light through the sample"); work(2) }
+    }
+
     @Test fun `from no device to a result for both lights`() {
         show()
         rule.onAllNodesWithContentDescription("Device not connected").onFirst().assertExists()
@@ -102,39 +117,47 @@ class PhotometerScreenTest {
         press("Connect the device")
         rule.onAllNodesWithContentDescription("Looking for the device").onFirst().assertExists()
         shot("photometer-2-looking")
-        pass()
-        sees("First, calibrate"); shot("photometer-3-calibrate")
-        rule.onNodeWithText("Measure the sample").assertDoesNotExist()
+        pass(); work(2)
+        sees("Urine test"); sees("Begin with the clear tube."); shot("photometer-3-begin")
 
-        press("Calibrate with the clear tube"); pass(300)
-        sees("Calibrating"); sees("Green light"); shot("photometer-4-calibrating")
-        work(7)
-        sees("Calibrated. Good for the next half hour."); sees("I₀ 21480"); sees("I₀ 18960")
-        shot("photometer-5-calibrated")
+        touch("Light through the sample"); work(1)
+        assertTrue("nothing to compare it with", on.touched.isEmpty()); assertNull(test)
+
+        touch("Light through the clear tube"); shot("photometer-4-zero"); work(3)
+        sees("21480"); sees("This light is ready. Put the sample in and touch I."); shot("photometer-5-ready")
         assertNull("the clear tube alone is no result", test)
+        val before = on; work(3)
+        assertEquals("it stands still until it is touched", before, on)
 
-        press("Measure the sample"); pass(300)
-        sees("Measuring the sample"); shot("photometer-6-measuring")
-        work(5)
-        assertEquals(0.208f, test!!.of(Lamp.GREEN)!!.density, 0.001f)
-        assertEquals(0.387f, test!!.of(Lamp.YELLOW)!!.density, 0.001f)
-        assertEquals(515, test!!.of(Lamp.GREEN)!!.nm)
-        assertEquals(590, test!!.of(Lamp.YELLOW)!!.nm)
-        sees("Result of the urine test"); sees("0.208"); sees("62%"); sees("× 128"); shot("photometer-7-green")
-        rule.onNode(hasText("Yellow light") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick(); pass(300)
-        sees("0.387"); sees("41%"); shot("photometer-8-yellow")
+        touch("Light through the sample"); work(2)
+        assertEquals(0.208f, test!!.of(Lamp.GREEN)!!.density, 0.02f); assertEquals(515, test!!.of(Lamp.GREEN)!!.nm)
+        assertNull(test!!.of(Lamp.YELLOW)); sees("Kept with this visit: OD 0.2"); shot("photometer-6-kept")
 
-        shot("photometer-8b"); press("Delete this result"); pass(300)
-        assertNull(test); sees("Now the baby's sample")
+        tab("Yellow light"); work(2); assertEquals(Lamp.YELLOW, on.state.lamp)
+        touch("Light through the clear tube"); work(3); sees("18960"); touch("Light through the sample"); work(2)
+        assertEquals(0.387f, test!!.of(Lamp.YELLOW)!!.density, 0.04f); assertEquals(590, test!!.of(Lamp.YELLOW)!!.nm)
+        sees("Result of the urine test"); sees("× 128"); shot("photometer-7-both")
+
+        // Everything anew with whatever stands in it: shown, but no result.
+        val kept = test
+        rule.onAllNodesWithContentDescription("Measure everything again").onFirst().performClick(); work(5)
+        assertEquals(kept, test); sees("This is not kept."); shot("photometer-8-refreshed")
+        press("Delete this result"); pass(300); assertNull(test)
+    }
+
+    @Test fun `the graph runs in the urine test too, and the numbers wait for a touch`() {
+        show(); press("Connect the device"); pass(); work(2); touch("Light through the clear tube"); work(3)
+        press("Graph"); work(5); assertTrue(on.live!!.points.size >= 3); sees("Density (OD)"); shot("photometer-9-test-graph")
+        press("Numbers"); work(2); val still = on; work(3); assertEquals(still, on)
     }
 
     @Test fun `after a lost connection it is calibrated again and the result stays`() {
-        show(); press("Connect the device"); pass(); press("Calibrate with the clear tube"); work(8); press("Measure the sample"); work(6)
+        show(); press("Connect the device"); pass(); measure()
         assertEquals(2, test!!.readings.size)
         rule.runOnUiThread { device.disconnect() }; pass(300)
         sees("Connect the device"); sees("Result of the urine test")
-        press("Connect the device"); pass()
-        sees("First, calibrate")
+        press("Connect the device"); pass(); work(1)
+        assertTrue(!on.calibrated)
     }
 
     @Test fun `the drawer shows the device and its live numbers`() {
@@ -150,36 +173,41 @@ class PhotometerScreenTest {
         assertTrue("${points().size}", points().size >= 10)
         assertTrue("they move", points().map { it.sample }.distinct().size > 5)
 
-        press("Density (OD)"); shot("photometer-12-live-density")
+        pressTop("Density (OD)"); shot("photometer-12-live-density")
         rule.onAllNodesWithContentDescription("Measure again now").onFirst().performClick(); pass(200)
         assertEquals("the graph starts over", 0, points().size); shot("photometer-13-live-refreshed")
         repeat(5) { pass(1_050) }; assertTrue(points().isNotEmpty())
         // The page under the drawer names the lamps as well.
-        rule.onNode(hasText("Yellow light") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick(); repeat(9) { pass(1_050) }
+        rule.onAllNodes(hasText("Yellow light") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).onLast().performClick(); repeat(9) { pass(1_050) }
         assertEquals("the lamp in the device is switched", Lamp.YELLOW, (device.link.value as com.teamposhan.biomed.photometer.Link.On).state.lamp)
         assertEquals(Lamp.YELLOW, (device.link.value as com.teamposhan.biomed.photometer.Link.On).live!!.lamp); assertTrue(points().isNotEmpty())
-        press("Light (I)"); shot("photometer-14-live-yellow")
+        pressTop("Light (I)"); shot("photometer-14-live-yellow")
         assertNull("watching is no result", test)
 
-        press("Numbers"); pass(1_050); rule.onAllNodesWithText("Density (OD)").assertCountEquals(0)
+        pressTop("Numbers"); pass(1_050); rule.onAllNodesWithText("Density (OD)").assertCountEquals(0)
         sees("Light coming through now"); shot("photometer-15-live-numbers")
         val before = points().last().sample; repeat(2) { pass(1_050) }
         assertTrue("the numbers go on", points().last().sample != before)
         rule.onAllNodesWithText(points().last().sample.fixed(0)).onFirst().assertExists()
-        press("I₀"); rule.runOnIdle { assertTrue(points().isNotEmpty()) }; shot("photometer-16-fetching")
+        pressTop("I₀"); rule.runOnIdle { assertTrue(points().isNotEmpty()) }; shot("photometer-16-fetching")
         repeat(4) { pass(1_050) }; sees("18960")
-        press("Graph"); pass(300); sees("Density (OD)"); press("I"); repeat(3) { pass(1_050) }
+        pressTop("Graph"); pass(300); sees("Density (OD)"); pressTop("I"); repeat(3) { pass(1_050) }
         assertEquals(emptySet<Any>(), (device.link.value as com.teamposhan.biomed.photometer.Link.On).live!!.fetching); shot("photometer-17-graph-buttons")
+
+        // Closed, the page under it has the device again, on its own light.
+        closeDrawer(); work(3)
+        val back = (device.link.value as com.teamposhan.biomed.photometer.Link.On)
+        assertEquals("the page's own light is on again", Lamp.GREEN, back.state.lamp); work(3)
+        assertEquals("and nothing is measured without a touch", back, device.link.value)
+        rule.onAllNodesWithText("Light through the sample").onFirst().performClick(); pass(200); work(2)
+        assertTrue(Lamp.GREEN in (device.link.value as com.teamposhan.biomed.photometer.Link.On).touched)
     }
 
     @Test fun `what the device refuses is said in words`() {
-        show(); press("Connect the device"); pass()
+        show(); press("Connect the device"); pass(); work(2)
         device.nextError = DeviceError.NO_LIGHT
-        press("Calibrate with the clear tube"); work(3)
-        sees("Almost no light comes through the clear tube"); sees("First, calibrate"); shot("photometer-11-refused")
-        press("Calibrate with the clear tube"); work(8)
-        rule.onNodeWithText("Almost no light", substring = true).assertDoesNotExist()
-        sees("Now the baby's sample")
+        touch("Light through the clear tube"); work(2)
+        sees("Almost no light comes through the clear tube"); assertTrue(on.calibrations.isEmpty()); shot("photometer-11-refused")
     }
 
     @Test fun `readings of this visit can be read without the device`() {

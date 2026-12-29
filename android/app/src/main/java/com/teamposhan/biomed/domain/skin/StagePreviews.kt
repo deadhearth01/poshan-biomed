@@ -60,9 +60,9 @@ object StagePreviews {
                     "same as one outdoors.",
                 image = bitmap(src) { p ->
                     rgb(
-                        (red(p) * gr).toInt().coerceIn(0, 255),
-                        (green(p) * gg).toInt().coerceIn(0, 255),
-                        (blue(p) * gb).toInt().coerceIn(0, 255),
+                        SkinColorimetry.lit(red(p), gr),
+                        SkinColorimetry.lit(green(p), gg),
+                        SkinColorimetry.lit(blue(p), gb),
                     )
                 },
             )
@@ -83,9 +83,9 @@ object StagePreviews {
                 "light bouncing off the skin rather than the skin itself. Grey were dropped " +
                 "as not skin: hair, cloth, background.",
             image = bitmapIndexed(src) { i, p ->
-                val r = (red(p) * gr).toInt().coerceIn(0, 255)
-                val g = (green(p) * gg).toInt().coerceIn(0, 255)
-                val b = (blue(p) * gb).toInt().coerceIn(0, 255)
+                val r = SkinColorimetry.lit(red(p), gr)
+                val g = SkinColorimetry.lit(green(p), gg)
+                val b = SkinColorimetry.lit(blue(p), gb)
                 val isSkin = if (byModel != null) byModel[i] else SkinFilters.isSkin(r, g, b)
                 when {
                     SkinFilters.isSpecular(r, g, b) -> rgb(220, 60, 60)
@@ -104,9 +104,9 @@ object StagePreviews {
                 "main ingredient of the skin tone angle.",
             image = bitmap(src) { p ->
                 val lab = SkinColorimetry.rgbToLab(
-                    (red(p) * gr).toInt().coerceIn(0, 255),
-                    (green(p) * gg).toInt().coerceIn(0, 255),
-                    (blue(p) * gb).toInt().coerceIn(0, 255),
+                    SkinColorimetry.lit(red(p), gr),
+                    SkinColorimetry.lit(green(p), gg),
+                    SkinColorimetry.lit(blue(p), gb),
                 )
                 val v = (lab.l / 100.0 * 255).toInt().coerceIn(0, 255)
                 rgb(v, v, v)
@@ -121,9 +121,9 @@ object StagePreviews {
                 "away — it mostly shows blood under the skin.",
             image = bitmap(src) { p ->
                 val lab = SkinColorimetry.rgbToLab(
-                    (red(p) * gr).toInt().coerceIn(0, 255),
-                    (green(p) * gg).toInt().coerceIn(0, 255),
-                    (blue(p) * gb).toInt().coerceIn(0, 255),
+                    SkinColorimetry.lit(red(p), gr),
+                    SkinColorimetry.lit(green(p), gg),
+                    SkinColorimetry.lit(blue(p), gb),
                 )
                 // b* runs roughly -50..+50 for real skin; mapped blue-to-yellow so the
                 // direction of the axis is visible rather than merely its magnitude.

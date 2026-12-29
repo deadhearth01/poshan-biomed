@@ -128,6 +128,7 @@ import com.teamposhan.biomed.ui.screens.gaze.GazeResultScreen
 import com.teamposhan.biomed.ui.screens.gaze.GazeSessionScreen
 import com.teamposhan.biomed.growth.growthHistoryFor
 import com.teamposhan.biomed.ui.theme.PoshanTheme
+import java.time.LocalDate
 
 // Children is reached from the app-bar action on Home rather than a tab: switching child
 // is a context change, not a destination, and it kept stealing a third of the bottom bar.
@@ -392,11 +393,10 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
             ) {
                 ReportScreen(
                     child = child,
-                    session = latest,
-                    history = mine,
+                    visits = listOfNotNull(latest) + mine,
                     doctorName = vm.profile.value?.doctorName.orEmpty(),
                     doctorPhone = vm.profile.value?.doctorPhone.orEmpty(),
-                    onOpenModule = { nav.navigate(Routes.moduleDetail(it.name)) },
+                    onOpenModule = { module, visit -> nav.navigate(Routes.moduleDetail(module.name, visit.id)) },
                     onOpenChart = { metric, sample -> nav.navigate(Routes.growthChart(metric.name, sample)) },
                 )
             }
@@ -695,7 +695,8 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
                 if (child != null) {
                     ImmunizationScreen(
                         // Vaccines follow actual age, not age corrected for early birth.
-                        ageMonths = vm.chronologicalMonths(child),
+                        born = LocalDate.ofEpochDay(child.dateOfBirthEpochDay),
+                        today = LocalDate.now(),
                         given = session?.givenVaccines?.toSet().orEmpty(),
                         onToggle = { vm.toggleVaccine(it) },
                         onGiveAll = { vm.giveVaccines(it) },
@@ -721,7 +722,9 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
         }
 
         // Every question and answer of one part, opened from the report.
-        composable(Routes.MODULE_DETAIL, listOf(navArgument("module") { type = NavType.StringType })) { entry ->
+        composable(Routes.MODULE_DETAIL, listOf(navArgument("module") { type = NavType.StringType }, navArgument("visit") { type = NavType.StringType; nullable = true; defaultValue = null })) { entry ->
+            // From an earlier report the answers of that visit, not those of the current one.
+            val visit = entry.arguments?.getString("visit")?.let { id -> sessions.firstOrNull { it.id == id } } ?: latest
             val module = runCatching { ModuleDetail.valueOf(entry.arguments?.getString("module").orEmpty()) }.getOrDefault(ModuleDetail.MILESTONES)
             val name = when (module) {
                 ModuleDetail.MILESTONES -> tr("Everyday skills")
@@ -729,7 +732,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
                 ModuleDetail.ATTENTION -> tr("What you have noticed")
                 ModuleDetail.VITAMIN_D -> tr("Sunlight and vitamin D")
             }
-            Page(nav, name, about) { ModuleDetailScreen(child = child, session = latest, module = module, onDone = { nav.popBackStack() }) }
+            Page(nav, name, about) { ModuleDetailScreen(child = child, session = visit, module = module, onDone = { nav.popBackStack() }) }
         }
 
         // One past visit, addressed by id. The Report tab always shows the latest, which is
@@ -743,11 +746,11 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
             ) {
                 ReportScreen(
                     child = whose,
-                    session = target,
-                    history = sessions.filter { it.childId == whose?.id },
+                    visits = sessions.filter { it.childId == whose?.id },
+                    openAt = target?.id,
                     doctorName = vm.profile.value?.doctorName.orEmpty(),
                     doctorPhone = vm.profile.value?.doctorPhone.orEmpty(),
-                    onOpenModule = { nav.navigate(Routes.moduleDetail(it.name)) },
+                    onOpenModule = { module, visit -> nav.navigate(Routes.moduleDetail(module.name, visit.id)) },
                     onOpenChart = { metric, sample -> nav.navigate(Routes.growthChart(metric.name, sample)) },
                 )
             }
