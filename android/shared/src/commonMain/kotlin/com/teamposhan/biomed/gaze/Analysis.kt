@@ -71,7 +71,8 @@ object Analysis {
         for (p in played) when (val scene = p.scene) {
             is Scene.Point -> {
                 val seen = frames.within(p.startMs + ARRIVE_MS, p.endMs).filter { it.usable }
-                // Halved, so a child who arrives late still gives one clean look.
+                // Halved, so a child who arrives late still gives one clean look. Nothing seen is no look,
+                // and pieces of no size are an error.
                 for (half in seen.chunked(maxOf(1, (seen.size + 1) / 2)).filter { it.size >= 5 }) add(look(half, scene.at, scene.id, screen))
             }
             is Scene.Glide -> {

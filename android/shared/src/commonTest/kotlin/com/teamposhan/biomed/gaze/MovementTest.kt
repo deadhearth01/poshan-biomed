@@ -35,6 +35,16 @@ class MovementTest {
         assertTrue(m.headTurn.any { it == MovementTrack.UNSEEN } && m.headTurn.any { it != MovementTrack.UNSEEN })
     }
 
+    @Test fun `a face that is hidden at any moment never ends the game with a crash`() {
+        // Seen on a real phone: no picture of the eyes during a whole target.
+        for (hidden in listOf(setOf(0), setOf(1), setOf(3, 4), (0..7).toSet(), (0..200).toSet(), (0..200 step 2).toSet(), setOf(8, 9, 10, 11, 12))) {
+            val (director, f) = VirtualChild.play(VirtualChild(2, hiddenDuring = hidden), knowsName = true)
+            assertTrue(director.finished, "$hidden")
+            Movement.track(director.played, director.frames, Analysis.path(director.frames, director.model, VirtualChild.phone))
+            GameScore.of(f.toResult(Reading.of(f, 28.0), Games(), false))
+        }
+    }
+
     @Test fun `moving lips are told from still ones`() {
         fun moving(share: Double) = (1..4).map { VirtualChild.play(VirtualChild(it, babbles = share)).second.face.people!!.lipsMoving!! }.average()
         assertTrue(moving(0.0) < 0.05, "${moving(0.0)}")
