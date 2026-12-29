@@ -29,6 +29,47 @@ class StageTest {
         }
     }
 
+    @Test fun `the loose figures are where the eyes are measured against`() {
+        val out = System.getenv("POSHAN_SHOTS")
+        val figures = com.teamposhan.biomed.ui.stimulus.Figures.load(org.robolectric.RuntimeEnvironment.getApplication(), small = false)!!
+        val w = 800
+        val h = 360
+        fun pixels(scene: Scene, t: Long) = IntArray(w * h).also { shootFigures(figures, scene, t, w, h).getPixels(it, 0, w, 0, 0, w, h) }
+        val meadow = pixels(Scene.Shift(Side.LEFT), 0) // changed below only where a figure is
+        fun middle(scene: Scene, t: Long): Pair<Double, Double> {
+            val p = pixels(scene, t)
+            var x = 0.0; var y = 0.0; var n = 0
+            val bare = pixels(Scene.Point(scene.let { (it as? Scene.Point)?.id ?: 0 }, ScreenPoint(-3.0, -3.0)), t)
+            for (i in p.indices) if (p[i] != bare[i]) { x += i % w; y += i / w; n++ }
+            org.junit.Assert.assertTrue("$scene is seen", n > 300)
+            return x / n / w to y / n / h
+        }
+        org.junit.Assert.assertTrue(meadow.toSet().size > 100)
+        for (p in com.teamposhan.biomed.gaze.SessionPlan.points.withIndex()) {
+            val at = p.value
+            if (at.x < 0.1 || at.x > 0.9 || at.y < 0.2 || at.y > 0.8) continue // partly off the edge, so its middle says nothing
+            val (x, y) = middle(Scene.Point(p.index, at), 1_900)
+            org.junit.Assert.assertEquals("point ${p.index} across", at.x, x, 0.03)
+            org.junit.Assert.assertEquals("point ${p.index} down", at.y, y, 0.09)
+        }
+        val glide = Scene.Glide()
+        for (t in listOf(1_500L, 4_000L, 7_000L)) org.junit.Assert.assertEquals(glide.at(t).x, middle(glide, t).first, 0.03)
+        val shown = listOf(Scene.Point(1, ScreenPoint(0.24, 0.3)) to 300L, Scene.Point(4, ScreenPoint(0.76, 0.7)) to 1_900L) + (0..5).map { Scene.Getter(it) to 900L } +
+            listOf(glide to 2_000L, Scene.Shift(Side.LEFT) to 1_000L, Scene.Shift(Side.LEFT) to 2_600L, Scene.Shift(Side.RIGHT) to 3_000L)
+        if (out != null) shown.forEachIndexed { i, (s, t) -> File(out, "fig%02d.png".format(i)).outputStream().use { shootFigures(figures, s, t, w, h).compress(Bitmap.CompressFormat.PNG, 100, it) } }
+    }
+
+    @Test fun `a film fills the stage and keeps what matters in sight`() {
+        assertScale(2.2222f, 1f, 1f); assertScale(2.4f, 1f, 1.08f); assertScale(1.7778f, 1.25f, 1f)
+        // The toys stand 0.33 from the middle and are 0.07 wide; on the narrowest stage they must still be there.
+        org.junit.Assert.assertTrue((0.33f + 0.03f) * com.teamposhan.biomed.ui.stimulus.fillScale(1.7778f, 1f).first < 0.5f)
+    }
+
+    private fun assertScale(shape: Float, across: Float, down: Float) {
+        val (x, y) = com.teamposhan.biomed.ui.stimulus.fillScale(shape, 1f)
+        org.junit.Assert.assertEquals(across, x, 0.01f); org.junit.Assert.assertEquals(down, y, 0.01f)
+    }
+
     /** Average brightness and saturation, and how much changes from one instant to the next. */
     private fun measure(company: Scene.Company, people: Boolean): Triple<Double, Double, Double> {
         val w = 300

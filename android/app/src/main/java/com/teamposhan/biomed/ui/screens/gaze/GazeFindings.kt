@@ -55,6 +55,7 @@ fun ColumnScope.GazeFindings(result: AttentionResult, before: AttentionResult?, 
         return
     }
     Outcome(result)
+    GameScoreCard(result, before)
     SectionLabel(stringResource(R.string.gaze_saw))
     Seen(
         R.string.gaze_act_people, result.peopleShare?.let { stringResource(R.string.gaze_did_people, percent(it)) }, result.peopleShare,
@@ -73,6 +74,7 @@ fun ColumnScope.GazeFindings(result: AttentionResult, before: AttentionResult?, 
         share(result.namesAnswered, result.namesCalled), "NAME" in result.standsOut, before?.let { ofAll(it.namesAnswered, it.namesCalled) },
     )
     replay()
+    MovementCard(result)
     Face(result, before)
     if (result.touchTargetsShown > 0 || result.butterflyTouching != null) {
         SectionLabel(stringResource(R.string.gaze_touch_title))

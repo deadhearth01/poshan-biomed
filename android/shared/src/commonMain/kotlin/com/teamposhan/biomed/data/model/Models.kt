@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.data.model
 
+import com.teamposhan.biomed.photometer.UrineTest
 import com.teamposhan.biomed.text.nowMillis
 import kotlinx.serialization.Serializable
 
@@ -439,6 +440,8 @@ data class AssessmentSession(
      * a vitamin D level and must never be reported as one.
      */
     val skinItaDegrees: Double? = null,
+    /** The urine test with the photometer, as measured; null when it was not done. */
+    val urineTest: UrineTest? = null,
     val categoryResults: List<CategoryResult> = emptyList(),
     val composite: CompositeRisk? = null,
     val status: SessionStatus = SessionStatus.DRAFT,

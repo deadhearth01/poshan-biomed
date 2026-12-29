@@ -33,8 +33,15 @@ class VirtualChild(
     val smilesAtPeople: Double = 0.3,
     /** Which attention-getters this child cares for; the others are ignored for a while. */
     val likesGetters: Set<Int> = (0..5).toSet(),
+    /** Looks away at every attention-getter and comes back only to the name, or only to other sounds. */
+    val comesBackTo: String? = null,
+    /** Share of the time the lips move, as in babbling. */
+    val babbles: Double = 0.0,
 ) {
     private val random = Random(seed)
+
+    /** The lips have dice of their own, so that adding them changed nothing else about these children. */
+    private val lipDice = Random(seed + 1_000)
     private val average = EyeGeometry.forAge(ageMonths)
     private val eye = EyeGeometry(
         average.ipd * (0.94 + 0.12 * random.nextDouble()), average.eyeWidth * (0.92 + 0.16 * random.nextDouble()),
@@ -54,6 +61,7 @@ class VirtualChild(
     private var blinkUntil = 0L
     private var awayUntil = 0L
     private var smileUntil = 0L
+    private var babbleUntil = 0L
     private var began = -1L
     private var onPeople = 0
     private var onEither = 0
@@ -122,6 +130,11 @@ class VirtualChild(
         if (now >= awayUntil && random.nextDouble() < turns / (1 - turns) * 0.042) awayUntil = now + 1_000
         if (now < awayUntil) yaw += 42
         if (scene is Scene.Getter && scene.look !in likesGetters && t < 3_500) yaw += 42
+        if (scene is Scene.Getter && comesBackTo != null) {
+            val nameAt = if (scene.callsName) Scene.Getter.CALLS_AT_MS else Scene.Getter.AGAIN_AT_MS
+            val soundAt = if (scene.callsName) Scene.Getter.AGAIN_AT_MS else Scene.Getter.CALLS_AT_MS
+            if (t < (if (comesBackTo == "name") nameAt else soundAt) + 500) yaw += 42
+        }
         if (kotlin.math.abs(yaw) > 55) return GazeFrame(now, face = false)
         if (now >= blinkUntil && random.nextDouble() < 0.01) blinkUntil = now + 130
         val head = HeadAngles(yaw * PI / 180, pitch * PI / 180, 0.0)
@@ -129,8 +142,10 @@ class VirtualChild(
         val gap = average.ipd / eyes.distance * 700
         val place = HeadPlace((eyes.x / eyes.distance * 700 + random.gaussian() * 0.6).toFloat(), (300 + random.gaussian() * 0.6).toFloat(), gap.toFloat())
         if (people && now >= smileUntil && random.nextDouble() < smilesAtPeople / (1 - smilesAtPeople) * 0.042) smileUntil = now + 1_000
+        if (now >= babbleUntil && lipDice.nextDouble() < babbles / (1 - babbles) * 0.021) babbleUntil = now + 2_000
+        val lips = Lips(if (now < babbleUntil) (0.12 + 0.12 * kotlin.math.sin(now / 90.0)).toFloat() else 0.02f + (lipDice.gaussian() * 0.008).toFloat(), 0.8f + (lipDice.gaussian() * 0.01).toFloat())
         val expression = Expression(if (now < smileUntil) 0.8f else 0.05f, 0.2f, 0.02f)
-        if (now < blinkUntil) return GazeFrame(now, face = true, head = head, eyes = eyes, eyesOpen = false, expression = expression, place = place)
+        if (now < blinkUntil) return GazeFrame(now, face = true, head = head, eyes = eyes, eyesOpen = false, expression = expression, place = place, lips = lips)
         val a = screen.angleTo(look, eyes)
         val seen = eye.observe((a.x + aimX) * PI / 180, (a.y + aimY) * PI / 180, head, eyes.distance)
         // Real landmarks are wrong in ways that last a second or so, not only frame by frame.
@@ -141,19 +156,20 @@ class VirtualChild(
         seen[1] += driftY
         seen[2] += driftY
         val noise = doubleArrayOf(0.010, 0.012, 0.012, 0.016, 0.02, 0.03)
-        return GazeFrame(now, true, DoubleArray(6) { seen[it] + random.gaussian() * noise[it] }, eyes, head, eyesOpen = true, expression = expression, place = place)
+        return GazeFrame(now, true, DoubleArray(6) { seen[it] + random.gaussian() * noise[it] }, eyes, head, eyesOpen = true, expression = expression, place = place, lips = lips)
     }
 
     companion object {
         /** A 6.5 inch phone on its side, camera in the middle of the left edge. */
         val phone = ScreenGeometry(widthMm = 150.0, heightMm = 68.0, cameraX = 4.0, cameraY = 34.0)
 
-        fun play(child: VirtualChild, ageMonths: Double = 28.0, seed: Int = 5): Pair<SessionDirector, Findings> {
-            val director = SessionDirector(phone, ageMonths, seed)
+        fun play(child: VirtualChild, ageMonths: Double = 28.0, seed: Int = 5, knowsName: Boolean = false, each: (SessionDirector) -> Unit = {}): Pair<SessionDirector, Findings> {
+            val director = SessionDirector(phone, ageMonths, seed, knowsName = knowsName)
             var now = 1_000L
             var nextFrame = now
             while (now < 900_000) {
                 val scene = director.update(now)
+                each(director)
                 if (director.finished) break
                 if (now >= nextFrame) {
                     val calibrated = director.played.any { it.scene is Scene.Choice } || scene is Scene.Choice

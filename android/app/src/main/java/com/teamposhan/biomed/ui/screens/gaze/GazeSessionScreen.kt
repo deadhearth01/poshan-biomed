@@ -88,6 +88,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
@@ -110,7 +113,9 @@ import com.teamposhan.biomed.gaze.Analysis
 import com.teamposhan.biomed.gaze.BubbleTouch
 import com.teamposhan.biomed.gaze.FingerPoint
 import com.teamposhan.biomed.gaze.Flight
+import com.teamposhan.biomed.gaze.GazeModel
 import com.teamposhan.biomed.gaze.LiveGaze
+import com.teamposhan.biomed.gaze.Movement
 import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.gaze.Scene
 import com.teamposhan.biomed.gaze.ScreenGeometry
@@ -122,7 +127,11 @@ import com.teamposhan.biomed.ui.components.LockLandscape
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanTonalButton
 import com.teamposhan.biomed.ui.stimulus.Sounds
-import com.teamposhan.biomed.ui.stimulus.drawScene
+import com.teamposhan.biomed.domain.attention.NameVoice
+import com.teamposhan.biomed.text.Words
+import com.teamposhan.biomed.ui.stimulus.Cued
+import com.teamposhan.biomed.ui.stimulus.WatchStage
+import com.teamposhan.biomed.ui.stimulus.rememberFigures
 import com.teamposhan.biomed.ui.theme.riskColors
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
@@ -145,6 +154,7 @@ private enum class Stage { SETUP, WATCHING, HANDOVER, BUBBLES, BUTTERFLY, SCORIN
  */
 @Composable
 fun GazeSessionScreen(
+    childId: String,
     childName: String,
     ageMonths: Float,
     before: Set<Reading.Topic>,
@@ -179,6 +189,12 @@ fun GazeSessionScreen(
     val camera = remember { GazeCamera(context.applicationContext, ageMonths) { seen += it } }
     val sounds = remember { Sounds(context.applicationContext) }
     DisposableEffect(Unit) { onDispose { sounds.close() } }
+    val figures by rememberFigures(small = remember { isShortOfMemory(context) })
+    var voice by remember { mutableStateOf<NameVoice?>(null) }
+    LaunchedEffect(childId) {
+        voice = NameVoice.find(context.applicationContext, childId, childName, Words.language)
+        sounds.learn(context.applicationContext, voice)
+    }
 
     var stage by remember { mutableStateOf(Stage.SETUP) }
     val latest = remember { mutableStateOf<Sighting?>(null) }
@@ -201,7 +217,7 @@ fun GazeSessionScreen(
         val geometry = screenGeometry(view, size)
         seen.clear()
         screen = geometry
-        director = SessionDirector(geometry, ageMonths.toDouble(), seed = System.currentTimeMillis().toInt())
+        director = SessionDirector(geometry, ageMonths.toDouble(), seed = System.currentTimeMillis().toInt(), knowsName = voice != null)
         stage = Stage.WATCHING
     }
 
@@ -235,12 +251,15 @@ fun GazeSessionScreen(
     val clock = remember { mutableLongStateOf(0L) }
     val time = remember { mutableLongStateOf(0L) }
     val showing = remember { mutableStateOf<Scene?>(null) }
+    var cued by remember { mutableStateOf<Pair<Cued?, Cued?>>(null to null) }
+    var part by remember { mutableStateOf(1 to 1) }
     var lost by remember { mutableStateOf(false) }
     val live = remember(screen) { screen?.let(::LiveGaze) }
 
     val running = director
     if (stage == Stage.WATCHING && running != null) LaunchedEffect(running) {
         var lastFace = System.nanoTime() / 1_000_000
+        var sceneStart = -1L
         while (!running.finished && !stop.value) withFrameNanos { ns ->
             val now = ns / 1_000_000
             while (true) {
@@ -255,7 +274,13 @@ fun GazeSessionScreen(
             val scene = running.update(now)
             val t = running.timeInScene(now)
             sounds.follow(scene, now - t, t)
-            if (showing.value !== scene) showing.value = scene
+            // By its start as well: the same scene can come twice.
+            if (showing.value !== scene || now - t != sceneStart) {
+                sceneStart = now - t
+                showing.value = scene
+                part = running.part to running.parts
+                cued = scene?.let { Cued(it, running.part) } to running.coming?.let { Cued(it, running.part + 1) }
+            }
             // The advanced view matters only while something is being scored.
             if (advanced && scene?.scored == true) advancedSeen = true
             clock.longValue = t
@@ -278,8 +303,11 @@ fun GazeSessionScreen(
         val (result, replay) = withContext(Dispatchers.Default) {
             val findings = Analysis.run(running.played, running.frames, running.model, geometry)
             val reading = Reading.of(findings, ageMonths.toDouble(), before)
-            findings.toResult(reading, Games(touches, Touch.following(flights, geometry)), advancedSeen) to
-                SessionReplay(running.played.toList(), Analysis.path(running.frames, running.model, geometry), running.frames.toList())
+            val path = Analysis.path(running.frames, running.model, geometry)
+            // Without a calibration it is not known where the eyes were, only that they moved.
+            val movement = Movement.track(running.played, running.frames, if (findings.quality.calibration.level == GazeModel.Level.NONE) emptyList() else path)
+            findings.toResult(reading, Games(touches, Touch.following(flights, geometry)), advancedSeen, movement) to
+                SessionReplay(running.played.toList(), path, running.frames.toList())
         }
         onComplete(result, replay)
     }
@@ -319,14 +347,14 @@ fun GazeSessionScreen(
 
         when (stage) {
             Stage.WATCHING -> {
-                Canvas(Modifier.fillMaxSize()) {
-                    drawScene(showing.value, clock.longValue)
+                WatchStage(cued.first, cued.second, figures, { clock.longValue }, Modifier.fillMaxSize()) {
                     if (advanced) drawGaze(signals.gaze, time.longValue)
                 }
+                FilmCount(part.first, part.second, Modifier.align(Alignment.TopCenter))
                 if (advanced) AdvancedPanel(
                     latest, signals,
                     { sceneLines(showing.value, clock.longValue) + gazeLines(live?.at, running?.model) + cameraLines(latest.value, signals).filter { it.name != "size" && it.name != "light" } },
-                    Modifier.align(Alignment.TopCenter).padding(top = 6.dp).fillMaxWidth(0.62f).fillMaxHeight(0.4f),
+                    Modifier.align(Alignment.TopCenter).padding(top = 30.dp).fillMaxWidth(0.62f).fillMaxHeight(0.4f),
                 )
                 Prompt(showing, clock, childName, lost)
                 Hold(Icons.Filled.Close, stringResource(R.string.gaze_hold), Modifier.align(Alignment.TopEnd)) { stop.value = true }
@@ -614,6 +642,23 @@ private fun Message(text: String, actions: @Composable () -> Unit) {
 // ---------------------------------------------------------------------------
 // During the game
 // ---------------------------------------------------------------------------
+
+/** Which film is on and how many there are: small, still, and at the very edge, so that a child's eyes have no reason to go there. */
+@Composable
+internal fun FilmCount(part: Int, parts: Int, modifier: Modifier) {
+    val label = tr("Film {0} of {1}", part, parts)
+    Row(
+        modifier.padding(top = 5.dp).background(Color(0x33FFFFFF), CircleShape).padding(horizontal = 9.dp, vertical = 2.dp).clearAndSetSemantics { contentDescription = label },
+        Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(width = 84.dp, height = 3.dp)) {
+            val r = CornerRadius(size.height / 2)
+            drawRoundRect(Color(0x33000000), cornerRadius = r)
+            drawRoundRect(Color(0x99000000), size = androidx.compose.ui.geometry.Size(size.width * part / parts.coerceAtLeast(1), size.height), cornerRadius = r)
+        }
+        Text("$part / $parts", color = Color(0x99000000), style = MaterialTheme.typography.labelSmall)
+    }
+}
 
 /** Words for the adult, small and pale at the bottom edge where a small child has no use for them. */
 @Composable

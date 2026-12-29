@@ -1,5 +1,8 @@
 package com.teamposhan.biomed.ui.screens
 
+import com.teamposhan.biomed.photometer.Photometer
+import com.teamposhan.biomed.photometer.UrineReading
+import com.teamposhan.biomed.photometer.UrineTest
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +69,10 @@ import java.time.LocalDate
  */
 @Composable
 fun VitaminDScreen(
+    photometer: Photometer,
+    urineTest: UrineTest?,
+    onUrineReading: (UrineReading) -> Unit,
+    onForgetUrine: () -> Unit,
     ageMonths: Float,
     latitude: Double?,
     answers: Map<String, ResponseType>,
@@ -81,7 +88,7 @@ fun VitaminDScreen(
     // light are right, and none of that is guessable from the capture screen on its own.
     var stage by remember {
         mutableStateOf(
-            if (skinIta == null && prophylaxisStatus == ProphylaxisStatus.NOT_ASKED) {
+            if (skinIta == null && urineTest == null && prophylaxisStatus == ProphylaxisStatus.NOT_ASKED) {
                 VitDStage.INTRO
             } else {
                 VitDStage.FORM
@@ -162,6 +169,12 @@ fun VitaminDScreen(
         ) {
             HelpStripe(onOpen = { stage = VitDStage.HELP })
             Gap(16)
+
+            // ---- the urine test ------------------------------------------------
+            SectionLabel(tr("Urine test with the device"))
+            Gap(8)
+            UrineTestSection(photometer, urineTest, onUrineReading, onForgetUrine)
+            Gap(20)
 
             // ---- the action, first ------------------------------------------
             //

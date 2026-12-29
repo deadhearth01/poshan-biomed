@@ -42,11 +42,13 @@ import com.teamposhan.biomed.gaze.Side
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.pageScroll
-import com.teamposhan.biomed.ui.stimulus.drawScene
+import com.teamposhan.biomed.ui.stimulus.Cued
+import com.teamposhan.biomed.ui.stimulus.WatchStage
+import com.teamposhan.biomed.ui.stimulus.rememberFigures
 
 /** What the watching game is, shown by playing it rather than by describing it. */
 @Composable
-fun GazeIntroScreen(ageMonths: Float, onStart: () -> Unit) {
+fun GazeIntroScreen(childId: String, childName: String, ageMonths: Float, onStart: () -> Unit) {
     val previews = remember(ageMonths) {
         buildList {
             add(R.string.gaze_act_people to Scene.Choice(Scene.Company.TOGETHER, Side.RIGHT))
@@ -74,6 +76,7 @@ fun GazeIntroScreen(ageMonths: Float, onStart: () -> Unit) {
                     Point(Icons.Filled.Lock, stringResource(R.string.gaze_private))
                 }
             }
+            NameVoiceCard(childId, childName)
             Spacer(Modifier.height(4.dp))
         }
         Box(Modifier.padding(20.dp)) { PoshanPrimaryButton(stringResource(R.string.gaze_start), icon = Icons.Filled.PlayArrow, onClick = onStart) }
@@ -95,5 +98,6 @@ internal fun ScenePlayer(scene: Scene, modifier: Modifier, onEnd: () -> Unit) {
         while (clock.longValue < scene.durationMs) withFrameNanos { clock.longValue = (it - from) / 1_000_000 }
         onEnd()
     }
-    Canvas(modifier.clipToBounds()) { drawScene(scene, clock.longValue) }
+    val figures by rememberFigures(small = true)
+    WatchStage(Cued(scene, 0), null, figures, { clock.longValue }, modifier)
 }

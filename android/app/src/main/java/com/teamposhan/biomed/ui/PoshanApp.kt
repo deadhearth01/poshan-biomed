@@ -60,7 +60,6 @@ import com.teamposhan.biomed.domain.growth.GrowthStandards
 import com.teamposhan.biomed.domain.growth.SampleGrowthData
 import com.teamposhan.biomed.domain.markers.EarlyMarkerBank
 import com.teamposhan.biomed.domain.nutrition.NutritionQuestionBank
-import com.teamposhan.biomed.domain.report.ReportBuilder
 import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
 import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.locale.AppLocale
@@ -73,7 +72,8 @@ import com.teamposhan.biomed.ui.components.PillBar
 import com.teamposhan.biomed.ui.components.PoshanLoader
 import com.teamposhan.biomed.ui.components.PoshanScaffold
 import com.teamposhan.biomed.ui.components.ProvideSpeaker
-import com.teamposhan.biomed.ui.components.ReadAloudAction
+import com.teamposhan.biomed.ui.components.DeviceAction
+import com.teamposhan.biomed.ui.components.WithPhotometer
 import com.teamposhan.biomed.ui.components.RepeatModuleDialog
 import com.teamposhan.biomed.ui.components.UpdateDialog
 import com.teamposhan.biomed.ui.dev.DeveloperFrame
@@ -123,7 +123,6 @@ import com.teamposhan.biomed.ui.screens.TimelineScreen
 import com.teamposhan.biomed.ui.screens.UserTypeScreen
 import com.teamposhan.biomed.ui.screens.VitaminDScreen
 import com.teamposhan.biomed.ui.screens.YourCodeScreen
-import com.teamposhan.biomed.ui.screens.aboutSpokenText
 import com.teamposhan.biomed.ui.screens.categoryName
 import com.teamposhan.biomed.ui.screens.gaze.GazeIntroScreen
 import com.teamposhan.biomed.ui.screens.gaze.GazeResultScreen
@@ -175,7 +174,7 @@ private fun Shell(vm: AppViewModel, nav: NavHostController) {
         val onboarded by vm.onboarded.collectAsState()
         when (val done = onboarded) {
             null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { PoshanLoader() }
-            else -> ProvideSpeaker { Pages(vm, nav, if (done) Routes.HOME else Routes.LANGUAGE) }
+            else -> ProvideSpeaker { WithPhotometer(vm.photometer) { Pages(vm, nav, if (done) Routes.HOME else Routes.LANGUAGE) } }
         }
 }
 
@@ -296,10 +295,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
             MainShell(
                 nav, Routes.HOME, stringResource(R.string.app_name), compact = true,
                 actions = {
-                    ReadAloudAction({
-                        if (child == null) tr("No child added yet. Tap add child to begin.")
-                        else "${child.name}, ${AgeCalculator.real(child)}. " + tr("Tap the highlighted card to continue the screening.")
-                    })
+                    DeviceAction()
                     AboutAction(onClick = { nav.navigate(Routes.ABOUT) })
                     ProfileAction(onClick = { nav.navigate(Routes.PROFILE) })
                     ChildSwitcherAction(child = child, childCount = children.size, onClick = { nav.navigate(Routes.CHILD_LIST) })
@@ -393,7 +389,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
         composable(Routes.REPORT) {
             MainShell(
                 nav, Routes.REPORT, tr("Report"), subtitle = about,
-                actions = { ReadAloudAction({ child?.let { ReportBuilder.build(it, latest) } ?: tr("No child selected.") }) },
+                actions = { DeviceAction() },
             ) {
                 ReportScreen(
                     child = child,
@@ -613,12 +609,13 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
 
         composable(Routes.ATTENTION_INTRO) {
             Page(nav, stringResource(R.string.gaze_title), about) {
-                if (child != null) GazeIntroScreen(visitAge) { nav.navigate(Routes.ATTENTION_SESSION) }
+                if (child != null) GazeIntroScreen(child.id, child.name, visitAge) { nav.navigate(Routes.ATTENTION_SESSION) }
             }
         }
 
         composable(Routes.ATTENTION_SESSION) {
             if (child != null) GazeSessionScreen(
+                childId = child.id,
                 childName = child.name,
                 ageMonths = visitAge,
                 before = remember { vm.gazeBefore().stoodOut() },
@@ -674,8 +671,12 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
         // ---- part 3 and vaccines ----------------------------------------------
 
         composable(Routes.VITAMIN_D) {
-            Page(nav, tr("Sunlight and vitamin D"), compact = true) {
+            Page(nav, tr("Sunlight and vitamin D"), compact = true, actions = { DeviceAction() }) {
                 VitaminDScreen(
+                    photometer = vm.photometer,
+                    urineTest = session?.urineTest,
+                    onUrineReading = vm::setUrineReading,
+                    onForgetUrine = vm::forgetUrineTest,
                     ageMonths = visitAge,
                     // Latitude drives the sun-window calculation, which is worked out offline.
                     // Null simply hides that card.
@@ -743,7 +744,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
             val whose = children.firstOrNull { it.id == target?.childId } ?: child
             Page(
                 nav, tr("Report"), whose?.let { "${it.name} · ${AgeCalculator.real(it, target?.let { visit -> epochDayOf(visit.startedAt) } ?: today())}" },
-                actions = { ReadAloudAction({ whose?.let { ReportBuilder.build(it, target) } ?: tr("No child selected.") }) },
+                actions = { DeviceAction() },
             ) {
                 ReportScreen(
                     child = whose,
@@ -758,7 +759,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
         }
 
         composable(Routes.ABOUT) {
-            Page(nav, tr("How Poshan calculates"), actions = { ReadAloudAction({ aboutSpokenText() }) }) { AboutScreen() }
+            Page(nav, tr("How Poshan calculates"), actions = { DeviceAction() }) { AboutScreen() }
         }
 
         composable(Routes.GROWTH) {

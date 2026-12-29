@@ -48,7 +48,9 @@ import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanTonalButton
 import com.teamposhan.biomed.ui.components.SectionLabel
 import com.teamposhan.biomed.ui.components.pageScroll
-import com.teamposhan.biomed.ui.stimulus.drawScene
+import com.teamposhan.biomed.ui.stimulus.Cued
+import com.teamposhan.biomed.ui.stimulus.WatchStage
+import com.teamposhan.biomed.ui.stimulus.rememberFigures
 
 /**
  * @param replay the session just finished; gone once the app is closed, as promised
@@ -88,21 +90,22 @@ private fun Replay(replay: SessionReplay) {
     var signals by rememberSaveable { mutableStateOf(false) }
     val clock = remember { mutableLongStateOf(0L) }
     val show = shows[at]
-    LaunchedEffect(at, going) {
+    // Counts the plays, so that a film begins afresh each time.
+    var run by remember { mutableIntStateOf(0) }
+    val figures by rememberFigures(small = true)
+    LaunchedEffect(run, going) {
         if (!going) return@LaunchedEffect
         var last = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
             clock.longValue += (now - last) / 1_000_000
             last = now
-            if (clock.longValue > show.endMs - show.startMs) { clock.longValue = 0; at = (at + 1) % shows.size; break }
+            if (clock.longValue > show.endMs - show.startMs) { clock.longValue = 0; at = (at + 1) % shows.size; run++; break }
         }
     }
     val path = remember(show) { replay.path.filter { it.tMs in show.startMs..show.endMs }.map { it.tMs to it.at } }
-    Canvas(Modifier.fillMaxWidth().aspectRatio(2.1f).clip(MaterialTheme.shapes.extraLarge).clipToBounds().clickable { going = !going }) {
-        val t = clock.longValue
-        drawScene(show.scene, t)
-        drawGaze(path, show.startMs + t)
+    WatchStage(Cued(show.scene, run), null, figures, { clock.longValue }, Modifier.fillMaxWidth().aspectRatio(2.1f).clip(MaterialTheme.shapes.extraLarge).clickable { going = !going }) {
+        drawGaze(path, show.startMs + clock.longValue)
     }
     if (signals) {
         val frames = remember(show) { replay.frames.filter { it.tMs in show.startMs..show.endMs } }
@@ -117,7 +120,7 @@ private fun Replay(replay: SessionReplay) {
         FilterChip(selected = signals, onClick = { signals = !signals }, label = { Text(stringResource(R.string.gaze_advanced)) })
         shows.forEachIndexed { i, s ->
             FilterChip(
-                selected = i == at, onClick = { at = i; clock.longValue = 0; going = true },
+                selected = i == at, onClick = { at = i; clock.longValue = 0; going = true; run++ },
                 label = {
                     Text(
                         stringResource(

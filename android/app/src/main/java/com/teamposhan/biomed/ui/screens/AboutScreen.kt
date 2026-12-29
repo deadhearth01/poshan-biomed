@@ -320,19 +320,3 @@ internal fun CalcCard(
         }
     }
 }
-
-/** The About page as spoken text, for the read-aloud button. */
-fun aboutSpokenText(): String = buildString {
-    appendLine("How Poshan calculates.")
-    appendLine("This page lists every number the app shows and where it comes from.")
-    appendLine("Milestone answers are scored: yes counts one, maybe counts a half, " +
-        "no counts zero, and not sure counts zero and raises a flag.")
-    appendLine("The developmental quotient is developmental age divided by actual age, " +
-        "times one hundred.")
-    appendLine("Growth is measured against the World Health Organization child growth " +
-        "standards. A z-score of zero is exactly average, and minus two to plus two covers " +
-        "about ninety five percent of healthy children.")
-    appendLine("Arm circumference under one hundred and fifteen millimetres indicates " +
-        "severe acute malnutrition.")
-    appendLine("This is a screening aid, not a diagnosis.")
-}

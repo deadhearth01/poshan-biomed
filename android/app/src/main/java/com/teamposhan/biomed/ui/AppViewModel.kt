@@ -1,5 +1,7 @@
 package com.teamposhan.biomed.ui
 
+import com.teamposhan.biomed.photometer.UrineReading
+import com.teamposhan.biomed.photometer.UrineTest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -766,6 +768,19 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
     fun setSkinIta(itaDegrees: Double) {
         val current = _session.value ?: return
         persist(withComposite(current.copy(skinItaDegrees = itaDegrees)))
+    }
+
+    val photometer get() = container.photometer
+
+    /** Keeps one light's measurement; measured again, the newer one counts. */
+    fun setUrineReading(reading: UrineReading) {
+        val current = _session.value ?: return
+        persist(current.copy(urineTest = (current.urineTest ?: UrineTest()).with(reading)))
+    }
+
+    fun forgetUrineTest() {
+        val current = _session.value ?: return
+        if (current.urineTest != null) persist(current.copy(urineTest = null))
     }
 
     /** Records whether the infant is actually receiving the daily drops. */

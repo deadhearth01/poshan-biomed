@@ -165,7 +165,7 @@ class Figure(Film):
     def at(self, t): self.move(2 * math.pi * round(t * FPS) / self.count)
 
 class Blue(Figure):
-    high = 3.3
+    high = 3.6
     def make(self): self.o = Butterfly()
     def move(self, a): self.o.pose(.42 - .42 * math.cos(a)); self.o.root.location.z = .06 * math.sin(a)
 class Swim(Figure):

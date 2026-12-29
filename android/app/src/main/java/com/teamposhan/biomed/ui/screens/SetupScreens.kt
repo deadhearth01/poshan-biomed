@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -188,22 +189,28 @@ private fun ConsentSheet(canBackUp: Boolean, onDismiss: () -> Unit) {
 
 // ------------------------------------------------------------------- what the app may use
 
-private class Wish(val icon: ImageVector, val ground: Color, val ink: Color, val title: String, val why: String, val permission: String)
+private class Wish(val icon: ImageVector, val ground: Color, val ink: Color, val title: String, val why: String, vararg permission: String) {
+    val permissions = permission.toList()
+}
 
 /** Asked for when the button is pressed. The phone's own question used to cover the page that explains it. */
 @Composable
 fun PermissionsScreen(onBack: () -> Unit = {}, onContinue: () -> Unit) {
     val context = LocalContext.current
     val c = MaterialTheme.colorScheme
-    val wishes = listOf(
+    val wishes = listOfNotNull(
         Wish(Icons.Filled.CameraAlt, Violet, Color.White, stringResource(R.string.permissions_camera), tr("To see where your child looks in the watching game."), Manifest.permission.CAMERA),
         Wish(
             Icons.Filled.Notifications, Marigold, MarigoldInk, stringResource(R.string.permissions_notifications), stringResource(R.string.permissions_notifications_why),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.POST_NOTIFICATIONS else Manifest.permission.INTERNET,
         ),
         Wish(Icons.Filled.LocationOn, c.primary, c.onPrimary, tr("Your place"), tr("To fill in your village, and to know how strong the sun is there."), Manifest.permission.ACCESS_COARSE_LOCATION),
+        // Before Android 12 a device nearby is found with the place permission, asked for when the device is first used.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) null
+        else Wish(Icons.Filled.Science, Color(0xFF1FA35B), Color.White, tr("Devices nearby"), tr("To connect the photometer for the urine test, if you have one."), Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN),
     )
-    fun now() = wishes.associate { it.permission to isGranted(context, it.permission) }
+    val wanted = wishes.flatMap { it.permissions }
+    fun now() = wanted.associateWith { isGranted(context, it) }
     var granted by remember { mutableStateOf(now()) }
     // A second refusal is final on Android: the question never appears again, and only the
     // settings page can still change it.
@@ -214,11 +221,11 @@ fun PermissionsScreen(onBack: () -> Unit = {}, onContinue: () -> Unit) {
         val activity = context.findActivity()
         refused = answer.keys.filter { granted[it] != true && activity?.shouldShowRequestPermissionRationale(it) == false }
         asked = true
-        if (wishes.all { granted[it.permission] == true }) onContinue()
+        if (wanted.all { granted[it] == true }) onContinue()
     }
     // Coming back from the settings page.
     LifecycleResumeEffect(Unit) { granted = now(); onPauseOrDispose { } }
-    val missing = wishes.map { it.permission }.filter { granted[it] != true }
+    val missing = wanted.filter { granted[it] != true }
 
     PeoplePage(
         R.drawable.guide_eyes, ground(0xFFDDD8FA, 0xFF2F2A5E),
@@ -235,10 +242,10 @@ fun PermissionsScreen(onBack: () -> Unit = {}, onContinue: () -> Unit) {
             Spacer(Modifier.height(8.dp))
         },
     ) {
-        Title(tr("Poshan asks for three things"))
+        Title(if (wishes.size == 4) tr("Poshan asks for four things") else tr("Poshan asks for three things"))
         Under(tr("You decide. You can also say no."))
         Spacer(Modifier.height(18.dp))
-        for (wish in wishes) WishRow(wish, granted[wish.permission] == true, wish.permission in refused) { openAppSettings(context) }
+        for (wish in wishes) WishRow(wish, wish.permissions.all { granted[it] == true }, wish.permissions.any { it in refused }) { openAppSettings(context) }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.teamposhan.biomed.domain.report
 
+import com.teamposhan.biomed.photometer.Lamp
 import com.teamposhan.biomed.text.shortDate
 import com.teamposhan.biomed.text.epochDayOf
 import com.teamposhan.biomed.text.signed
@@ -254,6 +255,14 @@ object ReportBuilder {
             add(Row(tr("Skin type"), "${type.roman} (${tr(type.itaLabel)}, ${ita.fixed(0)}°)"))
             add(Row(tr("Midday sun that is enough"), tr("about {0} minutes", SunExposureFactor.suggestedMinutes(ita))))
         } else add(Row(tr("Skin type"), tr("not measured")))
+        session.urineTest?.readings?.takeIf { it.isNotEmpty() }?.let { readings ->
+            add(Heading(tr("Urine test with the device")))
+            for (r in readings.sortedBy { it.lamp }) {
+                add(Row(tr(if (r.lamp == Lamp.GREEN) "Green light" else "Yellow light") + " (${r.nm} nm)", "OD ${r.density.fixed(3)}"))
+                add(Row(tr("Light that comes through"), "${r.through.fixed(1)}% (${r.sample.fixed(0)} / ${r.clear.fixed(0)})"))
+            }
+            add(Say(tr("These numbers are kept as measured. What they mean for vitamin D has to be read from your laboratory's table.")))
+        }
 
         val signs = RicketsScreenResult.evaluate(session.vitaminDAnswers)
         add(Heading(tr("Signs of weak bones")))

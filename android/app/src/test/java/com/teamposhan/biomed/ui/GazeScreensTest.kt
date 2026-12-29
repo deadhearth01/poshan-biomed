@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -59,6 +60,7 @@ import com.teamposhan.biomed.gaze.Side
 import com.teamposhan.biomed.gaze.Tally
 import com.teamposhan.biomed.gaze.Touch
 import com.teamposhan.biomed.ui.screens.gaze.AdvancedPanel
+import com.teamposhan.biomed.ui.screens.gaze.FilmCount
 import com.teamposhan.biomed.ui.screens.gaze.BubbleGame
 import com.teamposhan.biomed.ui.screens.gaze.ButterflyGame
 import com.teamposhan.biomed.ui.screens.gaze.GazeIntroScreen
@@ -198,6 +200,14 @@ class GazeScreensTest {
         shot("gaze-3-advanced")
     }
 
+    @Test fun `the count of films is there and small`() {
+        show { Box(Modifier.fillMaxSize()) { com.teamposhan.biomed.ui.stimulus.WatchStage(com.teamposhan.biomed.ui.stimulus.Cued(Scene.Getter(0), 3), null, com.teamposhan.biomed.ui.stimulus.Figures.load(rule.activity, false), { 900L }, Modifier.fillMaxSize()); FilmCount(3, 19, Modifier.align(Alignment.TopCenter)) } }
+        val box = rule.onNodeWithContentDescription("Film 3 of 19").fetchSemanticsNode().boundsInRoot
+        val root = rule.onRoot().fetchSemanticsNode().size
+        assertTrue("$box of $root", box.height < root.height * 0.07f && box.width < root.width * 0.2f && box.bottom < root.height * 0.09f)
+        shot("gaze-3b-count")
+    }
+
     @Test fun `handing over for the finger games`() {
         var started = false
         show { Handover({ started = true }, {}) }
@@ -275,12 +285,22 @@ class GazeScreensTest {
         Quality(27.0, 0.97, 0.86, 37.0, GazeModel.Calibration(level, 1.8, 2.9, 0.94, 40, 2)), watching = 0.9, peopleShare = people,
         peopleShareOneChild = people, peopleShareTogether = people, choiceTrials = Tally(6, 6), stuckOnOneSide = false, speakerShare = 0.71,
         cueFollowed = Tally(3, 4), cueDelayMs = 620.0, nameAnswered = names, nameDelayMs = 1_400.0, glideMatch = 0.93, glideLagMs = 160, shifted = Tally(4, 4), shiftDelayMs = 410.0,
-        face = FaceFindings(FaceMeasures(52.0, 0.93, 7.0, 0.21, 0.31, 0.12), FaceMeasures(61.0, 0.86, 11.0, 0.18, 0.04, 0.05)), seconds = 231.0,
+        face = FaceFindings(FaceMeasures(52.0, 0.93, 7.0, 0.21, 0.31, 0.12, 0.27), FaceMeasures(61.0, 0.86, 11.0, 0.18, 0.04, 0.05, 0.11)), seconds = 231.0,
+        backToName = Tally(4, 5), backToSound = Tally(2, 4), looksPerMinute = 27.0, headSpeed = 11.0,
     )
 
     private val games = Games(List(14) { BubbleTouch(it * 1_000L, it % 7 != 0, 4.0, 1_300) }, Following(9.0, 0.94, 200))
 
-    private fun result(f: Findings, advanced: Boolean = false) = f.toResult(Reading.of(f, 28.0), games, advanced)
+    private fun result(f: Findings, advanced: Boolean = false) = f.toResult(Reading.of(f, 28.0), games, advanced, track)
+
+    /** Four and a half minutes, with a stretch in which the face was not seen. */
+    private val track = com.teamposhan.biomed.data.model.MovementTrack(
+        eyesAcross = List(268) { if (it in 100..112) -999 else (50 + 38 * sin(it / 5.0) * (if (it % 23 < 12) 1.0 else 0.4)).toInt() },
+        headTurn = List(268) { if (it in 100..112) -999 else (9 * sin(it / 9.0) + if (it in 60..64 || it in 180..186) 41 else 0).toInt() },
+        headNod = List(268) { 4 }, lipsOpen = List(268) { if (it in 100..112) -999 else if (it % 31 < 7) 14 + it % 9 else 2 }, smile = List(268) { 20 },
+        scenes = listOf("LEARNING" to 0, "PEOPLE" to 26, "NAME" to 52, "TALK" to 62, "FOLLOW" to 84, "NEW" to 94, "FOLLOW" to 102, "DANCE" to 112, "PEOPLE" to 121, "NAME" to 145, "NEW" to 155, "FOLLOW" to 163, "NAME" to 180, "PEOPLE" to 190, "NEW" to 214)
+            .map { (k, t) -> com.teamposhan.biomed.data.model.MovementTrack.Mark(k, t) },
+    )
 
     private fun replay(): SessionReplay {
         val scene = Scene.Choice(Scene.Company.TOGETHER, Side.RIGHT)
@@ -288,7 +308,7 @@ class GazeScreensTest {
         return SessionReplay(listOf(Played(scene, 0, 10_000)), frames.map { ReplayPoint(it.tMs, ScreenPoint(0.5 + 0.3 * sin(it.tMs / 700.0), 0.5)) }, frames)
     }
 
-    @Test @Config(qualifiers = "w411dp-h2400dp-port-xhdpi")
+    @Test @Config(qualifiers = "w411dp-h3600dp-port-xhdpi")
     fun `an ordinary result says so and shows everything it rests on`() {
         val before = result(findings(0.58, Tally(2, 3)))
         show { GazeResultScreen(result(findings(0.64, Tally(3, 3))), before, replay(), false, {}, {}) }
@@ -304,6 +324,8 @@ class GazeScreensTest {
         rule.onNodeWithText(text(R.string.gaze_more)).performSemanticsAction(SemanticsActions.OnClick)
         rule.mainClock.advanceTimeBy(1_000)
         rule.onNodeWithText("Following a moving target (1 is exactly)").assertExists()
+        rule.onNodeWithText("Points for the watching game").assertExists()
+        rule.onNodeWithText("Eyes, head and lips").assertExists()
         shot("gaze-8-result")
     }
 
@@ -329,7 +351,7 @@ class GazeScreensTest {
     }
 
     @Test fun `the stored record fits in the column it is backed up to`() {
-        val json = Json { encodeDefaults = true }.encodeToString(AttentionResult.serializer(), result(findings(0.123456789, Tally(1, 3))))
+        val json = Json { encodeDefaults = true }.encodeToString(AttentionResult.serializer(), result(findings(0.123456789, Tally(1, 3))).copy(movement = null))
         assertTrue("${json.length} characters", json.length < 4_096)
         assertEquals(result(findings(0.64, Tally(3, 3))), Json.decodeFromString(AttentionResult.serializer(), Json.encodeToString(AttentionResult.serializer(), result(findings(0.64, Tally(3, 3))))))
         assertTrue(abs(result(findings(0.64, Tally(3, 3))).peopleShare!! - 0.64f) < 1e-6)
@@ -337,7 +359,7 @@ class GazeScreensTest {
 
     @Test @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
     fun `the introduction plays what the child will see`() {
-        show { GazeIntroScreen(28f) {} }
+        show { GazeIntroScreen("c1", "Asha", 28f) {} }
         rule.mainClock.advanceTimeBy(3_000)
         rule.onNodeWithText(text(R.string.gaze_private)).assertExists()
         shot("gaze-0-intro")
