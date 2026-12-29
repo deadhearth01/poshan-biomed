@@ -40,8 +40,6 @@
     <string name="app_guide">యాప్ ఎలా పనిచేస్తుంది</string>
     <string name="phone_login">మీ మొబైల్ నంబర్</string>
     <string name="guest_login">నంబర్ లేకుండా కొనసాగండి</string>
-    <string name="consent_privacy">మీ సమ్మతి, గోప్యత</string>
-    <string name="i_agree">నేను అంగీకరిస్తున్నాను</string>
     <string name="user_type">మీరు ఎవరు?</string>
     <string name="user_type_parent">తల్లిదండ్రులు</string>
     <string name="user_type_anganwadi">అంగన్‌వాడీ కేంద్రం</string>
@@ -170,7 +168,7 @@
     <string name="home_sessions">సెషన్లు</string>
     <string name="home_dq">DQ</string>
     <string name="home_age">వయస్సు</string>
-    <string name="home_cloud_backup">బ్యాకప్ కాపీ</string>
+    <string name="home_cloud_backup">పోషణ్ దగ్గర భద్రమైన కాపీ</string>
     <string name="home_cloud_auto">ఆన్లైన్లో ఉన్నప్పుడు స్వయంగా సింక్ అవుతుంది</string>
     <string name="home_cloud_syncing">సింక్ అవుతోంది…</string>
     <string name="home_step_subtitle">5 వర్గాలు, సుమారు 10 నిమిషాలు</string>
@@ -184,7 +182,7 @@
     <string name="guide_categories_title">మేం చూసే ఐదు విషయాలు</string>
     <string name="guide_categories_body">కదలడం, చేతుల పని, మాటలు, అందరితో ఆట, తినడం. ప్రశ్నలు బిడ్డ వయసుకు తగ్గట్టు ఉంటాయి.</string>
     <string name="guide_offline_title">ఇంటర్నెట్ లేకుండా పనిచేస్తుంది</string>
-    <string name="guide_offline_body">ఇంట్లో, అంగన్‌వాడీ కేంద్రంలో, లేదా ఆసుపత్రిలో వాడండి. అన్నీ మీ ఫోన్‌లోనే ఉంటాయి.</string>
+    <string name="guide_offline_body">ఇంట్లో, అంగన్‌వాడీ కేంద్రంలో, లేదా ఆసుపత్రిలో వాడండి. మీరు రాసేవన్నీ వెంటనే మీ ఫోన్‌లో భద్రమవుతాయి.</string>
     <string name="guide_screening_title">డాక్టర్‌కు ఎప్పుడు చూపించాలి</string>
     <string name="guide_screening_body">బిడ్డను డాక్టర్‌కు ఎప్పుడు చూపించాలో యాప్ చెబుతుంది. ఇది డాక్టర్‌కు బదులు కాదు.</string>
 
@@ -206,12 +204,6 @@
     <string name="worst_z">అత్యల్ప z-స్కోరు</string>
     <string name="share_report_subject">పోషణ స్క్రీనింగ్ నివేదిక</string>
 
-    <string name="consent_bullet_device">కెమెరా చిత్రాలను ఈ ఫోన్‌లోనే కొలుస్తాం</string>
-    <string name="consent_bullet_no_upload">ఏ చిత్రం, వీడియో భద్రపరచం, పంపం</string>
-    <string name="consent_bullet_offline">ఇంటర్నెట్ లేకుండా పనిచేస్తుంది, రికార్డులను ఎప్పుడైనా తొలగించవచ్చు</string>
-    <string name="consent_bullet_permissions">కెమెరా, గుర్తు చేయడం, ప్రాంతం: అనుమతి మీ ఇష్టం</string>
-    <string name="login_subtitle">ఇది మీ ప్రొఫైల్‌తో ఈ ఫోన్‌లోనే ఉంటుంది. ఇవ్వకపోయినా పర్వాలేదు.</string>
-    <string name="guest_mode_note">అన్నీ ఇంటర్నెట్ లేకుండా పనిచేస్తాయి, రికార్డులు ఈ ఫోన్‌లోనే ఉంటాయి.</string>
     <string name="allow_app_to_use">Poshan ను %1$s ఉపయోగించనివ్వాలా?</string>
     <string name="finishing">పూర్తవుతోంది</string>
     <string name="face_label">ముఖం</string>
@@ -240,7 +232,6 @@
     <string name="loading">లోడ్ అవుతోంది…</string>
     <string name="optional">ఐచ్ఛికం</string>
     <string name="required">తప్పనిసరి</string>
-    <string name="consent_body">మీ బిడ్డ ఎలా ఎదుగుతోందో, నేర్చుకుంటోందో, తింటోందో చూడటానికి ఈ యాప్ సాయపడుతుంది. ఇది డాక్టర్‌కు బదులు కాదు. ఇంటర్నెట్ లేకుండా పనిచేస్తుంది. పోషణ్ దగ్గర భద్రమైన కాపీ ఉంచాలని మీరు ఎంచుకుంటే తప్ప, మీ రికార్డులు ఈ ఫోన్‌లోనే ఉంటాయి.</string>
     <string name="user_type_parent_desc">నేను నా బిడ్డను చూసుకుంటాను</string>
     <string name="user_type_anganwadi_desc">నేను మా ప్రాంతంలోని పిల్లలను చూసుకుంటాను</string>
     <string name="user_type_healthcare_desc">పరీక్షకు పంపిన పిల్లలను నేను చూస్తాను</string>
@@ -330,7 +321,7 @@
     <string name="gaze_out_record">వచ్చేసారి కోసం దాచాం</string>
     <string name="gaze_out_record_body">ఈ వయసులో పోల్చడానికి ప్రమాణం లేదు. వచ్చేసారి ఈ రోజుతో పోలుస్తాం.</string>
     <string name="gaze_intro_body">చిన్న కార్టూన్లు, సుమారు నాలుగు నిమిషాలు. బిడ్డ ఎక్కడ చూస్తోందో, ఎలా స్పందిస్తోందో ఫోన్ గమనిస్తుంది.</string>
-    <string name="gaze_private">చిత్రాలను ఈ ఫోన్\u200cలోనే కొలిచి వెంటనే తీసేస్తాం. ఏదీ రికార్డ్ చేయం, పంపం.</string>
+    <string name="gaze_private">చిత్రాలను ఈ ఫోన్‌లోనే కొలిచి వెంటనే తీసేస్తాం. ఏ చిత్రాన్నీ ఉంచం, పంపం.</string>
     <string name="gaze_act_people">పిల్లలా, ఆకారాలా?</string>
     <string name="gaze_act_talk">ఎవరు మాట్లాడుతున్నారు?</string>
     <string name="gaze_act_follow">చూపును అనుసరించడం</string>

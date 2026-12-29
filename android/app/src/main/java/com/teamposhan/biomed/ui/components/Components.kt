@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -65,8 +64,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -95,8 +92,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.R
 import com.teamposhan.biomed.data.model.DomainStatus
 import com.teamposhan.biomed.data.model.ResponseType
@@ -706,27 +703,6 @@ fun SmallIconButton(
 // ---------------------------------------------------------------------------
 // Bottom navigation
 // ---------------------------------------------------------------------------
-
-data class NavItem(val route: String, val label: String, val icon: ImageVector)
-
-@Composable
-fun PoshanBottomBar(
-    items: List<NavItem>,
-    selectedRoute: String,
-    onSelect: (String) -> Unit,
-) {
-    val haptics = rememberAppHaptics()
-    ShortNavigationBar(windowInsets = WindowInsets.navigationBars) {
-        items.forEach { item ->
-            ShortNavigationBarItem(
-                selected = item.route == selectedRoute,
-                onClick = { haptics.tick(); onSelect(item.route) },
-                icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(item.label) },
-            )
-        }
-    }
-}
 
 /** One of a connected set of rows that lead somewhere. */
 class LinkRow(val icon: ImageVector, val label: String, val detail: String? = null, val onClick: () -> Unit)

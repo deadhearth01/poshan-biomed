@@ -5,29 +5,31 @@ import com.teamposhan.biomed.data.local.JsonFileStore
 import com.teamposhan.biomed.data.model.AssessmentSession
 import com.teamposhan.biomed.data.model.ChildProfile
 import com.teamposhan.biomed.data.model.UserProfile
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.builtins.ListSerializer
-import java.util.UUID
 
 /**
  * Offline-first store for children, assessment sessions and the local profile.
  * Every change is queued for disk at once so a screening can be interrupted at any point;
  * [flush] waits for the queue and is called whenever the app leaves the foreground.
+ *
+ * @param prefix goes before the names of the files; the practice copy has files of its own
  */
-class PoshanRepository(context: Context) {
+class PoshanRepository(context: Context, prefix: String = "") {
 
     private val childStore = JsonFileStore(
-        context, "children.json",
+        context, "${prefix}children.json",
         ListSerializer(ChildProfile.serializer()), { emptyList() },
     )
     private val sessionStore = JsonFileStore(
-        context, "sessions.json",
+        context, "${prefix}sessions.json",
         ListSerializer(AssessmentSession.serializer()), { emptyList() },
     )
     private val profileStore = JsonFileStore(
-        context, "profiles.json",
+        context, "${prefix}profiles.json",
         ListSerializer(UserProfile.serializer()), { emptyList() },
     )
 
@@ -102,6 +104,13 @@ class PoshanRepository(context: Context) {
     fun setProfile(profile: UserProfile) {
         _profile.value = profile
         profileStore.writeLater(listOf(profile))
+    }
+
+    /** Only for the practice copy: a real record is deleted by the person who made it. */
+    fun clearAll() {
+        _children.value = emptyList(); childStore.writeLater(emptyList())
+        _sessions.value = emptyList(); sessionStore.writeLater(emptyList())
+        clearProfile()
     }
 
     fun clearProfile() {

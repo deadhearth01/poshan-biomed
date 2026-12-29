@@ -14,6 +14,9 @@ object Routes {
     const val PROFILE = "profile"
 
     const val HOME = "home"
+
+    /** The twelve checks from two months to five years, and every visit that was made. */
+    const val TIMELINE = "timeline"
     const val CHILD_LIST = "child_list"
     const val CHILD_FORM = "child_form"
 

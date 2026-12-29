@@ -61,9 +61,6 @@
     <string name="app_guide">How the app works</string>
     <string name="phone_login">Your mobile number</string>
     <string name="guest_login">Continue without a number</string>
-    <string name="consent_privacy">Your consent and privacy</string>
-    <string name="consent_body">This app helps you check how your child is growing, learning and eating. It does not replace a doctor. It works without internet. Your records stay on this phone, unless you choose to keep a safe copy with Poshan.</string>
-    <string name="i_agree">I agree</string>
     <string name="user_type">Who are you?</string>
     <string name="user_type_parent">Parent</string>
     <string name="user_type_parent_desc">I look after my own child</string>
@@ -241,7 +238,7 @@
     <string name="home_sessions">Sessions</string>
     <string name="home_dq">DQ</string>
     <string name="home_age">Age</string>
-    <string name="home_cloud_backup">Backup copy</string>
+    <string name="home_cloud_backup">Safe copy with Poshan</string>
     <string name="home_cloud_auto">Auto-syncs when you are online</string>
     <string name="home_cloud_syncing">Syncing…</string>
     <string name="home_step_subtitle">5 categories, about 10 minutes</string>
@@ -256,7 +253,7 @@
     <string name="guide_categories_title">Five things we look at</string>
     <string name="guide_categories_body">Moving, using the hands, talking, playing with others, and eating. The questions fit your child\'s age.</string>
     <string name="guide_offline_title">Works without internet</string>
-    <string name="guide_offline_body">Use it at home, at the Anganwadi centre or at a clinic. Everything stays on your phone.</string>
+    <string name="guide_offline_body">Use it at home, at the Anganwadi centre or at a clinic. All that you write is saved on your phone at once.</string>
     <string name="guide_screening_title">When to see a doctor</string>
     <string name="guide_screening_body">The app tells you when your child should see a doctor. It never takes the doctor\'s place.</string>
 
@@ -282,12 +279,6 @@
     <string name="share_report_subject">Poshan screening report</string>
 
     <!-- Consent + login detail -->
-    <string name="consent_bullet_device">The camera pictures are measured on this phone only</string>
-    <string name="consent_bullet_no_upload">No picture or video is ever kept or sent</string>
-    <string name="consent_bullet_offline">Works without internet, and you can delete records at any time</string>
-    <string name="consent_bullet_permissions">You choose whether it may use the camera, reminders and your place</string>
-    <string name="login_subtitle">Kept with your profile on this phone. You can leave it out.</string>
-    <string name="guest_mode_note">Everything works without internet, and records stay on this phone.</string>
     <string name="allow_app_to_use">Allow Poshan to use %1$s?</string>
     <string name="start">Start</string>
     <string name="finishing">Finishing</string>
@@ -369,7 +360,7 @@
     <string name="gaze_out_record">Saved for next time</string>
     <string name="gaze_out_record_body">At this age there is no guide to compare with. The next visit will be compared with today.</string>
     <string name="gaze_intro_body">Short cartoons, about four minutes. The phone follows where your child looks and how they respond.</string>
-    <string name="gaze_private">Pictures are measured on this phone and thrown away at once. Nothing is recorded or sent.</string>
+    <string name="gaze_private">Pictures are measured on this phone and thrown away at once. No picture is kept or sent.</string>
     <string name="gaze_act_people">Children or patterns?</string>
     <string name="gaze_act_talk">Who is talking?</string>
     <string name="gaze_act_follow">Following a look</string>

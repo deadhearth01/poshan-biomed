@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,6 +39,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.teamposhan.biomed.R
@@ -52,13 +58,16 @@ import com.teamposhan.biomed.domain.risk.ProphylaxisStatus
 import com.teamposhan.biomed.gaze.SessionPlan
 import com.teamposhan.biomed.locale.AppLocale
 import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.components.BarRoom
 import com.teamposhan.biomed.ui.components.NavItem
-import com.teamposhan.biomed.ui.components.PoshanBottomBar
+import com.teamposhan.biomed.ui.components.PillBar
 import com.teamposhan.biomed.ui.components.PoshanLoader
 import com.teamposhan.biomed.ui.components.PoshanScaffold
 import com.teamposhan.biomed.ui.components.ProvideSpeaker
 import com.teamposhan.biomed.ui.components.ReadAloudAction
 import com.teamposhan.biomed.ui.components.RepeatModuleDialog
+import com.teamposhan.biomed.ui.dev.DeveloperFrame
+import com.teamposhan.biomed.ui.dev.DeveloperMode
 import com.teamposhan.biomed.ui.navigation.Routes
 import com.teamposhan.biomed.ui.screens.AboutAction
 import com.teamposhan.biomed.ui.screens.AboutScreen
@@ -99,6 +108,7 @@ import com.teamposhan.biomed.ui.screens.ProfileScreen
 import com.teamposhan.biomed.ui.screens.ProfileSetupScreen
 import com.teamposhan.biomed.ui.screens.QuestionScreen
 import com.teamposhan.biomed.ui.screens.ReportScreen
+import com.teamposhan.biomed.ui.screens.TimelineScreen
 import com.teamposhan.biomed.ui.screens.UserTypeScreen
 import com.teamposhan.biomed.ui.screens.VitaminDScreen
 import com.teamposhan.biomed.ui.screens.aboutSpokenText
@@ -114,12 +124,13 @@ import com.teamposhan.biomed.ui.theme.PoshanTheme
 @Composable
 private fun bottomItems() = listOf(
     NavItem(Routes.HOME, tr("Home"), Icons.Filled.Home),
+    NavItem(Routes.TIMELINE, tr("Timeline"), Icons.Filled.Timeline),
     NavItem(Routes.REPORT, tr("Report"), Icons.Filled.BarChart),
 )
 
 @Composable
-fun PoshanApp(container: PoshanContainer, nav: NavHostController = rememberNavController()) {
-    val vm: AppViewModel = viewModel(factory = AppViewModelFactory(container))
+fun PoshanApp(container: PoshanContainer, nav: NavHostController = rememberNavController(), developer: DeveloperMode? = null) {
+    val vm: AppViewModel = viewModel(key = if (container.practice) "practice" else null, factory = AppViewModelFactory(container))
 
     // Push local changes to the cloud every few seconds for as long as the app is open.
     //
@@ -133,14 +144,19 @@ fun PoshanApp(container: PoshanContainer, nav: NavHostController = rememberNavCo
         onDispose { vm.stopContinuousSync() }
     }
 
-    PoshanTheme {
+    if (container.practice && developer != null) {
+        DeveloperFrame(developer, vm, nav) { Shell(vm, nav) }
+    } else PoshanTheme { Shell(vm, nav) }
+}
+
+@Composable
+private fun Shell(vm: AppViewModel, nav: NavHostController) {
         // Wait until we know whether onboarding is done, so the app resumes where it left off.
         val onboarded by vm.onboarded.collectAsState()
         when (val done = onboarded) {
             null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { PoshanLoader() }
             else -> ProvideSpeaker { Pages(vm, nav, if (done) Routes.HOME else Routes.LANGUAGE) }
         }
-    }
 }
 
 @Composable
@@ -164,6 +180,7 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
     val home = { nav.popBackStack(Routes.HOME, inclusive = false) }
 
     val motion = MaterialTheme.motionScheme
+    Box(Modifier.fillMaxSize()) {
     NavHost(
         navController = nav,
         startDestination = start,
@@ -182,7 +199,8 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
         }
         composable(Routes.GUIDE) { GuideScreen(onBack = { nav.popBackStack() }) { nav.navigate(Routes.LOGIN) } }
         // Also opened from Home and the profile, by somebody who went on without a number.
-        val later = start == Routes.HOME || vm.onboarded.value == true
+        // In developer mode these pages are shown the way a new person sees them.
+        val later = !vm.practice && (start == Routes.HOME || vm.onboarded.value == true)
         composable(Routes.LOGIN) {
             val login by vm.login.collectAsState()
             val online by vm.online.collectAsState()
@@ -215,8 +233,9 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
             )
         }
         composable(Routes.CONSENT) {
-            ConsentScreen(vm.canBackUp, onBack = { nav.popBackStack() }) { backup ->
-                vm.setBackup(backup)
+            ConsentScreen(vm.canBackUp, onBack = { nav.popBackStack() }) {
+                // The copy is part of what was agreed to. Home has the switch to stop it.
+                vm.setBackup(true)
                 if (later) home() else nav.navigate(Routes.PERMISSIONS)
             }
         }
@@ -316,6 +335,24 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
                     onAddChild = { nav.navigate(Routes.CHILD_FORM) },
                     onOpenChild = { if (child == null) nav.navigate(Routes.CHILD_LIST) else nav.navigate(Routes.childDetail(child.id)) },
                     onGrowthCharts = { nav.navigate(Routes.GROWTH) },
+                )
+            }
+        }
+
+        composable(Routes.TIMELINE) {
+            MainShell(nav, Routes.TIMELINE, tr("Timeline"), subtitle = about) {
+                TimelineScreen(
+                    child = child, sessions = mine,
+                    onStart = {
+                        if (child != null) {
+                            // A finished visit stays as it is; this check is a new one.
+                            vm.startSession(child, forceNew = vm.openingOf(child, AppViewModel.Module.MILESTONES) is AppViewModel.Opening.DoneBefore)
+                            nav.navigate(Routes.ASSESSMENT_INTRO)
+                        }
+                    },
+                    onOpenReport = { nav.navigate(Routes.sessionReport(it.id)) },
+                    onOpenCharts = { nav.navigate(Routes.GROWTH) },
+                    onAddChild = { nav.navigate(Routes.CHILD_FORM) },
                 )
             }
         }
@@ -733,6 +770,16 @@ private fun Pages(vm: AppViewModel, nav: NavHostController, start: String) {
             )
         }
     }
+        val here by nav.currentBackStackEntryAsState()
+        val tabs = bottomItems()
+        PillBar(tabs, tabs.indexOfFirst { it.route == here?.destination?.route }, Modifier.align(Alignment.BottomCenter)) { tab ->
+            val target = tabs[tab].route
+            if (target != nav.currentDestination?.route) nav.navigate(target) {
+                popUpTo(Routes.HOME) { inclusive = target == Routes.HOME }
+                launchSingleTop = true
+            }
+        }
+    }
 }
 
 /** A page with its title, who it is about, and the way back. */
@@ -753,7 +800,7 @@ private fun Page(
     }
 }
 
-/** One of the two tabs. */
+/** One of the three tabs. The bar itself lies over all of them, so that it stays while the page changes. */
 @Composable
 private fun MainShell(
     nav: NavHostController,
@@ -766,16 +813,7 @@ private fun MainShell(
 ) = PoshanScaffold(
     title, subtitle = subtitle, compact = compact, actions = actions,
     bottomBar = {
-        PoshanBottomBar(
-            items = bottomItems(),
-            selectedRoute = route,
-            onSelect = { target ->
-                if (target != route) nav.navigate(target) {
-                    popUpTo(Routes.HOME) { inclusive = target == Routes.HOME }
-                    launchSingleTop = true
-                }
-            },
-        )
+        Spacer(Modifier.navigationBarsPadding().height(BarRoom))
     },
 ) { Column(Modifier.padding(it), content = content) }
 

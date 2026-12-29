@@ -11,6 +11,7 @@ navigation = "2.8.9"
 datastore = "1.1.4"
 serialization = "1.8.0"
 appwrite = "25.2.0"
+playServicesLocation = "21.3.0"
 camerax = "1.4.1"
 mediapipe = "0.10.32"
 work = "2.10.0"
@@ -40,6 +41,7 @@ androidx-compose-material-icons-extended = { group = "androidx.compose.material"
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "compose" }
 
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
+play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 appwrite-sdk = { group = "io.appwrite", name = "sdk-for-android", version.ref = "appwrite" }
 
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }

@@ -85,7 +85,7 @@ class AppTourTest {
         val visit = container.repository.latestSessionForChild("c")!!
         val category = AssessmentCategory.entries.first()
         val pages = listOf(
-            Routes.HOME, Routes.CHILD_LIST, Routes.childDetail("c"), Routes.childEdit("c"), Routes.PROFILE, Routes.CHILD_FORM,
+            Routes.HOME, Routes.TIMELINE, Routes.CHILD_LIST, Routes.childDetail("c"), Routes.childEdit("c"), Routes.PROFILE, Routes.CHILD_FORM,
             Routes.ASSESSMENT_INTRO, Routes.CATEGORY_OVERVIEW, Routes.categoryIntro(category.name), Routes.question(category.name), Routes.categoryReview(category.name),
             Routes.NUTRITION, Routes.NUTRITION_QUESTIONS, Routes.NUTRITION_BACKGROUND, Routes.NUTRITION_RESULT, Routes.ASSESSMENT_REVIEW,
             Routes.ATTENTION_INTRO, Routes.ATTENTION_RESULT, Routes.EARLY_MARKERS_INTRO, Routes.EARLY_MARKERS_QUESTIONS, Routes.EARLY_MARKERS_RESULT,

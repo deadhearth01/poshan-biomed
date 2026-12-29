@@ -12,9 +12,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "poshan_prefs")
+private val Context.realStore: DataStore<Preferences> by preferencesDataStore(name = "poshan_prefs")
+private val Context.practiceStore: DataStore<Preferences> by preferencesDataStore(name = "poshan_prefs_practice")
 
-class PrefsStore(private val context: Context) {
+class PrefsStore(private val context: Context, private val practice: Boolean = false) {
+
+    private val Context.dataStore: DataStore<Preferences> get() = if (practice) practiceStore else realStore
 
     private object Keys {
         val language = stringPreferencesKey("language")
@@ -33,9 +36,9 @@ class PrefsStore(private val context: Context) {
     val activeChildId: Flow<String> = context.dataStore.data.map { it[Keys.activeChildId] ?: "" }
 
     /**
-     * Whether records may leave this phone. Off until someone turns it on, which is what the
-     * consent page promises. People who agreed before the question existed were already being
-     * backed up, and keep what they had until they change it.
+     * Whether a copy of the records may leave this phone. Part of what is agreed to on the
+     * consent page since 0.38.0, and stopped with the switch on Home. Somebody who was asked
+     * separately before, and said no, keeps that answer.
      */
     val backup: Flow<Boolean> = context.dataStore.data.map { it[Keys.backup] ?: (it[Keys.consented] ?: false) }
 
@@ -53,5 +56,6 @@ class PrefsStore(private val context: Context) {
     suspend fun setBackup(value: Boolean) = context.dataStore.edit { it[Keys.backup] = value }
     suspend fun setOnboarded(value: Boolean) = context.dataStore.edit { it[Keys.onboarded] = value }
     suspend fun setRole(value: String) = context.dataStore.edit { it[Keys.role] = value }
+    suspend fun clear() = context.dataStore.edit { it.clear() }
     suspend fun setActiveChild(id: String) = context.dataStore.edit { it[Keys.activeChildId] = id }
 }

@@ -920,7 +920,7 @@ This visit	यह जाँच
 Assessment history	पिछली जाँचें
 Why history?	पिछली जाँचें क्यों?
 No checks recorded yet. Start with the modules on the home screen.	अभी कोई जाँच दर्ज नहीं है। होम पेज से शुरू करें।
-Coming up	आगे आने वाली
+Coming up	आगे
 from {0} months	{0} महीने से
 Now	अभी
 1 check done	1 जाँच हुई
@@ -1030,8 +1030,6 @@ Talk about these with the health worker	स्वास्थ्य कार्
 Weight, height and the arm say how this child is growing. These answers say what to talk about.	बच्चा कैसे बढ़ रहा है, यह वज़न, लंबाई और बाँह बताते हैं। ये जवाब बताते हैं कि किस पर बात करनी है।
 Measure weight and height	वज़न और लंबाई नापें
 Later	बाद में
-Also keep a copy on the Poshan server	पोषण के सर्वर पर भी एक कॉपी रखें
-Optional. Names, answers and measurements are copied there and the Poshan team can see them. You can turn it off at any time.	ज़रूरी नहीं। नाम, जवाब और नापें वहाँ भेजी जाती हैं और पोषण की टीम उन्हें देख सकती है। इसे कभी भी बंद कर सकते हैं।
 Allowed	अनुमति है
 Allow	अनुमति दें
 {0}/11 digits	{0}/11 अंक
@@ -1282,13 +1280,9 @@ Saved on this phone. Backed up when you are online.	इसी फ़ोन म�
 answered	जवाब दिए
 Vaccines that are late: {0}	जिन टीकों में देर हो गई है: {0}
 Get started	शुरू करें
-Enter all 10 digits, or go on without a number.	पूरे 10 अंक लिखें, या बिना नंबर के आगे बढ़ें।
 I agree, continue	मैं सहमत हूँ, आगे बढ़ें
 Read the full text	पूरा पढ़ें
 Your child's records are yours	आपके बच्चे के रिकॉर्ड आपके हैं
-They stay on this phone	ये इसी फ़ोन में रहते हैं
-Camera pictures are measured here and thrown away at once. No photo or video is kept.	कैमरे की तस्वीरें यहीं नापी जाती हैं और तुरंत मिटा दी जाती हैं। कोई फ़ोटो या वीडियो नहीं रखा जाता।
-No internet needed	इंटरनेट की ज़रूरत नहीं
 You can delete a record at any time.	आप कोई भी रिकॉर्ड कभी भी हटा सकते हैं।
 The app asks for what fits you.	ऐप आपके हिसाब से सवाल पूछता है।
 Your name goes on the reports.	आपका नाम रिपोर्ट पर आता है।
@@ -1313,7 +1307,6 @@ Mobile number	मोबाइल नंबर
 You can log in later	आप बाद में लॉग इन कर सकते हैं
 Everything works without internet.	सब कुछ बिना इंटरनेट के चलता है।
 When you have internet, log in with your mobile number.	जब इंटरनेट हो, तब अपने मोबाइल नंबर से लॉग इन करें।
-All that you have written until then stays, and can be kept safe with your number.	तब तक जो भी लिखा है वह बना रहता है, और आपके नंबर के साथ सुरक्षित रखा जा सकता है।
 OK, continue	ठीक है, आगे बढ़ें
 Go back	वापस जाएँ
 Type the 6 numbers	6 अंक लिखें
@@ -1332,12 +1325,9 @@ Log in with your mobile number, so that your records can be kept safe.	अपन
 Log in	लॉग इन करें
 You are logged in with this number.	आप इस नंबर से लॉग इन हैं।
 Log in with your number	अपने नंबर से लॉग इन करें
-They stay on this phone, unless you say yes below.	ये इसी फ़ोन में रहते हैं, जब तक आप नीचे हाँ न कहें।
 They stay on this phone.	ये इसी फ़ोन में रहते हैं।
 No photo or video is ever kept.	कोई फ़ोटो या वीडियो कभी नहीं रखा जाता।
 The app does not replace a doctor.	यह ऐप डॉक्टर की जगह नहीं लेता।
-Keep a safe copy with Poshan	पोषण के पास एक सुरक्षित कॉपी रखें
-Names, answers and measurements. The Poshan team can see them. You can turn it off at any time.	नाम, जवाब और नाप। पोषण की टीम इन्हें देख सकती है। आप इसे कभी भी बंद कर सकते हैं।
 To see where your child looks in the watching game.	देखने वाले खेल में बच्चे की नज़र कहाँ जाती है, यह जानने के लिए।
 Your place	आपकी जगह
 To fill in your village, and to know how strong the sun is there.	आपका गाँव भरने के लिए, और यह जानने के लिए कि वहाँ धूप कितनी तेज़ है।
@@ -1349,3 +1339,71 @@ Your place was not found yet. Go outside or to a window and tap again.	आपक
 Turn on Location on your phone, then tap again.	अपने फ़ोन में लोकेशन चालू करें, फिर दबाएँ।
 Let us begin with your child	आइए आपके बच्चे से शुरू करें
 Write in the name and the birthday. It takes one minute.	नाम और जन्मदिन लिखें। एक मिनट लगेगा।
+They are kept on this phone, and a safe copy with Poshan.	ये इस फ़ोन में रहते हैं, और एक सुरक्षित कॉपी पोषण के पास।
+All that you have written until then is saved with your number.	तब तक आपने जो भी लिखा है, वह आपके नंबर के साथ सहेजा जाता है।
+What you agree to	आप किस बात के लिए हाँ कह रहे हैं
+What we keep	हम क्या रखते हैं
+About you: your name, mobile number, place, and how you are related to the child. For health workers also the centre or hospital.	आपके बारे में: नाम, मोबाइल नंबर, जगह, और बच्चे से आपका रिश्ता। स्वास्थ्य कार्यकर्ताओं के लिए केंद्र या अस्पताल भी।
+About your child: name, birthday, boy or girl, and whether born early.	आपके बच्चे के बारे में: नाम, जन्मदिन, लड़का या लड़की, और क्या समय से पहले जन्म हुआ।
+Your answers about the child, food and the home.	बच्चे, खाने और घर के बारे में आपके जवाब।
+Weight, height, arm size, vaccines, drops, and the results of the games and checks.	वज़न, लंबाई, बाँह की नाप, टीके, बूँदें, और खेल व जाँच के नतीजे।
+What we never keep	हम क्या कभी नहीं रखते
+Photos, videos and sound. The camera only measures, and the picture is gone at once.	फ़ोटो, वीडियो और आवाज़। कैमरा सिर्फ़ नापता है, और तस्वीर तुरंत मिट जाती है।
+Why we keep it	हम इसे क्यों रखते हैं
+Only for you and your child: to show how your child is growing, to make the report, and so that the records are not lost.	सिर्फ़ आपके और आपके बच्चे के लिए: बच्चा कैसे बढ़ रहा है यह दिखाने, रिपोर्ट बनाने, और रिकॉर्ड खो न जाएँ इसलिए।
+Where it is kept	यह कहाँ रहता है
+On this phone. When there is internet, a copy is sent to Poshan and kept there.	इस फ़ोन में। इंटरनेट होने पर एक कॉपी पोषण को भेजी जाती है और वहाँ रखी जाती है।
+If you log in, your mobile number is used to send you an SMS.	अगर आप लॉग इन करते हैं, तो आपके मोबाइल नंबर पर एसएमएस भेजा जाता है।
+Only on this phone.	सिर्फ़ इस फ़ोन में।
+Who can see it	इसे कौन देख सकता है
+You, and the Poshan team. Others see it only if you send them the report yourself.	आप, और पोषण की टीम। बाकी लोग तभी देखते हैं जब आप खुद उन्हें रिपोर्ट भेजें।
+You can always change your mind	आप कभी भी मन बदल सकते हैं
+Delete a child, and everything about that child is deleted, also the copy.	बच्चे को हटाने पर उसके बारे में सब कुछ हट जाता है, कॉपी भी।
+Delete a child, and everything about that child is deleted.	बच्चे को हटाने पर उसके बारे में सब कुछ हट जाता है।
+You can stop the copy on the Home page. Then nothing new is sent.	आप होम पेज पर कॉपी रोक सकते हैं। फिर कुछ नया नहीं भेजा जाता।
+Who can agree	कौन हाँ कह सकता है
+The mother, father or guardian of the child. If it is not your own child, please ask them first.	बच्चे के माँ, पिता या अभिभावक। अगर बच्चा आपका नहीं है, तो पहले उनसे पूछें।
+Not a doctor	यह डॉक्टर नहीं है
+The app helps you see how your child is doing. It does not find illnesses and does not replace a doctor.	यह ऐप देखने में मदद करता है कि आपका बच्चा कैसा है। यह बीमारी नहीं पहचानता और डॉक्टर की जगह नहीं लेता।
+OK	ठीक है
+Location is still off. You can also type your place in.	लोकेशन अभी भी बंद है। आप अपनी जगह खुद भी लिख सकते हैं।
+Timeline	सारी जाँचें
+Here you see every check of your child, from two months to five years.	यहाँ आप अपने बच्चे की हर जाँच देखते हैं, दो महीने से पाँच साल तक।
+So far	अब तक
+Check to do now: {0}	अभी करने की जाँच: {0}
+Next check: {0}	अगली जाँच: {0}
+The last of the twelve checks is behind you	बारहों जाँचें पूरी हो चुकी हैं
+From {0}	{0} से
+It also asks what the earlier checks would have asked. Nothing is lost.	इसमें पहले की जाँचों के सवाल भी हैं। कुछ छूटता नहीं।
+{0} of {1} checks covered	{1} में से {0} जाँचें पूरी
+Go on with the check	जाँच आगे बढ़ाएँ
+Start the check	जाँच शुरू करें
+Part of the check to do now	अभी की जाँच में शामिल
+Asked in a later check	बाद की जाँच में पूछ लिया गया
+Begun on {0}, not finished	{0} को शुरू, अभी पूरी नहीं
+Skills for this age	इस उम्र के हुनर
+Arm	बाँह
+Open the full report	पूरी रिपोर्ट खोलें
+2 months	2 महीने
+4 months	4 महीने
+6 months	6 महीने
+9 months	9 महीने
+15 months	15 महीने
+18 months	18 महीने
+2 years	2 साल
+30 months	ढाई साल
+3 years	3 साल
+4 years	4 साल
+5 years	5 साल
+Holds up the head, turns to sounds, first smile	सिर सँभालना, आवाज़ की ओर मुड़ना, पहली मुस्कान
+Head steady, reaches for things, makes sounds, smiles back	सिर स्थिर, चीज़ों की ओर हाथ बढ़ाना, आवाज़ें निकालना, जवाब में मुस्कुराना
+Rolls over, holds things, listens to voices	पलटना, चीज़ें पकड़ना, आवाज़ें सुनना
+Sits alone, passes things from hand to hand, turns to the name	अकेले बैठना, चीज़ एक हाथ से दूसरे में लेना, नाम पर मुड़ना
+Stands with help, picks up small things, points and waves	सहारे से खड़ा होना, छोटी चीज़ें उठाना, इशारा करना, हाथ हिलाना
+First steps, stacks things, first words	पहले कदम, चीज़ें एक पर एक रखना, पहले शब्द
+Walks alone, uses a spoon, about ten words	अकेले चलना, चम्मच से खाना, करीब दस शब्द
+Runs, puts two words together, does what is asked	दौड़ना, दो शब्द जोड़ना, कहा मानना
+Jumps, short sentences, plays pretend	कूदना, छोटे वाक्य, नकल के खेल
+Climbs stairs, draws, talks a lot, takes turns	सीढ़ियाँ चढ़ना, चित्र बनाना, खूब बोलना, बारी का इंतज़ार
+Hops, draws a circle, tells stories, plays with others	एक पैर पर कूदना, गोला बनाना, कहानी सुनाना, दूसरों के साथ खेलना
+Keeps balance, says name and place, dresses alone	संतुलन रखना, नाम और जगह बताना, खुद कपड़े पहनना

@@ -6,12 +6,17 @@ import com.teamposhan.biomed.data.remote.AppwriteService
 import com.teamposhan.biomed.data.sync.NetworkMonitor
 import com.teamposhan.biomed.data.sync.SyncWorker
 import com.teamposhan.biomed.locale.AppLocale
+import com.teamposhan.biomed.ui.dev.DeveloperMode
 import kotlinx.coroutines.runBlocking
 
 class PoshanApplication : Application() {
 
     lateinit var container: PoshanContainer
         private set
+
+    /** What developer mode works in. The jobs in the background only know the real one. */
+    val practice: PoshanContainer by lazy { PoshanContainer(this, practice = true) }
+    val developer: DeveloperMode by lazy { DeveloperMode(this) }
 
     private var networkMonitor: NetworkMonitor? = null
 

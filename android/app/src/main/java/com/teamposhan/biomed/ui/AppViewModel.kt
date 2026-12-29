@@ -47,6 +47,9 @@ import com.teamposhan.biomed.gaze.Reading
 import com.teamposhan.biomed.locale.AppLocale
 import com.teamposhan.biomed.text.epochDayOf
 import com.teamposhan.biomed.text.tr
+import com.teamposhan.biomed.ui.dev.Practice
+import com.teamposhan.biomed.ui.dev.PretendLogin
+import com.teamposhan.biomed.ui.screens.gaze.check
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +58,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -151,7 +155,7 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
                 kotlinx.coroutines.delay(intervalMs)
                 if (!canBackUp || !backup.value || _syncing.value || localState() == syncedState) continue
                 if (System.currentTimeMillis() < nextSyncAt) continue
-                if (network.isOnline()) syncNow()
+                if (isOnline()) syncNow()
             }
         }
     }
@@ -173,7 +177,12 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
         Triple(repo.profile.value, repo.children.value, repo.sessions.value)
 
     /** Whether this build has a server to back up to at all. */
-    val canBackUp: Boolean get() = AppwriteService.isConfigured
+    val canBackUp: Boolean get() = practice || AppwriteService.isConfigured
+
+    /** Developer mode: everything is played, nothing is real and nothing is sent. */
+    val practice: Boolean get() = container.practice
+
+    private fun isOnline() = if (practice) !container.pretendOffline.value else network.isOnline()
 
     /** The person's own choice. Nothing leaves the phone while it is off. */
     val backup: StateFlow<Boolean> = prefs.backup.stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -190,13 +199,14 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
     // ---- logging in ------------------------------------------------------
 
     /** Whether this build has a server to log in to. Without one the number is only kept here. */
-    val canLogIn: Boolean get() = AppwriteService.isConfigured
+    val canLogIn: Boolean get() = canBackUp
 
-    val online: StateFlow<Boolean> = network.online().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), network.isOnline())
+    val online: StateFlow<Boolean> = (if (container.practice) container.pretendOffline.map { !it } else network.online())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), isOnline())
 
     private val logins = Login(
-        server = auth.phoneLogin { owner -> sync.withdraw(owner, repo.children.value.map { it.id }, repo.sessions.value.map { it.id }) },
-        online = network::isOnline, memory = container.loginMemory, scope = viewModelScope,
+        server = if (container.practice) PretendLogin else auth.phoneLogin { owner -> sync.withdraw(owner, repo.children.value.map { it.id }, repo.sessions.value.map { it.id }) },
+        online = ::isOnline, memory = container.loginMemory, scope = viewModelScope,
     )
     val login: StateFlow<LoginState> = logins.state
 
@@ -229,7 +239,12 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
     /** Push the local screening data to Appwrite. Safe to call offline. */
     fun syncNow() {
         if (_syncing.value || !canBackUp) return
-        if (!network.isOnline()) {
+        if (practice) {
+            syncedState = localState()
+            _syncState.value = com.teamposhan.biomed.data.remote.AppwriteSyncRepository.SyncReport(message = tr("Everything is backed up"))
+            return
+        }
+        if (!isOnline()) {
             _syncState.value = com.teamposhan.biomed.data.remote.AppwriteSyncRepository.SyncReport(
                 message = tr("Saved on this phone. Backed up when you are online."), retryable = true,
             )
@@ -306,7 +321,44 @@ class AppViewModel(private val container: PoshanContainer) : ViewModel() {
             logins.forget()
             prefs.setOnboarded(false)
             prefs.setRole("")
-            auth.signOut()
+            if (!practice) auth.signOut()
+        }
+    }
+
+    // ---- the practice copy ------------------------------------------------
+
+    private suspend fun practiceEmpty() {
+        check(practice)
+        _activeChild.value = null
+        _session.value = null
+        _lastGaze.value = null
+        logins.forget()
+        repo.clearAll()
+        val language = prefs.currentLanguage()
+        prefs.clear()
+        if (language.isNotBlank()) prefs.setLanguage(language)
+    }
+
+    val pretendOffline get() = container.pretendOffline
+
+    /** Whether the practice copy was filled or started before, also in an earlier run of the app. */
+    var practiceBegun: Boolean
+        get() = container.loginMemory.getBoolean("begun", false)
+        private set(value) { container.loginMemory.edit().putBoolean("begun", value).apply() }
+
+    /** As on the first day: the next page is the first one. */
+    fun practiceAsNew() {
+        viewModelScope.launch { practiceEmpty(); practiceBegun = true; _onboarded.value = false }
+    }
+
+    /** Three children of different ages, the first with a visit that is filled in. */
+    fun practiceWithChildren() {
+        viewModelScope.launch {
+            practiceEmpty()
+            practiceBegun = true
+            Practice.fill(this@AppViewModel, repo)
+            prefs.setOnboarded(true)
+            _onboarded.value = true
         }
     }
 

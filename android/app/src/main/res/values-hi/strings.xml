@@ -40,8 +40,6 @@
     <string name="app_guide">ऐप कैसे काम करता है</string>
     <string name="phone_login">आपका मोबाइल नंबर</string>
     <string name="guest_login">बिना नंबर के आगे बढ़ें</string>
-    <string name="consent_privacy">आपकी सहमति और निजता</string>
-    <string name="i_agree">मैं सहमत हूँ</string>
     <string name="user_type">आप कौन हैं?</string>
     <string name="user_type_parent">माता-पिता</string>
     <string name="user_type_anganwadi">आँगनवाड़ी केंद्र</string>
@@ -170,7 +168,7 @@
     <string name="home_sessions">सत्र</string>
     <string name="home_dq">DQ</string>
     <string name="home_age">आयु</string>
-    <string name="home_cloud_backup">बैकअप कॉपी</string>
+    <string name="home_cloud_backup">पोषण के पास सुरक्षित कॉपी</string>
     <string name="home_cloud_auto">ऑनलाइन होने पर स्वतः सिंक होता है</string>
     <string name="home_cloud_syncing">सिंक हो रहा है…</string>
     <string name="home_step_subtitle">5 श्रेणियाँ, लगभग 10 मिनट</string>
@@ -184,7 +182,7 @@
     <string name="guide_categories_title">पाँच बातें जो हम देखते हैं</string>
     <string name="guide_categories_body">चलना-फिरना, हाथों का काम, बोलना, सबके साथ खेलना और खाना। सवाल बच्चे की उम्र के हिसाब से होते हैं।</string>
     <string name="guide_offline_title">बिना इंटरनेट चलता है</string>
-    <string name="guide_offline_body">घर, आँगनवाड़ी केंद्र या क्लिनिक में इस्तेमाल करें। सब कुछ आपके फ़ोन में रहता है।</string>
+    <string name="guide_offline_body">घर, आँगनवाड़ी केंद्र या क्लिनिक में इस्तेमाल करें। आप जो लिखते हैं, वह तुरंत आपके फ़ोन में सहेजा जाता है।</string>
     <string name="guide_screening_title">डॉक्टर को कब दिखाएँ</string>
     <string name="guide_screening_body">ऐप बताता है कि बच्चे को डॉक्टर को कब दिखाना चाहिए। यह डॉक्टर की जगह नहीं लेता।</string>
 
@@ -206,12 +204,6 @@
     <string name="worst_z">न्यूनतम z-स्कोर</string>
     <string name="share_report_subject">पोषण स्क्रीनिंग रिपोर्ट</string>
 
-    <string name="consent_bullet_device">कैमरे की तस्वीरें सिर्फ़ इसी फ़ोन पर नापी जाती हैं</string>
-    <string name="consent_bullet_no_upload">कोई तस्वीर या वीडियो न रखा जाता है, न भेजा जाता है</string>
-    <string name="consent_bullet_offline">बिना इंटरनेट चलता है, और रिकॉर्ड कभी भी हटा सकते हैं</string>
-    <string name="consent_bullet_permissions">कैमरा, याद दिलाना और जगह: अनुमति देना आपके हाथ में है</string>
-    <string name="login_subtitle">यह आपकी प्रोफ़ाइल के साथ इसी फ़ोन में रहता है। आप इसे छोड़ भी सकते हैं।</string>
-    <string name="guest_mode_note">सब कुछ बिना इंटरनेट के चलता है और रिकॉर्ड इसी फ़ोन में रहते हैं।</string>
     <string name="allow_app_to_use">Poshan को %1$s उपयोग करने दें?</string>
     <string name="finishing">पूरा हो रहा है</string>
     <string name="face_label">चेहरा</string>
@@ -240,7 +232,6 @@
     <string name="loading">लोड हो रहा है…</string>
     <string name="optional">वैकल्पिक</string>
     <string name="required">आवश्यक</string>
-    <string name="consent_body">यह ऐप देखने में मदद करता है कि आपका बच्चा कैसे बढ़, सीख और खा रहा है। यह डॉक्टर की जगह नहीं लेता। यह बिना इंटरनेट चलता है। आपके रिकॉर्ड इसी फ़ोन में रहते हैं, जब तक आप पोषण के पास सुरक्षित कॉपी रखना न चुनें।</string>
     <string name="user_type_parent_desc">मैं अपने बच्चे की देखभाल करता/करती हूँ</string>
     <string name="user_type_anganwadi_desc">मैं अपने इलाके के बच्चों को देखता/देखती हूँ</string>
     <string name="user_type_healthcare_desc">जाँच के लिए भेजे गए बच्चों को मैं देखता/देखती हूँ</string>
@@ -330,7 +321,7 @@
     <string name="gaze_out_record">अगली बार के लिए सहेजा गया</string>
     <string name="gaze_out_record_body">इस उम्र में तुलना के लिए कोई मानक नहीं है। अगली बार की तुलना आज से होगी।</string>
     <string name="gaze_intro_body">छोटे कार्टून, लगभग चार मिनट। फ़ोन देखता है कि बच्चा कहाँ देखता है और कैसे प्रतिक्रिया देता है।</string>
-    <string name="gaze_private">तस्वीरें इसी फ़ोन पर मापी जाती हैं और तुरंत हटा दी जाती हैं। कुछ भी रिकॉर्ड या भेजा नहीं जाता।</string>
+    <string name="gaze_private">तस्वीरें इसी फ़ोन पर नापी जाती हैं और तुरंत मिटा दी जाती हैं। कोई तस्वीर न रखी जाती है, न भेजी जाती है।</string>
     <string name="gaze_act_people">बच्चे या आकृतियाँ?</string>
     <string name="gaze_act_talk">कौन बोल रहा है?</string>
     <string name="gaze_act_follow">नज़र के पीछे देखना</string>

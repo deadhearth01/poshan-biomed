@@ -1030,8 +1030,6 @@ Talk about these with the health worker	వీటి గురించి ఆ�
 Weight, height and the arm say how this child is growing. These answers say what to talk about.	బిడ్డ ఎలా ఎదుగుతోందో బరువు, ఎత్తు, చేతి కొలత చెబుతాయి. ఏ విషయాలు మాట్లాడాలో ఈ జవాబులు చెబుతాయి.
 Measure weight and height	బరువు, ఎత్తు కొలవండి
 Later	తర్వాత
-Also keep a copy on the Poshan server	పోషణ్ సర్వర్‌లో కూడా ఒక కాపీ ఉంచండి
-Optional. Names, answers and measurements are copied there and the Poshan team can see them. You can turn it off at any time.	తప్పనిసరి కాదు. పేర్లు, జవాబులు, కొలతలు అక్కడికి వెళ్తాయి, పోషణ్ బృందం వాటిని చూడగలదు. ఎప్పుడైనా ఆపేయవచ్చు.
 Allowed	అనుమతి ఉంది
 Allow	అనుమతించండి
 {0}/11 digits	{0}/11 అంకెలు
@@ -1282,13 +1280,9 @@ Saved on this phone. Backed up when you are online.	ఈ ఫోన్‌లో �
 answered	జవాబులు
 Vaccines that are late: {0}	ఆలస్యమైన టీకాలు: {0}
 Get started	మొదలుపెట్టండి
-Enter all 10 digits, or go on without a number.	మొత్తం 10 అంకెలు రాయండి, లేదా నంబర్ లేకుండా కొనసాగండి.
 I agree, continue	నేను అంగీకరిస్తున్నాను, కొనసాగండి
 Read the full text	పూర్తిగా చదవండి
 Your child's records are yours	మీ బిడ్డ రికార్డులు మీవే
-They stay on this phone	అవి ఈ ఫోన్‌లోనే ఉంటాయి
-Camera pictures are measured here and thrown away at once. No photo or video is kept.	కెమెరా చిత్రాలను ఇక్కడే కొలిచి వెంటనే తీసేస్తాం. ఫోటో, వీడియో ఏదీ ఉంచం.
-No internet needed	ఇంటర్నెట్ అక్కర్లేదు
 You can delete a record at any time.	ఏ రికార్డునైనా ఎప్పుడైనా తొలగించవచ్చు.
 The app asks for what fits you.	మీకు తగినవే యాప్ అడుగుతుంది.
 Your name goes on the reports.	మీ పేరు రిపోర్టుల మీద వస్తుంది.
@@ -1313,7 +1307,6 @@ Mobile number	మొబైల్ నంబర్
 You can log in later	మీరు తర్వాత లాగిన్ అవ్వవచ్చు
 Everything works without internet.	అన్నీ ఇంటర్నెట్ లేకుండా పనిచేస్తాయి.
 When you have internet, log in with your mobile number.	ఇంటర్నెట్ ఉన్నప్పుడు మీ మొబైల్ నంబర్‌తో లాగిన్ అవ్వండి.
-All that you have written until then stays, and can be kept safe with your number.	అప్పటి వరకు రాసినవన్నీ ఉంటాయి, మీ నంబర్‌తో భద్రంగా దాచుకోవచ్చు.
 OK, continue	సరే, కొనసాగండి
 Go back	వెనక్కి వెళ్లండి
 Type the 6 numbers	6 అంకెలు రాయండి
@@ -1332,12 +1325,9 @@ Log in with your mobile number, so that your records can be kept safe.	మీ �
 Log in	లాగిన్ అవ్వండి
 You are logged in with this number.	మీరు ఈ నంబర్‌తో లాగిన్ అయ్యారు.
 Log in with your number	మీ నంబర్‌తో లాగిన్ అవ్వండి
-They stay on this phone, unless you say yes below.	మీరు కింద అవును అనకపోతే, అవి ఈ ఫోన్‌లోనే ఉంటాయి.
 They stay on this phone.	అవి ఈ ఫోన్‌లోనే ఉంటాయి.
 No photo or video is ever kept.	ఫోటో, వీడియో ఎప్పుడూ ఉంచం.
 The app does not replace a doctor.	ఈ యాప్ డాక్టర్‌కు బదులు కాదు.
-Keep a safe copy with Poshan	పోషణ్ దగ్గర భద్రమైన కాపీ ఉంచండి
-Names, answers and measurements. The Poshan team can see them. You can turn it off at any time.	పేర్లు, జవాబులు, కొలతలు. పోషణ్ బృందం వీటిని చూడగలదు. ఎప్పుడైనా ఆపవచ్చు.
 To see where your child looks in the watching game.	చూసే ఆటలో బిడ్డ ఎటు చూస్తోందో తెలుసుకోవడానికి.
 Your place	మీ ఊరు
 To fill in your village, and to know how strong the sun is there.	మీ ఊరు పేరు రాయడానికి, అక్కడ ఎండ ఎంత ఉందో తెలుసుకోవడానికి.
@@ -1349,3 +1339,71 @@ Your place was not found yet. Go outside or to a window and tap again.	మీ �
 Turn on Location on your phone, then tap again.	మీ ఫోన్‌లో లొకేషన్ ఆన్ చేసి, మళ్లీ నొక్కండి.
 Let us begin with your child	మీ బిడ్డతో మొదలుపెడదాం
 Write in the name and the birthday. It takes one minute.	పేరు, పుట్టిన రోజు రాయండి. ఒక్క నిమిషం పడుతుంది.
+They are kept on this phone, and a safe copy with Poshan.	అవి ఈ ఫోన్‌లో ఉంటాయి, ఒక భద్రమైన కాపీ పోషణ్ దగ్గర ఉంటుంది.
+All that you have written until then is saved with your number.	అప్పటి వరకు మీరు రాసినవన్నీ మీ నంబర్‌తో భద్రమవుతాయి.
+What you agree to	మీరు దేనికి ఒప్పుకుంటున్నారు
+What we keep	మేం ఏం ఉంచుతాం
+About you: your name, mobile number, place, and how you are related to the child. For health workers also the centre or hospital.	మీ గురించి: పేరు, మొబైల్ నంబర్, ఊరు, బిడ్డకు మీరు ఏమవుతారు. ఆరోగ్య కార్యకర్తలకు కేంద్రం లేదా ఆసుపత్రి కూడా.
+About your child: name, birthday, boy or girl, and whether born early.	మీ బిడ్డ గురించి: పేరు, పుట్టిన రోజు, అబ్బాయి లేదా అమ్మాయి, నెలలు నిండకుండా పుట్టారా.
+Your answers about the child, food and the home.	బిడ్డ, ఆహారం, ఇంటి గురించి మీ జవాబులు.
+Weight, height, arm size, vaccines, drops, and the results of the games and checks.	బరువు, ఎత్తు, చేతి కొలత, టీకాలు, చుక్కలు, ఆటలు, పరీక్షల ఫలితాలు.
+What we never keep	మేం ఎప్పుడూ ఉంచనివి
+Photos, videos and sound. The camera only measures, and the picture is gone at once.	ఫోటోలు, వీడియోలు, శబ్దం. కెమెరా కొలుస్తుంది అంతే, చిత్రం వెంటనే పోతుంది.
+Why we keep it	ఎందుకు ఉంచుతాం
+Only for you and your child: to show how your child is growing, to make the report, and so that the records are not lost.	మీ కోసం, మీ బిడ్డ కోసం మాత్రమే: బిడ్డ ఎలా ఎదుగుతోందో చూపడానికి, రిపోర్ట్ చేయడానికి, రికార్డులు పోకుండా ఉండటానికి.
+Where it is kept	ఎక్కడ ఉంచుతాం
+On this phone. When there is internet, a copy is sent to Poshan and kept there.	ఈ ఫోన్‌లో. ఇంటర్నెట్ ఉన్నప్పుడు ఒక కాపీ పోషణ్‌కు వెళ్లి అక్కడ ఉంటుంది.
+If you log in, your mobile number is used to send you an SMS.	మీరు లాగిన్ అయితే, మీ మొబైల్ నంబర్‌కు SMS పంపుతాం.
+Only on this phone.	ఈ ఫోన్‌లో మాత్రమే.
+Who can see it	ఎవరు చూడగలరు
+You, and the Poshan team. Others see it only if you send them the report yourself.	మీరు, పోషణ్ బృందం. మీరే రిపోర్ట్ పంపితేనే ఇతరులు చూస్తారు.
+You can always change your mind	మీరు ఎప్పుడైనా మనసు మార్చుకోవచ్చు
+Delete a child, and everything about that child is deleted, also the copy.	బిడ్డను తొలగిస్తే, ఆ బిడ్డకు సంబంధించిన అన్నీ పోతాయి, కాపీ కూడా.
+Delete a child, and everything about that child is deleted.	బిడ్డను తొలగిస్తే, ఆ బిడ్డకు సంబంధించిన అన్నీ పోతాయి.
+You can stop the copy on the Home page. Then nothing new is sent.	హోమ్ పేజీలో కాపీని ఆపవచ్చు. ఆ తర్వాత కొత్తది ఏదీ వెళ్లదు.
+Who can agree	ఎవరు ఒప్పుకోవచ్చు
+The mother, father or guardian of the child. If it is not your own child, please ask them first.	బిడ్డ తల్లి, తండ్రి లేదా సంరక్షకులు. మీ బిడ్డ కాకపోతే, ముందు వారిని అడగండి.
+Not a doctor	ఇది డాక్టర్ కాదు
+The app helps you see how your child is doing. It does not find illnesses and does not replace a doctor.	మీ బిడ్డ ఎలా ఉందో చూడటానికి ఈ యాప్ సాయపడుతుంది. ఇది జబ్బులను గుర్తించదు, డాక్టర్‌కు బదులు కాదు.
+OK	సరే
+Location is still off. You can also type your place in.	లొకేషన్ ఇంకా ఆఫ్‌లోనే ఉంది. మీ ఊరు మీరే రాయవచ్చు.
+Timeline	అన్ని పరీక్షలు
+Here you see every check of your child, from two months to five years.	రెండు నెలల నుంచి ఐదేళ్ల వరకు మీ బిడ్డ ప్రతి పరీక్ష ఇక్కడ చూడవచ్చు.
+So far	ఇప్పటి వరకు
+Check to do now: {0}	ఇప్పుడు చేయాల్సిన పరీక్ష: {0}
+Next check: {0}	తర్వాతి పరీక్ష: {0}
+The last of the twelve checks is behind you	పన్నెండు పరీక్షల వయసు దాటింది
+From {0}	{0} నుంచి
+It also asks what the earlier checks would have asked. Nothing is lost.	ముందు పరీక్షల ప్రశ్నలు కూడా ఇందులో ఉంటాయి. ఏదీ తప్పిపోదు.
+{0} of {1} checks covered	{1}లో {0} పరీక్షలు పూర్తి
+Go on with the check	పరీక్ష కొనసాగించండి
+Start the check	పరీక్ష మొదలుపెట్టండి
+Part of the check to do now	ఇప్పటి పరీక్షలో భాగం
+Asked in a later check	తర్వాతి పరీక్షలో అడిగాం
+Begun on {0}, not finished	{0}న మొదలైంది, పూర్తి కాలేదు
+Skills for this age	ఈ వయసు నైపుణ్యాలు
+Arm	చేయి
+Open the full report	పూర్తి రిపోర్ట్ తెరవండి
+2 months	2 నెలలు
+4 months	4 నెలలు
+6 months	6 నెలలు
+9 months	9 నెలలు
+15 months	15 నెలలు
+18 months	18 నెలలు
+2 years	2 ఏళ్లు
+30 months	రెండున్నర ఏళ్లు
+3 years	3 ఏళ్లు
+4 years	4 ఏళ్లు
+5 years	5 ఏళ్లు
+Holds up the head, turns to sounds, first smile	తల నిలపడం, శబ్దానికి తిరగడం, మొదటి నవ్వు
+Head steady, reaches for things, makes sounds, smiles back	తల నిలకడ, వస్తువుల కోసం చేయి చాపడం, శబ్దాలు, తిరిగి నవ్వడం
+Rolls over, holds things, listens to voices	బోర్లా పడటం, వస్తువులు పట్టుకోవడం, మాటలు వినడం
+Sits alone, passes things from hand to hand, turns to the name	ఒంటరిగా కూర్చోవడం, చేతులు మార్చడం, పేరు పిలిస్తే తిరగడం
+Stands with help, picks up small things, points and waves	పట్టుకుని నిలబడటం, చిన్నవి తీయడం, చూపడం, చేయి ఊపడం
+First steps, stacks things, first words	మొదటి అడుగులు, ఒకదానిపై ఒకటి పెట్టడం, మొదటి మాటలు
+Walks alone, uses a spoon, about ten words	ఒంటరిగా నడవడం, చెంచా వాడటం, సుమారు పది మాటలు
+Runs, puts two words together, does what is asked	పరిగెత్తడం, రెండు మాటలు కలపడం, చెప్పింది చేయడం
+Jumps, short sentences, plays pretend	దూకడం, చిన్న వాక్యాలు, ఉత్తుత్తి ఆటలు
+Climbs stairs, draws, talks a lot, takes turns	మెట్లు ఎక్కడం, బొమ్మలు గీయడం, బాగా మాట్లాడటం, వంతు కోసం ఆగడం
+Hops, draws a circle, tells stories, plays with others	ఒంటికాలిపై గెంతడం, గుండ్రం గీయడం, కథలు చెప్పడం, అందరితో ఆడటం
+Keeps balance, says name and place, dresses alone	నిలకడగా ఉండటం, పేరు, ఊరు చెప్పడం, తానే బట్టలు వేసుకోవడం

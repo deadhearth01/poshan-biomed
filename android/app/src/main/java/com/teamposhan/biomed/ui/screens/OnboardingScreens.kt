@@ -1,7 +1,10 @@
 package com.teamposhan.biomed.ui.screens
 
 import android.Manifest
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.teamposhan.biomed.R
 import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
+import com.teamposhan.biomed.domain.location.LocationSwitch
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.components.Gap
 import com.teamposhan.biomed.ui.components.PoshanDropdownField
@@ -194,11 +198,32 @@ fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onBack: () -> 
                 locating = false
             }
 
+            // Location is switched off on the phone: the phone asks, with one touch to turn it on,
+            // and the search goes on by itself.
+            fun after() {
+                scope.launch {
+                    locating = true
+                    if (LocationSwitch.waitUntilOn(context)) capture() else locationError = tr("Location is still off. You can also type your place in.")
+                    locating = false
+                }
+            }
+            val turnOn = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { after() }
+            val openSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { after() }
+            fun find() {
+                locationError = null
+                if (com.teamposhan.biomed.domain.location.LocationHelper.isLocationEnabled(context)) scope.launch { capture() }
+                else LocationSwitch.ask(
+                    context,
+                    question = { turnOn.launch(IntentSenderRequest.Builder(it).build()) },
+                    none = { runCatching { openSettings.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } },
+                )
+            }
+
             val locationPermission = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestMultiplePermissions()
             ) { granted ->
                 if (granted.values.any { it }) {
-                    scope.launch { capture() }
+                    find()
                 } else {
                     locationError = tr("Please allow the app to see your place, or type it in.")
                 }
@@ -215,7 +240,7 @@ fun ProfileSetupScreen(role: UserRole, initialPhone: String = "", onBack: () -> 
                     // Approximate permission alone cannot use GPS before Android 12, so ask for
                     // the precise one when it is missing; either answer then proceeds.
                     if (com.teamposhan.biomed.domain.location.LocationHelper.hasPrecisePermission(context)) {
-                        scope.launch { capture() }
+                        find()
                     } else {
                         locationPermission.launch(
                             arrayOf(

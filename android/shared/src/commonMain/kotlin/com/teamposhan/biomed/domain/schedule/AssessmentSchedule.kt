@@ -42,18 +42,18 @@ object AssessmentSchedule {
     private data class Contact(val ageMonths: Int, val label: String, val focus: String)
 
     private val contacts: List<Contact> = listOf(
-        Contact(2, "2 months", "Head control, response to sound, first social smile"),
-        Contact(4, "4 months", "Head steady, reaching, babbling, smiling back"),
-        Contact(6, "6 months", "Rolling, grasping, responding to speech, curiosity"),
-        Contact(9, "9 months", "Sitting without support, transferring objects, responding to name"),
-        Contact(12, "1 year", "Standing with support, pincer grip, gestures, pointing"),
-        Contact(15, "15 months", "Walking, stacking, first meaningful words"),
-        Contact(18, "18 months", "Walking alone, spoon use, 10+ words, pretend play"),
-        Contact(24, "2 years", "Running, two-word phrases, two-step instructions, peers"),
-        Contact(30, "30 months", "Jumping, short sentences, 100+ words, pretend play"),
-        Contact(36, "3 years", "Stairs, drawing, 200+ words, turn-taking"),
-        Contact(48, "4 years", "Hopping, circle drawing, storytelling, group play"),
-        Contact(60, "5 years", "Balance, name and address, cooperative play, self-care"),
+        Contact(2, "2 months", "Holds up the head, turns to sounds, first smile"),
+        Contact(4, "4 months", "Head steady, reaches for things, makes sounds, smiles back"),
+        Contact(6, "6 months", "Rolls over, holds things, listens to voices"),
+        Contact(9, "9 months", "Sits alone, passes things from hand to hand, turns to the name"),
+        Contact(12, "1 year", "Stands with help, picks up small things, points and waves"),
+        Contact(15, "15 months", "First steps, stacks things, first words"),
+        Contact(18, "18 months", "Walks alone, uses a spoon, about ten words"),
+        Contact(24, "2 years", "Runs, puts two words together, does what is asked"),
+        Contact(30, "30 months", "Jumps, short sentences, plays pretend"),
+        Contact(36, "3 years", "Climbs stairs, draws, talks a lot, takes turns"),
+        Contact(48, "4 years", "Hops, draws a circle, tells stories, plays with others"),
+        Contact(60, "5 years", "Keeps balance, says name and place, dresses alone"),
     )
 
     /** Presented to the UI as (ageMonths, label). */

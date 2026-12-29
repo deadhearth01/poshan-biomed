@@ -328,7 +328,7 @@ private fun LaterSheet(onDismiss: () -> Unit, onGo: () -> Unit) = ModalBottomShe
         val c = MaterialTheme.colorScheme
         Fact(Icons.Filled.CloudOff, Sky, Color.White, tr("Everything works without internet."))
         Fact(Icons.Filled.Phone, c.primary, c.onPrimary, tr("When you have internet, log in with your mobile number."))
-        Fact(Icons.Filled.Save, Marigold, MarigoldInk, tr("All that you have written until then stays, and can be kept safe with your number."))
+        Fact(Icons.Filled.Save, Marigold, MarigoldInk, tr("All that you have written until then is saved with your number."))
         Spacer(Modifier.height(8.dp))
         PoshanPrimaryButton(tr("OK, continue"), icon = Icons.Filled.Check, onClick = onGo)
         QuietButton(tr("Go back"), onClick = onDismiss)

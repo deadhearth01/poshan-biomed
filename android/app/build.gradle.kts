@@ -43,8 +43,8 @@ android {
         applicationId = "com.teamposhan.biomed"
         minSdk = 24
         targetSdk = 36
-        versionCode = 55
-        versionName = "0.37.0"
+        versionCode = 56
+        versionName = "0.38.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -68,9 +68,12 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
+            buildConfigField("boolean", "DEV_TOOLS", "true")
             ndk { abiFilters += "x86_64" }
         }
         release {
+            // Developer mode is for whoever builds and tests the app, not for the store.
+            buildConfigField("boolean", "DEV_TOOLS", "false")
             // Drops the code nothing calls, most of it icons and library code. The rules for what is
             // looked up by name are in proguard-rules.pro. Resources are not shrunk: the pictures
             // are found by name too, and a missing one would only show on a phone.
@@ -84,6 +87,7 @@ android {
         create("preview") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "DEV_TOOLS", "true")
             matchingFallbacks += "release"
         }
     }
@@ -145,6 +149,8 @@ dependencies {
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.appwrite.sdk)
+    // Only for the phone's own "Turn on location?" question. The place itself is found without it.
+    implementation(libs.play.services.location)
 
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)

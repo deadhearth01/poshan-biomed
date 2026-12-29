@@ -3,13 +3,13 @@ package com.teamposhan.biomed.ui
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.teamposhan.biomed.data.model.UserProfile
 import com.teamposhan.biomed.data.model.UserRole
@@ -19,6 +19,7 @@ import com.teamposhan.biomed.ui.screens.PermissionsScreen
 import com.teamposhan.biomed.ui.screens.ProfileSetupScreen
 import com.teamposhan.biomed.ui.screens.UserTypeScreen
 import com.teamposhan.biomed.ui.theme.PoshanTheme
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -27,7 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -43,26 +44,44 @@ class SetupScreensTest {
         shot(name)
     }
 
-    private fun shot(name: String) {
+    private fun shot(name: String, of: View? = null) {
         repeat(8) { Thread.sleep(30); pass(200) }
         val dir = System.getenv("POSHAN_SHOTS") ?: return
-        val view = rule.activity.window.decorView
+        val view = of ?: rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnUiThread { view.draw(Canvas(bitmap)) }
         File(dir, "setup-$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun `a copy on the server is only kept when asked for`() {
-        val answers = mutableListOf<Boolean>()
-        open("1-privacy") { ConsentScreen(canBackUp = true) { answers += it } }
+    @Test fun `one button, and all of it in the drawer`() {
+        var agreed = 0
+        open("1-privacy") { ConsentScreen(canBackUp = true) { agreed++ } }
+        rule.onNodeWithText("They are kept on this phone, and a safe copy with Poshan.").assertIsDisplayed()
+        rule.onNodeWithText("Read the full text").performClick()
+        repeat(15) { pass(100) }
+        rule.onNodeWithText("What you agree to").assertIsDisplayed()
+        shot("2-privacy-full", ShadowDialog.getLatestDialog().window!!.decorView)
+        rule.onNodeWithText("You, and the Poshan team. Others see it only if you send them the report yourself.").assertExists()
+        rule.onNodeWithText("Not a doctor").assertExists()
+        rule.onNodeWithText("OK").performClick(); repeat(10) { pass(100) }
+        assertEquals(0, agreed)
         rule.onNodeWithText("I agree, continue").performClick(); pass(200)
-        rule.onNodeWithText("Keep a safe copy with Poshan").performScrollTo().performClick(); pass(400)
-        rule.onNodeWithText("I agree, continue").performClick(); pass(200)
-        assertEquals(listOf(false, true), answers)
-        shot("2-privacy-yes")
+        assertEquals(1, agreed)
     }
 
-    @Test fun `privacy in the dark`() = open("3-privacy-dark", dark = true) { ConsentScreen(canBackUp = true) { } }
+    /** On a page as long as the text, to look at all of it. */
+    @Test @Config(qualifiers = "w393dp-h1750dp-xhdpi") fun `the whole consent`() {
+        open("2-privacy-long") { ConsentScreen(canBackUp = true) { } }
+        rule.onNodeWithText("Read the full text").performClick()
+        repeat(15) { pass(100) }
+        shot("2-privacy-long", ShadowDialog.getLatestDialog().window!!.decorView)
+    }
+
+    /** Without a server nothing may be promised or asked about a copy. */
+    @Test fun `privacy without a server`() {
+        open("3-privacy-dark", dark = true) { ConsentScreen(canBackUp = false) { } }
+        rule.onNodeWithText("They stay on this phone.").assertIsDisplayed()
+    }
 
     @Test fun `one can go on without allowing anything`() {
         var on = 0

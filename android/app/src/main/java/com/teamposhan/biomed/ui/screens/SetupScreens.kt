@@ -39,12 +39,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.EscalatorWarning
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -53,9 +58,9 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -82,6 +87,7 @@ import com.teamposhan.biomed.ui.components.Badge
 import com.teamposhan.biomed.ui.components.PoshanCard
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PrefetchArt
+import com.teamposhan.biomed.ui.components.ReadAloudAction
 import com.teamposhan.biomed.ui.components.findActivity
 import com.teamposhan.biomed.ui.components.rememberArtPainter
 import com.teamposhan.biomed.ui.theme.riskColors
@@ -89,12 +95,13 @@ import com.teamposhan.biomed.ui.theme.riskColors
 // ------------------------------------------------------------------- privacy
 
 /**
- * @param canBackUp whether this build has a server at all; without one there is nothing to choose
- * @param onAgree with the person's choice about a copy of the records on that server
+ * One question, answered with one button. What it means is said on the page in a line each, and
+ * in full, with everything that is kept, behind "Read the full text".
+ *
+ * @param canBackUp whether this build has a server at all; without one everything stays here
  */
 @Composable
-fun ConsentScreen(canBackUp: Boolean, onBack: () -> Unit = {}, onAgree: (backup: Boolean) -> Unit) {
-    var backup by rememberSaveable { mutableStateOf(false) }
+fun ConsentScreen(canBackUp: Boolean, onBack: () -> Unit = {}, onAgree: () -> Unit) {
     var whole by rememberSaveable { mutableStateOf(false) }
     val c = MaterialTheme.colorScheme
     PrefetchArt(R.drawable.guide_eyes, R.drawable.role_parent, R.drawable.role_anganwadi, R.drawable.role_doctor)
@@ -106,39 +113,94 @@ fun ConsentScreen(canBackUp: Boolean, onBack: () -> Unit = {}, onAgree: (backup:
         ),
         onBack,
         footer = {
-            PoshanPrimaryButton(tr("I agree, continue"), icon = Icons.Filled.Check) { onAgree(backup) }
+            PoshanPrimaryButton(tr("I agree, continue"), icon = Icons.Filled.Check, onClick = onAgree)
             QuietButton(tr("Read the full text")) { whole = true }
         },
     ) {
         Title(tr("Your child's records are yours"))
         Spacer(Modifier.height(16.dp))
-        Fact(Icons.Filled.Lock, c.primary, c.onPrimary, if (canBackUp) tr("They stay on this phone, unless you say yes below.") else tr("They stay on this phone."))
+        Fact(Icons.Filled.Lock, c.primary, c.onPrimary, if (canBackUp) tr("They are kept on this phone, and a safe copy with Poshan.") else tr("They stay on this phone."))
         Fact(Icons.Filled.VideocamOff, Violet, Color.White, tr("No photo or video is ever kept."))
         Fact(Icons.Filled.Delete, Sky, Color.White, tr("You can delete a record at any time."))
         Fact(Icons.Filled.MedicalServices, Coral, Color.White, tr("The app does not replace a doctor."))
-        if (canBackUp) PoshanCard(
-            onClick = { backup = !backup }, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
-            container = if (backup) c.primaryContainer else c.surfaceContainerHigh,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(tr("Keep a safe copy with Poshan"), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        tr("Names, answers and measurements. The Poshan team can see them. You can turn it off at any time."),
-                        style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
-                Switch(checked = backup, onCheckedChange = { backup = it })
-            }
-        }
     }
-    if (whole) ModalBottomSheet(onDismissRequest = { whole = false }) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 32.dp), Arrangement.spacedBy(12.dp)) {
-            for (text in listOf(R.string.consent_body, R.string.consent_bullet_device, R.string.consent_bullet_no_upload, R.string.consent_bullet_offline, R.string.consent_bullet_permissions)) {
-                Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
+    if (whole) ConsentSheet(canBackUp) { whole = false }
+}
+
+private class Clause(val icon: ImageVector, val ground: Color, val ink: Color, val title: String, val lines: List<String>)
+
+/** Everything that is kept, why, where, who can see it, and how to stop it. True to `BackupDocuments`. */
+@Composable
+private fun clauses(canBackUp: Boolean): List<Clause> {
+    val c = MaterialTheme.colorScheme
+    return listOfNotNull(
+        Clause(
+            Icons.Filled.EditNote, c.primary, c.onPrimary, tr("What we keep"),
+            listOf(
+                tr("About you: your name, mobile number, place, and how you are related to the child. For health workers also the centre or hospital."),
+                tr("About your child: name, birthday, boy or girl, and whether born early."),
+                tr("Your answers about the child, food and the home."),
+                tr("Weight, height, arm size, vaccines, drops, and the results of the games and checks."),
+            ),
+        ),
+        Clause(
+            Icons.Filled.VideocamOff, Violet, Color.White, tr("What we never keep"),
+            listOf(tr("Photos, videos and sound. The camera only measures, and the picture is gone at once.")),
+        ),
+        Clause(
+            Icons.Filled.Favorite, Coral, Color.White, tr("Why we keep it"),
+            listOf(tr("Only for you and your child: to show how your child is growing, to make the report, and so that the records are not lost.")),
+        ),
+        if (canBackUp) Clause(
+            Icons.Filled.CloudDone, Sky, Color.White, tr("Where it is kept"),
+            listOf(
+                tr("On this phone. When there is internet, a copy is sent to Poshan and kept there."),
+                tr("If you log in, your mobile number is used to send you an SMS."),
+            ),
+        ) else Clause(Icons.Filled.PhoneAndroid, Sky, Color.White, tr("Where it is kept"), listOf(tr("Only on this phone."))),
+        if (canBackUp) Clause(
+            Icons.Filled.Groups, Marigold, MarigoldInk, tr("Who can see it"),
+            listOf(tr("You, and the Poshan team. Others see it only if you send them the report yourself.")),
+        ) else null,
+        Clause(
+            Icons.Filled.Delete, c.primary, c.onPrimary, tr("You can always change your mind"),
+            listOfNotNull(
+                if (canBackUp) tr("Delete a child, and everything about that child is deleted, also the copy.") else tr("Delete a child, and everything about that child is deleted."),
+                if (canBackUp) tr("You can stop the copy on the Home page. Then nothing new is sent.") else null,
+            ),
+        ),
+        Clause(
+            Icons.Filled.EscalatorWarning, Violet, Color.White, tr("Who can agree"),
+            listOf(tr("The mother, father or guardian of the child. If it is not your own child, please ask them first.")),
+        ),
+        Clause(
+            Icons.Filled.MedicalServices, Coral, Color.White, tr("Not a doctor"),
+            listOf(tr("The app helps you see how your child is doing. It does not find illnesses and does not replace a doctor.")),
+        ),
+    )
+}
+
+@Composable
+private fun ConsentSheet(canBackUp: Boolean, onDismiss: () -> Unit) {
+    val clauses = clauses(canBackUp)
+    val title = tr("What you agree to")
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            // Many who have to agree to this cannot read it.
+            ReadAloudAction({ clauses.joinToString(" ", "$title. ") { it.title + ". " + it.lines.joinToString(" ") } })
+        }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(20.dp)) {
+            for (clause in clauses) Row {
+                Box(Modifier.size(44.dp).background(clause.ground, MaterialShapes.Cookie9Sided.toShape()), Alignment.Center) { Icon(clause.icon, contentDescription = null, Modifier.size(24.dp), clause.ink) }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+                    Text(clause.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    for (line in clause.lines) Text(line, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
+        Box(Modifier.padding(horizontal = 24.dp, vertical = 14.dp)) { PoshanPrimaryButton(tr("OK"), icon = Icons.Filled.Check, onClick = onDismiss) }
     }
 }
 

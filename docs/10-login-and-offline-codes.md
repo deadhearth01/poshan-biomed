@@ -65,7 +65,8 @@ flowchart LR
 
 | On the server | Contents | Who can read it |
 |---|---|---|
-| `phones` | `user_id`, `device_id`, `public_key`, `code_key` (AES-GCM, wrapped with a key that exists only as a function variable), `last_step`, `wrong_today`, `code_off`, `added_at`, `last_seen`, `removed` | the function only; no client permission at all |
+| `login_phones` | `user_id`, `device_id`, `public_key`, `code_key` (AES-GCM, wrapped with a key that exists only as a function variable), `used_step`, `label`, `session_id`, `last_seen` | the function only; no client permission at all |
+| `login_tries` | how many wrong codes for a number, named by its hash | the function only |
 | Accounts | Appwrite accounts with a phone number | Appwrite |
 
 **One key per phone, not per person.** A lost phone is removed without touching the others, and
@@ -89,7 +90,7 @@ vectors printed in both RFCs. The server function runs the same vectors.
 
 * The server accepts the present code, one ahead and two behind. A slow reader has at least a
   minute.
-* A code works once: a step at or below `last_step` is refused.
+* A code works once: a step at or below `used_step` is refused.
 
 ### The clock
 
@@ -185,9 +186,10 @@ server's copy is then the only one. If anything fails the phone still has everyt
 
 ## 5. Records
 
-* **Agreeing stays separate from logging in.** Logging in proves a number. Copying a child's
-  health records to a server needs its own clear yes, on the privacy page, and it can be taken
-  back.
+* **Agreeing stays separate from logging in.** Logging in proves a number. The copy on the
+  server is part of what is agreed to on the privacy page, which says so in its first line and
+  in full behind "Read the full text". The switch on Home stops it. Somebody who was asked
+  separately, before 0.38.0, and said no, keeps that answer.
 * **Up** works as today: only what changed, one record at a time.
 * **Down is new.** Until now the app only sends. After a login it also fetches records it does
   not have, from `record_json`, by their ids. If both sides changed the same record, the newer
@@ -196,6 +198,8 @@ server's copy is then the only one. If anything fails the phone still has everyt
 ---
 
 ## 6. The function `login`
+
+Written in `appwrite/functions/login`, tested with `node --test`, not yet used by the app.
 
 | Path | Needs | Does |
 |---|---|---|
@@ -218,7 +222,7 @@ online. It can neither start offline nor replace the SMS.
 
 | Attack or fault | Answer |
 |---|---|
-| Guessing codes | ten wrong codes in a day switch code login off for that number until an SMS login. With two phones that is about 1 chance in 12,000 in all |
+| Guessing codes | ten wrong codes switch code login off for that number until an SMS login. With two phones that is about 1 chance in 12,000 in all |
 | Asking which numbers have accounts | the same answer, in the same time, for all |
 | Reading a code over someone's shoulder | works once, for about a minute, and the owner's phones are told of every new phone |
 | Somebody calls and asks for the code | the code page says never to tell it to a caller |

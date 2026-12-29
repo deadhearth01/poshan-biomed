@@ -218,8 +218,9 @@ normalised across collections.
 
 `data/remote/AppwriteSyncRepository.kt`.
 
-**Only by choice.** Backup is off on a new phone. The consent page and a switch on Home turn it
-on and off. People who agreed before the question existed keep the backup they had.
+**Part of what is agreed to.** The privacy page says that a copy is kept with Poshan, and agreeing
+turns it on. The switch on Home stops it. From 0.34.0 to 0.37.0 it was a question of its own;
+somebody who said no then keeps that answer.
 
 **Only what changed.** The phone remembers a digest of what the server last accepted for each
 document, also between runs. Once a week everything is sent again, which repairs anything lost
