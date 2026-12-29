@@ -243,14 +243,57 @@ class LabTest {
         assertEquals("i", next)
     }
 
-    @Test fun `refresh measures the dark anew, and the zero only if it is not the calibration's`() {
-        connected(); var next = live(lab.watch(Lamp.GREEN), 5).first
-        device.commands.clear(); assertNull(lab.refresh(), "one is on its way"); assertEquals(emptyList(), lab.link()!!.live!!.points)
+    @Test fun `refresh measures every value anew, and is no calibration`() {
+        connected(); play(lab.start(Task.CALIBRATE)); var next = live(lab.watch(Lamp.GREEN), 5).first
+        device.commands.clear(); assertNull(lab.refresh(), "one is on its way")
+        assertEquals(Live(Lamp.GREEN, fetching = setOf(Value.CLEAR, Value.SAMPLE)), lab.link()!!.live)
+        device.lets = { 0.5f }
         next = live(next, 5).first
         assertEquals(listOf("i", "1", "i0", "i", "i"), device.commands)
-        lab.watch(null); live(next, 2); play(lab.start(Task.CALIBRATE)); next = live(lab.watch(Lamp.GREEN), 5).first
-        device.commands.clear(); lab.refresh(); live(next, 4)
-        assertEquals(listOf("i", "1", "i", "i"), device.commands); assertTrue(lab.calibrated)
+        assertEquals(12_000f, lab.lamps.getValue(Lamp.GREEN).clear); assertEquals(emptySet(), lab.link()!!.live!!.fetching)
+        assertTrue(!lab.calibrated && Lamp.YELLOW in lab.calibrations, "nobody said that it was the clear tube")
+        live(next, 5); assertTrue(Lamp.GREEN !in lab.calibrations)
+    }
+
+    @Test fun `one value can be measured without the other`() {
+        connected(); play(lab.start(Task.CALIBRATE)); val before = lab.calibrations; var next = live(lab.watch(Lamp.GREEN), 4).first
+        device.commands.clear(); device.lets = { 0.5f }
+        assertNull(lab.fetch(Value.SAMPLE)); assertEquals(setOf(Value.SAMPLE), lab.link()!!.live!!.fetching)
+        next = live(next, 1).first
+        assertEquals(setOf(Value.SAMPLE), lab.link()!!.live!!.fetching, "that one had begun before the touch")
+        next = live(next, 1).first
+        assertEquals(emptySet(), lab.link()!!.live!!.fetching); assertEquals(listOf("i", "i"), device.commands); assertEquals(before, lab.calibrations)
+
+        // With the clear tube in, a touch on the zero calibrates this lamp.
+        device.lets = { 1f }; device.bright = { 20_000f }; device.commands.clear()
+        lab.fetch(Value.CLEAR); next = live(next, 3).first
+        assertEquals(listOf("i", "i0", "i"), device.commands); assertEquals(20_000f, lab.calibrations.getValue(Lamp.GREEN).clear); assertTrue(lab.calibrated)
+        live(next, 20); assertEquals(1, device.commands.count { it == "i0" })
+    }
+
+    @Test fun `a zero asked for by touch never comes after a calibration`() {
+        connected(); val next = live(lab.watch(Lamp.GREEN), 3).first
+        lab.fetch(Value.CLEAR); lab.start(Task.CALIBRATE); device.commands.clear()
+        live(next, 14)
+        assertEquals(listOf("i", "1", "i0", "i", "2", "i0", "i", "1", "i"), device.commands.take(9)); assertEquals(2, device.commands.count { it == "i0" }); assertTrue(lab.calibrated)
+    }
+
+    @Test fun `an unsteady light does not calibrate by touch`() {
+        connected(); var next = live(lab.watch(Lamp.GREEN), 3).first
+        device.drift = 0.8f; lab.fetch(Value.CLEAR); next = live(next, 6).first
+        assertTrue(Lamp.GREEN !in lab.calibrations); assertNotNull(next)
+    }
+
+    @Test fun `choosing the other light switches the lamp at once`() {
+        connected(); var next = live(lab.watch(Lamp.GREEN), 4).first
+        assertEquals(Lamp.GREEN, device.lamp); device.commands.clear()
+        // As the drawer does it: the old one ends, the new one begins, and a reading is still on its way.
+        lab.watch(null); assertNull(lab.watch(Lamp.YELLOW))
+        next = live(next, 2).first
+        assertEquals(listOf("i", "2"), device.commands); assertEquals(Lamp.YELLOW, device.lamp)
+        next = live(next, 3).first
+        assertTrue(lab.link()!!.live!!.points.isNotEmpty() && lab.state!!.lamp == Lamp.YELLOW)
+        lab.watch(null); lab.watch(Lamp.GREEN); live(next, 2); assertEquals(Lamp.GREEN, device.lamp)
     }
 
     @Test fun `silence and a lost connection do not end the watching`() {

@@ -58,7 +58,16 @@ data class Work(val task: Task, val lamp: Lamp, val doing: Doing, val step: Int,
 data class LivePoint(val at: Long, val sample: Float, val density: Float?)
 
 /** What is seen while somebody watches the device live, with one lamp. Never kept with a visit. */
-data class Live(val lamp: Lamp, val points: List<LivePoint> = emptyList(), val error: DeviceError = DeviceError.NONE)
+data class Live(
+    val lamp: Lamp,
+    val points: List<LivePoint> = emptyList(),
+    val error: DeviceError = DeviceError.NONE,
+    /** What was asked for by touch and is not there yet. */
+    val fetching: Set<Value> = emptySet(),
+)
+
+/** The two values the device measures; the others are worked out from them. */
+enum class Value { CLEAR, SAMPLE }
 
 /**
  * Leads the device through a calibration or a measurement and follows what it says.
@@ -79,8 +88,8 @@ data class Live(val lamp: Lamp, val points: List<LivePoint> = emptyList(), val e
  *
  * The device measures only when it is told to and is silent in between. So while somebody
  * watches it live, a sample is asked for again as soon as the last one is there. A calibration
- * or a measurement always goes first, and watching never takes a new zero once there is a
- * calibration: that would quietly change what every sample is compared with.
+ * or a measurement always goes first, and watching never takes a new zero by itself once there is
+ * a calibration: that would quietly change what every sample is compared with. Only a touch does.
  */
 class Lab(private val clock: () -> Long) {
     private enum class Act { CHOOSE, ZERO, CHECK, SAMPLE }
@@ -120,6 +129,15 @@ class Lab(private val clock: () -> Long) {
     private var tooBright = false
     private var renew = false
 
+    /** What was asked for by touch; the one of them the command under way is for. */
+    private val wishes = LinkedHashSet<Value>()
+    private var serving: Value? = null
+
+    /** The zero was asked for alone, so with the clear tube in: it calibrates this lamp, if the next reading agrees with it. */
+    private var onPurpose = false
+    private var toCheck = false
+    private fun drop() { wishes.clear(); serving = null; renew = false; onPurpose = false; toCheck = false; live = live?.copy(fetching = emptySet()) }
+
     /** The command of watching that has not been answered yet. */
     private var asked: String? = null
 
@@ -128,19 +146,30 @@ class Lab(private val clock: () -> Long) {
 
     /** Watches with [lamp] from now on, or no more; the first command, if it can begin at once. */
     fun watch(lamp: Lamp?): String? {
-        if (lamp != watched) { watched = lamp; tooBright = false; renew = false; live = lamp?.let { Live(it) } }
+        if (lamp != watched) { watched = lamp; tooBright = false; drop(); live = lamp?.let { Live(it) } }
         return follow()
     }
 
     /**
-     * Starts the watching over: the dark is measured anew by choosing the lamp again, as the
-     * device's own instructions ask after the lid or the light in the room has changed. Without a
-     * calibration the zero is taken anew as well.
+     * Measures everything anew: the dark, by choosing the lamp again as the device's own
+     * instructions ask after the lid or the light in the room has changed, then the zero, then the
+     * sample. What stands in the device is not known, so this is no calibration, and ends one.
      */
     fun refresh(): String? {
         val lamp = watched ?: return null
-        live = Live(lamp)
+        drop()
         renew = true
+        wishes += Value.entries
+        live = Live(lamp, fetching = wishes.toSet())
+        return follow()
+    }
+
+    /** Measures one value anew and leaves the other. */
+    fun fetch(value: Value): String? {
+        if (watched == null) return null
+        if (value == Value.CLEAR && value !in wishes) onPurpose = true
+        wishes += value
+        live = live?.copy(fetching = wishes.toSet())
         return follow()
     }
 
@@ -149,13 +178,15 @@ class Lab(private val clock: () -> Long) {
         val lamp = watched ?: return null
         if (waiting || s.busy || !s.sensorOk) return null
         val command = when {
-            s.lamp != lamp || renew -> lamp.select.also { if (renew && lamp !in calibrations) tooBright = true; renew = false }
+            s.lamp != lamp || renew -> lamp.select.also { renew = false }
+            Value.CLEAR in wishes -> DeviceCommand.CLEAR_TUBE.also { calibrations = calibrations - lamp; toCheck = false }
             // Without a zero the device measures nothing. If it lost the one of the calibration, that is over.
             s.clear == null -> DeviceCommand.CLEAR_TUBE.also { calibrations = calibrations - lamp }
             tooBright && lamp !in calibrations -> DeviceCommand.CLEAR_TUBE
             else -> DeviceCommand.SAMPLE
         }
         asked = command
+        serving = (if (command == DeviceCommand.CLEAR_TUBE) Value.CLEAR else if (command == DeviceCommand.SAMPLE) Value.SAMPLE else null)?.takeIf { it in wishes }
         sawBusy = false
         before = s
         return command
@@ -170,13 +201,20 @@ class Lab(private val clock: () -> Long) {
         val now = live ?: return
         if (s.lamp != now.lamp) return
         if (command != now.lamp.select) tooBright = s.error == DeviceError.SATURATED
+        if (serving == Value.CLEAR) { toCheck = onPurpose && s.clear != null; onPurpose = false }
+        serving?.let { wishes -= it }
+        serving = null
+        if (command == DeviceCommand.SAMPLE && toCheck) {
+            toCheck = false
+            if (s.clear != null && s.density != null && abs(s.density) <= Calibration.STEADY) calibrations = calibrations + (now.lamp to Calibration(now.lamp, s.clear, s.gain, s.density, clock()))
+        }
         val point = when {
             command != DeviceCommand.SAMPLE -> null
             s.sample != null -> LivePoint(clock(), s.sample, s.density)
             s.error == DeviceError.TOO_DARK -> LivePoint(clock(), 0f, null)
             else -> null
         }
-        live = now.copy(points = if (point == null) now.points else now.points.filter { point.at - it.at <= LIVE_MS } + point, error = s.error)
+        live = now.copy(points = if (point == null) now.points else now.points.filter { point.at - it.at <= LIVE_MS } + point, error = s.error, fetching = wishes.toSet())
     }
 
     /** Begins; the first command, or null if it cannot begin now. */
@@ -189,6 +227,8 @@ class Lab(private val clock: () -> Long) {
         if (wanted == Task.MEASURE && !calibrated) { trouble = Trouble(wanted, null, Trouble.Why.REFUSED, DeviceError.NEED_CLEAR); return null }
         task = wanted
         trouble = null
+        // A zero that was still asked for must not come after a calibration.
+        drop()
         taken.clear()
         steps = Lamp.entries.flatMap { l -> if (wanted == Task.CALIBRATE) listOf(Step(l, Act.CHOOSE), Step(l, Act.ZERO), Step(l, Act.CHECK)) else listOf(Step(l, Act.CHOOSE), Step(l, Act.SAMPLE)) }
         if (wanted == Task.CALIBRATE) calibrations = emptyMap()
@@ -278,11 +318,21 @@ class Lab(private val clock: () -> Long) {
         taken.clear()
     }
 
+    /**
+     * A command sent by hand from the developer's options. Not while a measurement runs, which it
+     * would spoil; and a zero that was not taken by a calibration is none.
+     */
+    fun byHand(command: String): Boolean {
+        if (work != null) return false
+        if (command == DeviceCommand.CLEAR_TUBE || command == DeviceCommand.FORGET) calibrations = emptyMap()
+        return true
+    }
+
     /** The connection ended. What the device was calibrated to is not known any more when it comes back. */
     fun ended() {
         state = null; lamps = emptyMap(); work = null; next = null; trouble = null; calibrations = emptyMap(); taken.clear()
         // Whoever watches goes on watching when it comes back, from an empty graph.
-        asked = null; tooBright = false; renew = false; live = watched?.let { Live(it) }
+        asked = null; tooBright = false; drop(); live = watched?.let { Live(it) }
     }
 
     fun link(): Link.On? = state?.let { Link.On(it, lamps, work ?: next?.let { t -> Work(t, Lamp.GREEN, Work.Doing.DARK, 0, 6) }, trouble, calibrations, calibrated, live) }

@@ -43,8 +43,8 @@ android {
         applicationId = "com.teamposhan.biomed"
         minSdk = 24
         targetSdk = 36
-        versionCode = 63
-        versionName = "0.44.0"
+        versionCode = 64
+        versionName = "0.45.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }

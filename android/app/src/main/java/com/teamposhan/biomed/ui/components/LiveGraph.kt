@@ -11,12 +11,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -44,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -69,6 +73,7 @@ import com.teamposhan.biomed.photometer.Lamp
 import com.teamposhan.biomed.photometer.Link
 import com.teamposhan.biomed.photometer.LivePoint
 import com.teamposhan.biomed.photometer.Photometer
+import com.teamposhan.biomed.photometer.Value
 import com.teamposhan.biomed.text.fixed
 import com.teamposhan.biomed.text.tr
 import com.teamposhan.biomed.ui.haptics.rememberAppHaptics
@@ -99,7 +104,8 @@ fun LiveView(on: Link.On, photometer: Photometer) = Column(Modifier.fillMaxWidth
     val newest = points.lastOrNull()
     val state = on.lamps[lamp]
 
-    Pair(Lamp.entries.map { if (it == Lamp.GREEN) tr("Green light") else tr("Yellow light") }, tab) { haptics.click(); tab = it }
+    // A touch switches the lamp in the device; the dot shines when the device says that it is on.
+    Pair(Lamp.entries.map { if (it == Lamp.GREEN) tr("Green light") else tr("Yellow light") }, tab, Lamp.entries.map { (if (it == Lamp.GREEN) Color(0xFF00C27A) else Color(0xFFFFC800)) to (on.state.lamp == it) }) { haptics.click(); tab = it }
 
     PoshanCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -109,33 +115,42 @@ fun LiveView(on: Link.On, photometer: Photometer) = Column(Modifier.fillMaxWidth
                 Text(tr("Live from the device"), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 val again = tr("Measure again now")
                 FilledTonalIconButton(onClick = { haptics.click(); photometer.refresh() }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.semantics { contentDescription = again }) {
-                    if (newest == null) LoadingIndicator(Modifier.size(28.dp)) else Icon(Icons.Filled.Refresh, null)
+                    if (newest == null || live?.fetching?.size == 2) LoadingIndicator(Modifier.size(28.dp)) else Icon(Icons.Filled.Refresh, null)
                 }
             }
             Pair(listOf(tr("Graph"), tr("Numbers")), if (asNumbers) 1 else 0) { haptics.click(); asNumbers = it == 1 }
             val clear = state?.clear?.fixed(0)
+            val fetching = live?.fetching.orEmpty()
+            fun fetch(value: Value) { haptics.click(); photometer.fetch(value) }
             val sample = newest?.sample?.fixed(0)
             val od = newest?.density?.fixed(3)
             val through = newest?.density?.let { "${(100 * 10f.pow(-it)).fixed(0)}%" }
             AnimatedContent(asNumbers, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "view") { plain ->
                 if (plain) Column {
-                    Line("I", tr("Light coming through now"), sample, large = true)
-                    Line("I₀", tr("Light through the clear tube"), clear)
+                    Line("I", tr("Light coming through now"), sample, large = true, fetching = Value.SAMPLE in fetching) { fetch(Value.SAMPLE) }
+                    Line("I₀", tr("Light through the clear tube"), clear, fetching = Value.CLEAR in fetching) { fetch(Value.CLEAR) }
                     Line("OD", tr("Density"), od)
                     Line("%", tr("Comes through"), through, last = true)
                 } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Graph(points, density, state?.clear?.takeIf { lamp in on.calibrations })
                     Pair(listOf(tr("Light (I)"), tr("Density (OD)")), if (density) 1 else 0) { haptics.tick(); density = it == 1 }
-                    Row(Modifier.fillMaxWidth()) { Number("I₀", clear); Number("I", sample); Number("OD", od); Number(tr("Comes through"), through) }
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                        Number("I₀", clear, Value.CLEAR in fetching) { fetch(Value.CLEAR) }
+                        Number("I", sample, Value.SAMPLE in fetching) { fetch(Value.SAMPLE) }
+                        Number("OD", od); Number(tr("Comes through"), through)
+                    }
                 }
             }
+            Text(tr("Touch I₀ or I to measure only that one. For I₀ the clear tube has to be in the device."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 when {
                     on.work != null -> tr("Measuring now. The graph goes on afterwards.")
                     live != null && live.error != DeviceError.NONE -> live.error.said
+                    on.state.lamp != lamp -> if (lamp == Lamp.GREEN) tr("Switching to the green light.") else tr("Switching to the yellow light.")
                     newest == null -> tr("The device measures the dark first. This takes a few seconds.")
                     on.calibrated -> tr("Calibrated and ready for a sample")
-                    else -> tr("Not calibrated yet, so this is compared with what was in the device at the start.")
+                    lamp in on.calibrations -> tr("This light is calibrated. The other one is not yet.")
+                    else -> tr("Not calibrated yet, so this is compared with what was in the device when I₀ was measured.")
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (live != null && live.error != DeviceError.NONE && on.work == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -147,15 +162,18 @@ fun LiveView(on: Link.On, photometer: Photometer) = Column(Modifier.fillMaxWidth
 /** Kept while the app runs, so that the drawer opens again the way it was left. */
 private var asNumbers by mutableStateOf(false)
 
-/** One value on a line of its own, large enough to read from across a table. */
+/** One value on a line of its own, large enough to read from across a table. Touched, it is measured anew if [onFetch] can. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Line(sign: String, name: String, value: String?, large: Boolean = false, last: Boolean = false) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+private fun Line(sign: String, name: String, value: String?, large: Boolean = false, last: Boolean = false, fetching: Boolean = false, onFetch: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).then(if (onFetch == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = tr("Measure again now"), onClick = onFetch)).padding(vertical = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape), Alignment.Center) {
             Text(sign, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
         }
         Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(value ?: "–", style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (fetching) LoadingIndicator(Modifier.size(36.dp))
+        else Text(value ?: "–", style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (onFetch != null) Icon(Icons.Filled.Refresh, null, Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
     }
     if (!last) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
@@ -163,19 +181,31 @@ private fun Line(sign: String, name: String, value: String?, large: Boolean = fa
 /** Two buttons that belong together, one of them chosen. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Pair(names: List<String>, chosen: Int, onChoose: (Int) -> Unit) = Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+private fun Pair(names: List<String>, chosen: Int, lamps: List<Pair<Color, Boolean>>? = null, onChoose: (Int) -> Unit) = Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
     names.forEachIndexed { i, name ->
         ToggleButton(
             checked = i == chosen, onCheckedChange = { onChoose(i) }, modifier = Modifier.weight(1f).semantics { role = Role.Tab },
             shapes = if (i == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
-        ) { Text(name, textAlign = TextAlign.Center, maxLines = 1) }
+        ) {
+            lamps?.get(i)?.let { (colour, lit) ->
+                Box(Modifier.padding(end = 8.dp).size(14.dp).background(if (lit) colour else Color.Transparent, CircleShape).border(2.dp, if (lit) Color.White else colour, CircleShape))
+            }
+            Text(name, textAlign = TextAlign.Center, maxLines = 1)
+        }
     }
 }
 
+/** One value under the graph; those the device measures itself look like buttons, and are. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.Number(name: String, value: String?) = Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(value ?: "–", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-    Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+private fun RowScope.Number(name: String, value: String?, fetching: Boolean = false, onFetch: (() -> Unit)? = null) = Column(
+    Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
+        .then(if (onFetch == null) Modifier else Modifier.background(MaterialTheme.colorScheme.secondaryContainer).clickable(role = Role.Button, onClickLabel = tr("Measure again now"), onClick = onFetch))
+        .padding(vertical = 8.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    Box(Modifier.height(30.dp), Alignment.Center) { if (fetching) LoadingIndicator(Modifier.size(28.dp)) else Text(value ?: "–", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1) }
+    Text(name, style = MaterialTheme.typography.labelMedium, color = if (onFetch == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSecondaryContainer, textAlign = TextAlign.Center)
 }
 
 /**

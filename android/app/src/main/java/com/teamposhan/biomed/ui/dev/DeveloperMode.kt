@@ -50,6 +50,9 @@ class DeveloperMode(context: Context) {
     /** The phone was shaken: ask, or open the list of pages. */
     val shaken = MutableStateFlow(false)
 
+    /** The page about the connection to the photometer is open. */
+    val device = MutableStateFlow(false)
+
     /** null follows the phone. */
     val dark = MutableStateFlow<Boolean?>(null)
     val letters = MutableStateFlow(1f)

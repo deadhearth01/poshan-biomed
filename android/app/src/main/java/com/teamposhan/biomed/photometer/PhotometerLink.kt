@@ -23,6 +23,9 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,8 +48,11 @@ interface Photometer {
     /** Measures again and again with [lamp] for as long as somebody watches; null ends it. [Link.On.live] has the readings. */
     fun watch(lamp: Lamp?) = Unit
 
-    /** Empties the live graph and measures anew from the start. */
+    /** Empties the live graph and measures everything anew: the dark, the clear tube's value and the sample's. */
     fun refresh() = Unit
+
+    /** Measures only [value] anew. */
+    fun fetch(value: Value) = Unit
 
     /** What Android wants to be allowed before this can connect; none if it is, or for a device that is not real. */
     fun missingPermissions(context: Context): Array<String> = emptyArray()
@@ -68,6 +74,40 @@ interface Photometer {
     }
 }
 
+/** Something that sends nearby. [ours] is the photometer. Its address is not kept. */
+data class Nearby(val name: String, val signal: Int, val ours: Boolean)
+
+/** All there is to know about the connection, for the developer's options. */
+data class Trace(
+    /** Every step, command and answer with its time, oldest first. */
+    val log: List<String> = emptyList(),
+    /** How strongly the device is received, in dBm: -40 beside it, -90 almost out of reach. */
+    val signal: Int? = null,
+    val messages: Int = 0,
+    val lastMessage: String = "",
+    val lastCommand: String = "",
+    /** From sending the last command to its result. */
+    val tookMs: Long? = null,
+    val lost: Int = 0,
+    val nearby: List<Nearby> = emptyList(),
+    val looking: Boolean = false,
+)
+
+/** What the developer's options can do with the connection, besides what everybody can. */
+interface Traced : Photometer {
+    val trace: StateFlow<Trace>
+    /** Sends a command as it is; false if there is no connection or a measurement is running. */
+    fun send(command: String): Boolean
+    fun readSignal()
+    /** Lists what sends nearby for some seconds, connected or not. */
+    fun lookAround()
+    /** Connects anew, and has Android forget what it remembers of the device. */
+    fun connectAfresh()
+    /** Cuts the connection as if it were lost, to see whether it comes back by itself. */
+    fun drop()
+    fun clearLog()
+}
+
 /**
  * The photometer over Bluetooth Low Energy.
  *
@@ -75,7 +115,7 @@ interface Photometer {
  * so everything asked waits its turn. All of it happens on the main thread.
  */
 @SuppressLint("MissingPermission") // asked for before connecting, and checked in connect()
-class PhotometerLink(private val context: Context) : Photometer {
+class PhotometerLink(private val context: Context) : Traced {
     override val link = MutableStateFlow<Link>(Link.Off())
     override val finished = MutableSharedFlow<List<UrineReading>>(extraBufferCapacity = 4)
     override val story = MutableStateFlow(emptyList<String>())
@@ -87,6 +127,58 @@ class PhotometerLink(private val context: Context) : Photometer {
     private fun note(what: String) {
         Log.i("Photometer", what)
         story.value = (story.value + what).takeLast(14)
+        log(what)
+    }
+
+    override val trace = MutableStateFlow(Trace())
+    private val clock = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
+    private var sentAt = 0L
+
+    private fun log(what: String) { trace.value = trace.value.let { it.copy(log = (it.log + "${clock.format(Date())}  $what").takeLast(400)) } }
+
+    override fun clearLog() { trace.value = trace.value.copy(log = emptyList(), messages = 0, lost = 0) }
+
+    override fun send(command: String): Boolean {
+        if (link.value !is Link.On || !lab.byHand(command)) return false
+        show()
+        ask(command)
+        return true
+    }
+
+    // Not between a command and its receipt: Android does one thing at a time.
+    override fun readSignal() { if (!sending) runCatching { gatt?.readRemoteRssi() } }
+
+    override fun drop() { note("cut on purpose"); runCatching { gatt?.disconnect() } }
+
+    override fun connectAfresh() {
+        gatt?.let { note(if (forget(it)) "Android forgot the device" else "Android would not forget the device") }
+        disconnect()
+        main.postDelayed({ connect() }, 600)
+    }
+
+    override fun lookAround() {
+        if (trace.value.looking) return
+        val scanner = adapter?.bluetoothLeScanner
+        if (scanner == null || !allowed(context)) { log("cannot look around: Bluetooth is off or not allowed"); return }
+        val seen = LinkedHashMap<String, Nearby>()
+        val look = object : ScanCallback() {
+            override fun onScanResult(type: Int, result: ScanResult) { main.post { seen[result.device.address] = nearby(result); trace.value = trace.value.copy(nearby = seen.values.sortedWith(compareByDescending<Nearby> { it.ours }.thenByDescending { it.signal })) } }
+            override fun onScanFailed(code: Int) { main.post { log("looking around refused, code $code") } }
+        }
+        if (runCatching { scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), look) }.isFailure) { log("cannot look around"); return }
+        trace.value = trace.value.copy(nearby = emptyList(), looking = true)
+        log("looking around")
+        main.postDelayed({
+            runCatching { scanner.stopScan(look) }
+            trace.value = trace.value.copy(looking = false)
+            log("${seen.size} devices nearby, the photometer ${if (seen.values.any { it.ours }) "among them" else "not among them"}")
+        }, LOOK_MS)
+    }
+
+    private fun nearby(result: ScanResult): Nearby {
+        val sent = result.scanRecord
+        val name = sent?.deviceName ?: runCatching { result.device.name }.getOrNull()
+        return Nearby(name ?: "no name", result.rssi, sent?.serviceUuids?.any { it.uuid == SERVICE } == true || name == NAME)
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -127,6 +219,7 @@ class PhotometerLink(private val context: Context) : Photometer {
 
     override fun watch(lamp: Lamp?) = begin(lab.watch(lamp))
     override fun refresh() = begin(lab.refresh())
+    override fun fetch(value: Value) = begin(lab.fetch(value))
     private fun begin(first: String?) { show(); if (first != null) ask(first) }
 
     private fun ask(command: String) {
@@ -161,10 +254,10 @@ class PhotometerLink(private val context: Context) : Photometer {
             override fun onBatchScanResults(results: List<ScanResult>) { main.post { results.forEach(::look) } }
             private fun look(result: ScanResult) {
                 if (scanning !== this) return
-                val sent = result.scanRecord
-                val name = sent?.deviceName ?: runCatching { result.device.name }.getOrNull()
-                if (sent?.serviceUuids?.any { it.uuid == SERVICE } == true || name == NAME) {
-                    note("found $name, ${result.rssi} dBm")
+                val it = nearby(result)
+                if (it.ours) {
+                    note("found ${it.name}, ${it.signal} dBm")
+                    trace.value = trace.value.copy(signal = it.signal)
                     stopSearching()
                     // Some phones fail to connect while the search is still winding down.
                     main.postDelayed({ if (wanted && gatt == null) open(result.device) }, 250)
@@ -198,6 +291,7 @@ class PhotometerLink(private val context: Context) : Photometer {
         if (link.value !is Link.Searching && link.value !is Link.On) return
         val again = wanted && triesLeft > 0
         val hadIt = link.value is Link.On
+        if (hadIt) trace.value = trace.value.let { it.copy(lost = it.lost + 1) }
         end(if (again) null else if (hadIt || wanted) Link.Problem.LOST else null)
         if (again) { triesLeft--; link.value = Link.Searching; main.postDelayed({ if (wanted && gatt == null && scanning == null) search() }, 700) }
     }
@@ -210,6 +304,8 @@ class PhotometerLink(private val context: Context) : Photometer {
         sending = false
         main.removeCallbacks(tooLong)
         lab.ended()
+        sentAt = 0
+        trace.value = trace.value.copy(signal = null)
         link.value = Link.Off(problem)
     }
 
@@ -226,11 +322,19 @@ class PhotometerLink(private val context: Context) : Photometer {
             @Suppress("DEPRECATION") run { c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT; c.value = bytes; g.writeCharacteristic(c) }
         }
         // Refused only for the moment, while something else is on its way.
-        if (!sent) { sending = false; waiting.addFirst(command); main.postDelayed(::next, 100) }
+        if (!sent) { sending = false; waiting.addFirst(command); main.postDelayed(::next, 100); return }
+        sentAt = SystemClock.elapsedRealtime()
+        log("→ $command")
+        trace.value = trace.value.copy(lastCommand = command, tookMs = null)
     }
 
     private fun heard(bytes: ByteArray) {
-        val state = DeviceState.decode(bytes) ?: return
+        val state = DeviceState.decode(bytes)
+        val took = if (state?.busy == false && sentAt > 0) SystemClock.elapsedRealtime() - sentAt else null
+        if (took != null) sentAt = 0
+        trace.value = trace.value.let { it.copy(messages = it.messages + 1, lastMessage = bytes.joinToString(" ") { b -> "%02X".format(b) }, tookMs = took ?: it.tookMs) }
+        if (state == null) { log("← ${bytes.size} bytes that make no sense"); return }
+        log("← " + if (state.busy) "busy" else "lamp ${state.lamp?.channel ?: "none"}  I0 ${state.clear ?: "-"}  I ${state.sample ?: "-"}  OD ${state.density ?: "-"}  gain ${state.gain}  ${state.error}" + (took?.let { "  ($it ms)" } ?: ""))
         val first = link.value !is Link.On
         val answer = lab.heard(state)
         show()
@@ -275,7 +379,8 @@ class PhotometerLink(private val context: Context) : Photometer {
             if (status != BluetoothGatt.GATT_SUCCESS) { note("messages refused, code $status"); failed() } else g.readCharacteristic(g.getService(SERVICE).getCharacteristic(STATE))
         }
 
-        override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) = mine(g) { sending = false; next() }
+        override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) = mine(g) { if (status != BluetoothGatt.GATT_SUCCESS) log("command not received, code $status"); sending = false; next() }
+        override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) = mine(g) { if (status == BluetoothGatt.GATT_SUCCESS) trace.value = trace.value.copy(signal = rssi) }
 
         override fun onCharacteristicRead(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray, status: Int) = mine(g) { heard(value) }
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) = mine(g) { heard(value) }
@@ -295,6 +400,7 @@ class PhotometerLink(private val context: Context) : Photometer {
         private val NOTIFY = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         private const val SEARCH_MS = 15_000L
         private const val OPEN_MS = 12_000L
+        private const val LOOK_MS = 8_000L
         private const val SILENCE_MS = 10_000L
 
         @Volatile private var one: PhotometerLink? = null

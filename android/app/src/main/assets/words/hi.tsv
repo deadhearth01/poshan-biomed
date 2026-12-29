@@ -1782,3 +1782,8 @@ Numbers	अंक
 Density	गाढ़ापन
 Light coming through now	अभी पार आती रोशनी
 Light through the clear tube	साफ़ नली से पार आई रोशनी
+Touch I₀ or I to measure only that one. For I₀ the clear tube has to be in the device.	केवल उसी को नापने के लिए I₀ या I को छुएँ। I₀ के लिए यंत्र में साफ़ नली होनी चाहिए।
+This light is calibrated. The other one is not yet.	यह रोशनी तैयार है। दूसरी अभी नहीं।
+Not calibrated yet, so this is compared with what was in the device when I₀ was measured.	यंत्र अभी तैयार नहीं किया गया है, इसलिए तुलना उससे हो रही है जो I₀ नापते समय यंत्र में था।
+Switching to the green light.	हरी रोशनी चालू हो रही है।
+Switching to the yellow light.	पीली रोशनी चालू हो रही है।

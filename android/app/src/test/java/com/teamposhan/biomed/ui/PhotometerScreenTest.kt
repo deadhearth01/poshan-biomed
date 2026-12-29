@@ -156,6 +156,7 @@ class PhotometerScreenTest {
         repeat(5) { pass(1_050) }; assertTrue(points().isNotEmpty())
         // The page under the drawer names the lamps as well.
         rule.onNode(hasText("Yellow light") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick(); repeat(9) { pass(1_050) }
+        assertEquals("the lamp in the device is switched", Lamp.YELLOW, (device.link.value as com.teamposhan.biomed.photometer.Link.On).state.lamp)
         assertEquals(Lamp.YELLOW, (device.link.value as com.teamposhan.biomed.photometer.Link.On).live!!.lamp); assertTrue(points().isNotEmpty())
         press("Light (I)"); shot("photometer-14-live-yellow")
         assertNull("watching is no result", test)
@@ -165,7 +166,10 @@ class PhotometerScreenTest {
         val before = points().last().sample; repeat(2) { pass(1_050) }
         assertTrue("the numbers go on", points().last().sample != before)
         rule.onAllNodesWithText(points().last().sample.fixed(0)).onFirst().assertExists()
-        press("Graph"); pass(300); sees("Density (OD)")
+        press("I₀"); rule.runOnIdle { assertTrue(points().isNotEmpty()) }; shot("photometer-16-fetching")
+        repeat(4) { pass(1_050) }; sees("18960")
+        press("Graph"); pass(300); sees("Density (OD)"); press("I"); repeat(3) { pass(1_050) }
+        assertEquals(emptySet<Any>(), (device.link.value as com.teamposhan.biomed.photometer.Link.On).live!!.fetching); shot("photometer-17-graph-buttons")
     }
 
     @Test fun `what the device refuses is said in words`() {

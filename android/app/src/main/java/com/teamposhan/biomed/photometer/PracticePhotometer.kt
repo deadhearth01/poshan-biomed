@@ -41,6 +41,7 @@ class PracticePhotometer(private val takesMs: Long = 900, private val clock: () 
 
     override fun watch(lamp: Lamp?) = begin(lab.watch(lamp))
     override fun refresh() = begin(lab.refresh())
+    override fun fetch(value: Value) = begin(lab.fetch(value))
     private fun begin(first: String?) { if (link.value is Link.On) lab.link()?.let { link.value = it }; if (first != null) run(first) }
 
     private fun run(command: String) {

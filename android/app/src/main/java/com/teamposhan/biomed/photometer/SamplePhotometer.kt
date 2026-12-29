@@ -51,6 +51,7 @@ class SamplePhotometer(private val real: Photometer, private val made: Photomete
     override fun disconnect() = now.disconnect()
     override fun start(task: Task) = now.start(task)
     override fun refresh() = now.refresh()
+    override fun fetch(value: Value) = now.fetch(value)
     override fun watch(lamp: Lamp?) { watched = lamp; now.watch(lamp) }
     override fun missingPermissions(context: Context) = now.missingPermissions(context)
 }

@@ -1782,3 +1782,8 @@ Numbers	సంఖ్యలు
 Density	చిక్కదనం
 Light coming through now	ఇప్పుడు దాటి వస్తున్న వెలుతురు
 Light through the clear tube	స్వచ్ఛమైన గొట్టం దాటిన వెలుతురు
+Touch I₀ or I to measure only that one. For I₀ the clear tube has to be in the device.	దాన్ని మాత్రమే కొలవడానికి I₀ లేదా I ని తాకండి. I₀ కోసం పరికరంలో స్వచ్ఛమైన గొట్టం ఉండాలి.
+This light is calibrated. The other one is not yet.	ఈ వెలుతురు సిద్ధంగా ఉంది. మరొకటి ఇంకా కాలేదు.
+Not calibrated yet, so this is compared with what was in the device when I₀ was measured.	పరికరం ఇంకా సిద్ధం చేయలేదు, అందుకే I₀ కొలిచినప్పుడు పరికరంలో ఉన్నదానితో పోలుస్తోంది.
+Switching to the green light.	ఆకుపచ్చ వెలుతురుకు మారుతోంది.
+Switching to the yellow light.	పసుపు వెలుతురుకు మారుతోంది.

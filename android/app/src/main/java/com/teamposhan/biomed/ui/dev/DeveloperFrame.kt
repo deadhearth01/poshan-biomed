@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +63,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.teamposhan.biomed.data.model.AssessmentCategory
 import com.teamposhan.biomed.locale.AppLocale
+import com.teamposhan.biomed.photometer.PhotometerLink
 import com.teamposhan.biomed.ui.AppViewModel
 import com.teamposhan.biomed.ui.components.PoshanPrimaryButton
 import com.teamposhan.biomed.ui.components.PoshanTonalButton
@@ -186,6 +188,7 @@ private fun Panel(mode: DeveloperMode, vm: AppViewModel, stops: List<Stop>, at: 
                 Text("A practice copy. Nothing here is real, and nothing is sent. The SMS code is ${PretendLogin.CODE}.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 PoshanPrimaryButton("Start as a new person") { onDismiss(); vm.practiceAsNew() }
                 PoshanTonalButton("Fill with practice children") { onDismiss(); vm.practiceWithChildren() }
+                PoshanTonalButton("Photometer connection", icon = Icons.Filled.Science) { onDismiss(); mode.device.value = true }
                 Line("Language", AppLocale.supported.map { it.second to (AppLocale.current() == it.first) }) { vm.setLanguage(AppLocale.supported[it].first) }
                 Line("Look", listOf("Phone" to (dark == null), "Light" to (dark == false), "Dark" to (dark == true))) { mode.dark.value = listOf(null, false, true)[it] }
                 Line("Letters", SIZES.map { (name, size) -> name to (letters == size) }) { mode.letters.value = SIZES[it].second }
@@ -238,9 +241,12 @@ internal fun DeveloperDoor(mode: DeveloperMode) {
                 if (sample) PoshanPrimaryButton("Hide sample data") { go(on = false, sample = false) }
                 else PoshanPrimaryButton("Show sample data") { go(on = true, sample = true) }
                 PoshanTonalButton("Open developer mode") { go(on = true, sample = false) }
+                PoshanTonalButton("Photometer connection", icon = Icons.Filled.Science) { mode.shaken.value = false; mode.device.value = true }
             }
         }
     }
+    val device by mode.device.collectAsState()
+    if (device) PoshanTheme { DeviceDebugSheet(PhotometerLink.of(LocalContext.current)) { mode.device.value = false } }
 }
 
 /** The app as a family has it after some years of use. A small label says that it is not real. */

@@ -95,9 +95,22 @@ code, about every 2 seconds with the first one. The graph shows the last half mi
 as density (OD), one lamp at a time.
 
 * A calibration or a measurement goes first; watching goes on after it.
-* Watching never takes a new zero (`i0`) for a lamp that is calibrated.
-* The round button measures the dark anew and empties the graph (`Lab.refresh()`).
+* Watching never takes a new zero (`i0`) by itself for a lamp that is calibrated.
+* The round button measures everything anew: dark, I₀ and I (`Lab.refresh()`). Nobody says what stands in
+  the device then, so it ends the calibration of that lamp.
+* A touch on I measures only I. A touch on I₀ measures only I₀; it is meant to be done with the clear
+  tube in, and calibrates that lamp if the next reading agrees with it (`Lab.fetch()`).
 * "Numbers" shows the same readings as four large values instead of the graph.
 * Nothing that is seen live is kept with a visit.
 * A device that reports 590 nm for its green lamp has the first code. It looks at each lamp through the
   wrong part of the sensor, so its numbers cannot be corrected in the app; the app says so.
+
+## Looking into the connection, since 0.45.0
+
+Shake the phone and choose "Photometer connection" (or open it from the developer mode's list). It works
+with the real records, with sample data and in developer mode, and always with the real device. It shows
+the state, signal, device code, sensor, last command with its answering time and the raw last message; it
+connects, disconnects, connects afresh (Android forgets what it remembers of the device) or cuts the
+connection to see whether it comes back; it sends each command by hand; it lists what sends nearby; and
+it keeps a log with times that can be copied or shared. The report names the phone and the device, never
+a child and never other people's devices. The page is only in builds with `DEV_TOOLS`.
